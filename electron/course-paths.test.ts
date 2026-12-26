@@ -16,8 +16,11 @@ import {
   cutLocalCourseVersion,
   deleteLocalCourseLesson,
   deleteLocalCourseSection,
+  deleteLocalCourseSectionTest,
   ensureLocalCoursesRoot,
   forgetLocalCoursesRootSetupForTests,
+  getLocalCourseLessonTestDraft,
+  getLocalCourseSectionTestDraft,
   getUnusedDraftAssets,
   hashFileContents,
   landRecoveredCourse,
@@ -32,12 +35,18 @@ import {
   revertLocalCourseDraftToVersion,
   switchImportedCourseVersion,
   updateLocalCourseDraftMetadata,
+  updateLocalCourseLessonContent,
   updateLocalCourseLessonMetadata,
+  updateLocalCourseLessonTest,
+  updateLocalCourseSection,
   updateLocalCourseSectionIntro,
+  updateLocalCourseSectionTest,
+  updateLocalCourseSectionTestMetadata,
   uploadCourseAssetFromBytes,
+  uploadLocalCourseAsset,
 } from "./course-paths";
 import { getCourseDetails, getCourseDiskUsage, getCourseVersionHistory, listCourses } from "./course-registry";
-import { shell } from "electron";
+import { dialog, shell } from "electron";
 
 let userDataDir = "";
 
@@ -1187,8 +1196,9 @@ describe("updateLocalCourseLessonMetadata", () => {
 
   it("refuses a lesson id that isn't a plain id", async () => {
     const courseId = await seedDraftCourse();
+    const { sectionId } = await createLocalCourseSection({ courseId, title: "Section" });
     await expect(
-      updateLocalCourseLessonMetadata({ courseId, lessonId: "../x", locales: { en: { description: "", title: "T" } }, sectionId: "s" }),
+      updateLocalCourseLessonMetadata({ courseId, lessonId: "../x", locales: { en: { description: "", title: "T" } }, sectionId }),
     ).rejects.toThrow(/Invalid lesson id/);
   });
 });
@@ -1418,5 +1428,155 @@ describe("section, lesson and test ids", () => {
     await deleteLocalCourseSection({ courseId, sectionId: zebra.sectionId });
     expect((await readJson("course.json")).sectionIds).toEqual([apple.sectionId]);
     await expect(cutLocalCourseVersion({ courseId, releaseType: "minor" })).resolves.toBeDefined();
+  });
+});
+
+describe("overlapping edits of one draft", () => {
+  async function seedEmptyDraft() {
+    const { courseId } = await createLocalCourseDraft({
+      defaultLocale: "en",
+      locales: { en: { description: "", title: "Old title" } },
+      supportedLocales: ["en"],
+    });
+    const { sectionId } = await createLocalCourseSection({ courseId, title: "Section" });
+    const { lessonId } = await createLocalCourseLesson({ courseId, sectionId, title: "Lesson" });
+    const { testId } = await createLocalCourseSectionTest({ courseId, sectionId, title: "Old test title" });
+    const draftPath = path.join(await ensureLocalCoursesRoot(), courseId, "draft");
+    const readDraftJson = async (...parts: string[]) => JSON.parse(await fs.readFile(path.join(draftPath, ...parts), "utf8"));
+    return { courseId, draftPath, lessonId, readDraftJson, sectionId, testId };
+  }
+
+  const newCourseTitle = (courseId: string) => ({
+    contentRating: "all-ages" as const,
+    courseId,
+    defaultLocale: "en" as const,
+    descriptiveTags: [],
+    locales: { en: { description: "", title: "New title" } },
+    supportedLocales: ["en" as const],
+  });
+
+  const test = {
+    exercises: [
+      {
+        correctOptionIndexes: [0],
+        id: "ex_1",
+        kind: "multiple-choice" as const,
+        locales: { en: { hint: "", options: ["a", "b"], prompt: "?" } },
+        selectionMode: "single" as const,
+        tags: [],
+      },
+    ],
+    template: "",
+  };
+
+  it("keeps a section test's questions and its title, saved at once", async () => {
+    for (let round = 0; round < 20; round += 1) {
+      const { courseId, readDraftJson, sectionId, testId } = await seedEmptyDraft();
+
+      await Promise.all([
+        updateLocalCourseSectionTest({ courseId, sectionId, test, testId }),
+        updateLocalCourseSectionTestMetadata({
+          courseId,
+          locales: { en: { description: "", title: "New test title" } },
+          sectionId,
+          testId,
+        }),
+      ]);
+
+      const saved = await readDraftJson(sectionId, `${testId}.json`);
+      expect(saved.exercises).toHaveLength(1);
+      expect(saved.locales.en.title).toBe("New test title");
+    }
+  });
+
+  it("keeps the course's title when a lesson is saved at the same time", async () => {
+    const { courseId, lessonId, readDraftJson, sectionId } = await seedEmptyDraft();
+
+    await Promise.all([
+      updateLocalCourseDraftMetadata(newCourseTitle(courseId)),
+      updateLocalCourseLessonContent({ courseId, lessonId, locales: { en: { body: "Hello" } }, sectionId }),
+    ]);
+
+    expect((await readDraftJson("course.json")).locales.en.title).toBe("New title");
+  });
+
+  it("lists every section and lesson created at once", async () => {
+    const { courseId, readDraftJson, sectionId } = await seedEmptyDraft();
+
+    const sections = await Promise.all(["A", "B", "C"].map((title) => createLocalCourseSection({ courseId, title })));
+    const lessons = await Promise.all(["A", "B", "C"].map((title) => createLocalCourseLesson({ courseId, sectionId, title })));
+
+    expect((await readDraftJson("course.json")).sectionIds).toEqual([sectionId, ...sections.map((section) => section.sectionId)]);
+    expect((await readDraftJson(sectionId, "section.json")).lessonIds.slice(1)).toEqual(lessons.map((lesson) => lesson.lessonId));
+  });
+
+  it("puts an edit asked for during a cut into the draft, not half into the version", async () => {
+    const courseId = await seedDraftCourse();
+    const draftManifestPath = path.join(await ensureLocalCoursesRoot(), courseId, "draft", "course.json");
+
+    const [cut] = await Promise.all([
+      cutLocalCourseVersion({ courseId, releaseType: "minor" }),
+      updateLocalCourseDraftMetadata(newCourseTitle(courseId)),
+    ]);
+
+    const manifest = JSON.parse(await fs.readFile(draftManifestPath, "utf8"));
+    expect(manifest.version).toBe(cut.version);
+    expect(manifest.locales.en.title).toBe("New title");
+  });
+
+  it("keeps an edit saved while the file picker is open, and doesn't wait for the picker", async () => {
+    const { courseId, readDraftJson } = await seedEmptyDraft();
+    const picturePath = path.join(userDataDir, "picture.png");
+    await fs.writeFile(picturePath, "png");
+    let choose = (_result: { canceled: boolean; filePaths: string[] }) => {};
+    vi.mocked(dialog.showOpenDialog).mockImplementationOnce(() => new Promise((resolve) => (choose = resolve)));
+
+    const uploading = uploadLocalCourseAsset({ courseId, kind: "image" });
+    await vi.waitFor(() => expect(dialog.showOpenDialog).toHaveBeenCalled());
+    await updateLocalCourseDraftMetadata(newCourseTitle(courseId));
+    choose({ canceled: false, filePaths: [picturePath] });
+
+    expect(await uploading).toMatchObject({ mimeType: "image/png" });
+    expect((await readDraftJson("course.json")).locales.en.title).toBe("New title");
+  });
+
+  it("refuses ids that aren't a section's, lesson's or section test's", async () => {
+    const { courseId, draftPath, lessonId, sectionId, testId } = await seedEmptyDraft();
+    const outsidePath = path.join(await ensureLocalCoursesRoot(), "outside.json");
+    await fs.writeFile(outsidePath, '{"precious":true}');
+    const sectionFile = await fs.readFile(path.join(draftPath, sectionId, "section.json"), "utf8");
+    const locales = { en: { description: "", title: "T" } };
+
+    // Out of the course, and other files of the section.
+    for (const id of ["../../../outside", "section", "", testId]) {
+      const lesson = { courseId, lessonId: id, sectionId };
+      await expect(deleteLocalCourseLesson(lesson)).rejects.toThrow(/Invalid lesson id/);
+      await expect(updateLocalCourseLessonContent({ ...lesson, locales: { en: { body: "x" } } })).rejects.toThrow(/Invalid lesson id/);
+      await expect(updateLocalCourseLessonMetadata({ ...lesson, locales })).rejects.toThrow(/Invalid lesson id/);
+      await expect(updateLocalCourseLessonTest({ ...lesson, test })).rejects.toThrow(/Invalid lesson id/);
+      await expect(getLocalCourseLessonTestDraft(lesson)).rejects.toThrow(/Invalid lesson id/);
+    }
+    for (const id of ["../../../outside", "section", "", lessonId]) {
+      const sectionTest = { courseId, sectionId, testId: id };
+      await expect(deleteLocalCourseSectionTest(sectionTest)).rejects.toThrow(/Invalid test id/);
+      await expect(updateLocalCourseSectionTest({ ...sectionTest, test })).rejects.toThrow(/Invalid test id/);
+      await expect(updateLocalCourseSectionTestMetadata({ ...sectionTest, locales })).rejects.toThrow(/Invalid test id/);
+      await expect(getLocalCourseSectionTestDraft(sectionTest)).rejects.toThrow(/Invalid test id/);
+    }
+    for (const id of ["../..", ".", "", "assets"]) {
+      await expect(deleteLocalCourseSection({ courseId, sectionId: id })).rejects.toThrow(/Invalid section id/);
+      await expect(updateLocalCourseSection({ courseId, locales, sectionId: id })).rejects.toThrow(/Invalid section id/);
+    }
+
+    expect(await fs.readFile(outsidePath, "utf8")).toBe('{"precious":true}');
+    expect(await fs.readFile(path.join(draftPath, sectionId, "section.json"), "utf8")).toBe(sectionFile);
+  });
+
+  it("refuses a text in a language that isn't one", async () => {
+    const { courseId, lessonId, sectionId } = await seedEmptyDraft();
+    const locales = { "../../..": { body: "x" } } as never;
+
+    await expect(updateLocalCourseLessonContent({ courseId, lessonId, locales, sectionId })).rejects.toThrow(/Unknown language/);
+    await expect(updateLocalCourseSectionIntro({ courseId, locales, sectionId })).rejects.toThrow(/Unknown language/);
   });
 });

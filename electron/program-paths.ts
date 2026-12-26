@@ -15,7 +15,8 @@ import {
   type ProgramSummary,
 } from "@znamo/course/program-package";
 import { resolveAssetInside } from "./asset-path";
-import { storeCourseAsset, writeFileAtomic } from "./course-paths";
+import { writeFileAtomic } from "./atomic-write";
+import { storeCourseAsset } from "./course-paths";
 import { getProfileDataDir } from "./profile-context";
 import { normalizePublisherName } from "@znamo/course/publishers";
 
