@@ -1,8 +1,14 @@
 import type { CourseChangelogEntry } from "./course-package"
+import type { ProgramChange } from "./program-changes"
 
 // Courses maintained by several publishers (SLJ-11): what the renderer sees.
 // The main process decides (electron/maintainers.ts); a version goes online
-// only when more than half of the maintainers approve it.
+// only when more than half of the maintainers approve it. Programs are
+// maintained the same way (SLJ-268).
+
+// What the maintainers calls are about: a course or a program.
+export type SharedKind = "course" | "program"
+export type MaintainedTarget = { courseId: string } | { programId: string }
 
 // A course's maintainers, as its editor shows them.
 export type MaintainersInfo = {
@@ -19,11 +25,18 @@ export type MaintainersInfo = {
     hash: string
     version: string
   } | null
+  // A program's (SLJ-268): what's online now isn't what this copy was made
+  // from, and this copy has edits of its own. Publish waits until the latest
+  // is taken, which replaces the edits.
+  isBehind: boolean
   // How many must approve a version.
   quorum: number
   // Removed from the maintainers by a change (SLJ-70).
   removed: boolean
   role: "maintainer" | "owner"
+  // A program's: which of the others' versions this copy last took, if any.
+  // An editor opened before that holds an older program.
+  takenVersion: string | null
   // The shared course's code, once it's online.
   sharedKey: string | null
 }
@@ -43,7 +56,9 @@ export type ApprovalItem = {
   // Publisher ids of the maintainers who approved it (its proposer too).
   approvedBy: string[]
   changesRequested: { note: string; publisherId: string }[]
+  // The course's id on this device, or the program's (`kind`).
   courseId: string | null
+  kind: SharedKind
   // When it went online or was replaced (ms), null while waiting.
   decidedAt: number | null
   // Its proposer's publisher id.
@@ -89,6 +104,9 @@ export type ProposalChange = { kind: "added" | "changed" | "removed"; path: stri
 // author's notes and changes in course terms), and the files it changes.
 export type ProposalReview = {
   changes: ProposalChange[]
+  // A program's (SLJ-268): what changes, worked out on this device. Null for
+  // a course.
+  programChanges: ProgramChange[] | null
   releaseNotes: CourseChangelogEntry[]
   version: string
 }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { MaintainedTarget } from "@znamo/course/maintainers";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
@@ -24,17 +25,18 @@ import { useRuleText } from "./use-rule-text";
 // Once everyone needed approves, the course moves to a new code and
 // students follow it on their own.
 export function StartSharingDialog({
-  courseId,
+  target,
   memberCount,
   onClose,
   open,
 }: {
-  courseId: string;
+  target: MaintainedTarget;
   memberCount: number;
   onClose: () => void;
   open: boolean;
 }) {
   const { t } = useTranslation();
+  const context = "programId" in target ? "program" : undefined;
   const choices = quorumChoices(memberCount);
   // The smallest majority by default: still works if someone's away.
   const [quorum, setQuorum] = useState<number>(choices[0] ?? memberCount);
@@ -44,18 +46,18 @@ export function StartSharingDialog({
   const ruleLabel = (value: number) => ruleText(value, memberCount);
   const consequence =
     quorum === memberCount
-      ? t("maintainers.ruleAllConsequence")
+      ? t("maintainers.ruleAllConsequence", { context })
       : t("maintainers.ruleSomeConsequence", { count: memberCount - quorum });
 
   return (
     <Dialog onOpenChange={(nextOpen) => !nextOpen && !startMutation.isPending && onClose()} open={open}>
       <DialogContent className="w-[min(32rem,calc(100vw-2rem))]" data-testid="start-sharing-dialog">
         <DialogHeader>
-          <DialogTitle>{t("maintainers.startTitle")}</DialogTitle>
-          <DialogDescription>{t("maintainers.startDescription")}</DialogDescription>
+          <DialogTitle>{t("maintainers.startTitle", { context })}</DialogTitle>
+          <DialogDescription>{t("maintainers.startDescription", { context })}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1.5">
-          <Label>{t("maintainers.ruleLabel")}</Label>
+          <Label>{t("maintainers.ruleLabel", { context })}</Label>
           <Select onValueChange={(value) => setQuorum(Number(value))} value={String(quorum)}>
             <SelectTrigger className="w-full" data-testid="maintainers-rule">
               <SelectValue>{ruleLabel(quorum)}</SelectValue>
@@ -70,7 +72,7 @@ export function StartSharingDialog({
           </Select>
           <CardDescription>{consequence}</CardDescription>
         </div>
-        <CardDescription>{t("maintainers.startMoveNote")}</CardDescription>
+        <CardDescription>{t("maintainers.startMoveNote", { context })}</CardDescription>
         {startMutation.error && (
           <Alert variant="destructive">
             <AlertDescription>{startMutation.error.message}</AlertDescription>
@@ -83,7 +85,7 @@ export function StartSharingDialog({
           <Button
             data-testid="start-sharing"
             disabled={startMutation.isPending}
-            onClick={() => startMutation.mutate({ courseId, quorum }, { onSuccess: onClose })}
+            onClick={() => startMutation.mutate({ ...target, quorum }, { onSuccess: onClose })}
           >
             {startMutation.isPending && <Spinner aria-hidden="true" />}
             {t("maintainers.startButton")}

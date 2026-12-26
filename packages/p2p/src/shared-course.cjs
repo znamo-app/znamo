@@ -417,7 +417,9 @@ async function readSharedManifest(readJson) {
       id: manifest.id ?? null,
       kind,
       title: typeof title === 'string' ? title.slice(0, 200) : null,
-      version: manifest.version ?? null,
+      // Programs have no versions: when one was last changed tells its
+      // revisions apart.
+      version: (kind === 'program' ? manifest.updatedAt : manifest.version) ?? null,
     }
   }
   return null

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import type { MaintainedTarget } from "@znamo/course/maintainers";
 import { CopyableCode } from "@/components/copyable-code";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -26,12 +27,12 @@ import { usePublishersQuery, useSavePublisherMutation } from "@/lib/publishers-q
 // then a code for them alone. Only that publisher can use it (they prove it
 // when joining), once, within a week.
 export function InviteMaintainerDialog({
-  courseId,
+  target,
   isShared = false,
   onClose,
   open,
 }: {
-  courseId: string;
+  target: MaintainedTarget;
   // The course is shared already (SLJ-70): joining doesn't make them a
   // maintainer yet; a change adding them does.
   isShared?: boolean;
@@ -39,6 +40,7 @@ export function InviteMaintainerDialog({
   open: boolean;
 }) {
   const { t } = useTranslation();
+  const context = "programId" in target ? "program" : undefined;
   const [publisherId, setPublisherId] = useState("");
   const [saveAs, setSaveAs] = useState("");
   const inviteMutation = useInviteMaintainerMutation();
@@ -61,7 +63,7 @@ export function InviteMaintainerDialog({
   async function invite() {
     // Saved to Publishers first, when named: next time it's in the list.
     if (!isKnown && saveAs.trim()) await saveMutation.mutateAsync({ label: saveAs.trim(), publisherId: trimmedId });
-    inviteMutation.mutate({ courseId, publisherId: trimmedId });
+    inviteMutation.mutate({ ...target, publisherId: trimmedId });
   }
 
   return (
@@ -70,7 +72,7 @@ export function InviteMaintainerDialog({
         <DialogHeader>
           <DialogTitle>{t("maintainers.inviteTitle")}</DialogTitle>
           <DialogDescription>
-            {code ? t("maintainers.inviteDescription") : t("maintainers.invitePublisherDescription")}
+            {code ? t("maintainers.inviteDescription", { context }) : t("maintainers.invitePublisherDescription")}
           </DialogDescription>
         </DialogHeader>
         {code ? (

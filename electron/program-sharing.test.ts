@@ -15,15 +15,17 @@ function setup(initial: ProgramSharingState = { followed: {}, published: {} }) {
     seedProgram: vi.fn(async () => {}),
     stopSharing: vi.fn(async (_target: object) => {}),
   }
+  const shared = new Set<string>()
   const applyUpdate = vi.fn(async (_programId: string, _driveKey: string): Promise<void> => {})
   const sharing = createProgramSharing({
     applyUpdate,
+    isShared: (programId) => shared.has(programId),
     now: () => new Date('2026-10-08T12:00:00.000Z'),
     prepareForPublish: async (programId) => `/programs/${programId}`,
     store: { read: () => state, write: (next) => (state = next) },
     worker,
   })
-  return { applyUpdate, sharing, state: () => state, worker }
+  return { applyUpdate, shared, sharing, state: () => state, worker }
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -160,5 +162,23 @@ describe('programs that move', () => {
     await flush()
 
     expect(applyUpdate).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('programs maintained by several people (SLJ-268)', () => {
+  it('takes the shared code, and leaves sharing it to the maintainers service', async () => {
+    const { shared, sharing, state, worker } = setup({ followed: {}, published: { 'prog-a': { code: 'code-0', publicIndex: 0 } } })
+    shared.add('prog-a').add('prog-b')
+    sharing.adoptShared('prog-a', 'shared-a')
+    // Someone else's, landed here as one of its maintainers: no number of ours.
+    sharing.adoptShared('prog-b', 'shared-b')
+    await sharing.start()
+
+    expect(worker.seedProgram).not.toHaveBeenCalled()
+    expect(state().published['prog-a']).toMatchObject({ code: 'shared-a', publicIndex: 0 })
+    expect(await sharing.getInfo('prog-a', [])).toMatchObject({ code: 'shared-a', kind: 'local' })
+    expect(worker.getPeers).toHaveBeenCalledWith({ driveKey: 'shared-a' })
+    await sharing.forget('prog-b')
+    expect(state().published['prog-b']).toBeUndefined()
   })
 })

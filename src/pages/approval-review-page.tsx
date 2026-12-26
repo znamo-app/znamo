@@ -5,6 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import { ApprovalStatus } from "@/components/approvals/approval-status";
 import { ChangeSummary } from "@/components/approvals/change-summary";
+import { ProgramChanges } from "@/components/approvals/program-changes";
 import { VersionNotes } from "@/components/course-details/version-notes";
 import { Page } from "@/components/page/page";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -63,6 +64,9 @@ export function ApprovalReviewPage() {
   const withdrawMutation = useWithdrawProposalMutation();
   const { data: review, error, isLoading } = useProposalReviewQuery(publicId, hash, isReviewable);
   const version = review?.version ?? item?.version;
+  // A program (SLJ-268) has no versions, release notes or preview.
+  const isProgram = item?.kind === "program";
+  const context = item?.kind;
   const approveMutation = useApproveMutation();
   const changesMutation = useRequestChangesMutation();
   const previewMutation = usePreviewProposalMutation();
@@ -74,7 +78,7 @@ export function ApprovalReviewPage() {
     <Page
       breadcrumbs={[
         { icon: CheckCheck, label: t("sidebar.approvals"), to: "/approvals" },
-        { icon: CheckCheck, label: version ? t("maintainers.versionTitle", { version }) : "…" },
+        { icon: CheckCheck, label: isProgram ? t("maintainers.proposalTitle_program") : version ? t("maintainers.versionTitle", { version }) : "…" },
       ]}
       header={
         <div className="flex flex-col gap-1">
@@ -82,11 +86,11 @@ export function ApprovalReviewPage() {
             {item?.change
               ? t("maintainers.reviewChangeTitle")
               : version
-                ? t("maintainers.reviewTitle", { version })
+                ? t("maintainers.reviewTitle", { context, version })
                 : t("maintainers.reviewLoading")}
           </CardTitle>
           <CardDescription className="max-w-3xl">
-            {item?.change ? t("maintainers.reviewChangeDescription") : t("maintainers.reviewDescription")}
+            {item?.change ? t("maintainers.reviewChangeDescription", { context }) : t("maintainers.reviewDescription", { context })}
           </CardDescription>
         </div>
       }
@@ -105,7 +109,8 @@ export function ApprovalReviewPage() {
             <AlertDescription>{error.message}</AlertDescription>
           </Alert>
         )}
-        {review && (
+        {review?.programChanges && <ProgramChanges changes={review.programChanges} />}
+        {review && !isProgram && (
           <div className="flex flex-col gap-4" data-testid="approval-release-notes">
             {review.releaseNotes.map((entry) => (
               <div className="flex flex-col gap-2" key={entry.version}>
@@ -138,7 +143,7 @@ export function ApprovalReviewPage() {
             </CollapsibleContent>
           </Collapsible>
         )}
-        {review && publicId && hash && (
+        {review && !isProgram && publicId && hash && (
           <div>
             {/* As students would see it, before approving (only changed files are downloaded). */}
             <Button
@@ -156,7 +161,7 @@ export function ApprovalReviewPage() {
         )}
         {canWithdraw && publicId && hash && (
           <div className="flex flex-col items-start gap-2">
-            <CardDescription>{t("maintainers.withdrawDescription")}</CardDescription>
+            <CardDescription>{t("maintainers.withdrawDescription", { context })}</CardDescription>
             <Button
               data-testid="withdraw-version"
               disabled={withdrawMutation.isPending}
@@ -164,7 +169,7 @@ export function ApprovalReviewPage() {
               variant="secondary"
             >
               {withdrawMutation.isPending && <Spinner aria-hidden="true" />}
-              {t("maintainers.withdraw")}
+              {t("maintainers.withdraw", { context })}
             </Button>
           </div>
         )}

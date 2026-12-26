@@ -38,6 +38,9 @@ export function usePublishProgram(programId: string): {
     publish();
   }
 
+  // Maintained by several people (SLJ-268): it waits for the others.
+  const approval = publishMutation.data?.approval;
+
   const dialogs = (
     <>
       <SetUpIdentityDialog
@@ -52,11 +55,13 @@ export function usePublishProgram(programId: string): {
         open={waitingFor === "unlock"}
       />
       <ProgramCodeDialog
-        description={t("programSharing.publishedDescription")}
+        description={
+          approval ? t("maintainers.programSentDescription", { count: approval.quorum }) : t("programSharing.publishedDescription")
+        }
         onClose={() => setIsShowingCode(false)}
         open={isShowingCode}
         programId={programId}
-        title={t("programSharing.publishedTitle")}
+        title={approval ? t("maintainers.programSentTitle") : t("programSharing.publishedTitle")}
       />
     </>
   );

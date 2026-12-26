@@ -23,7 +23,9 @@ export type ProgramSharingState = {
   nextPublicIndex?: number
   // This profile's own channel (SLJ-31), once it has one.
   ownChannelId?: string
-  published: Record<string, { code?: string; publicId?: string; publicIndex: number; publishedAt?: string }>
+  // `publicIndex` is unset for a program this teacher maintains but someone
+  // else published first (SLJ-268).
+  published: Record<string, { code?: string; publicId?: string; publicIndex?: number; publishedAt?: string }>
 }
 
 export type ProgramSharingStore = {
@@ -42,6 +44,9 @@ export type ProgramSharingWorker = {
 }
 
 export type ProgramSharingDeps = {
+  // A program maintained by several people (SLJ-268): electron/maintainers.ts
+  // shares it, from its own drive.
+  isShared(programId: string): boolean
   now?: () => Date
   // Before publishing: the program's folder as it should go online (images
   // it no longer uses removed). Returns its path.
@@ -153,7 +158,7 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
       const code = followed?.driveKey ?? published?.code ?? null
       const peers = code
         ? await deps.worker
-            .getPeers(followed ? { driveKey: followed.driveKey } : { courseId: PROGRAM_ENTRY_PREFIX + programId })
+            .getPeers(followed || deps.isShared(programId) ? { driveKey: code } : { courseId: PROGRAM_ENTRY_PREFIX + programId })
             .catch(() => null)
         : null
       return {
@@ -171,7 +176,7 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
       const state = deps.store.read()
       await Promise.all([
         ...Object.entries(state.published)
-          .filter(([, entry]) => entry.code)
+          .filter(([programId, entry]) => entry.code && !deps.isShared(programId))
           .map(([programId, entry]) =>
             deps.worker.seedProgram(programId, entry.code!).catch((error) => {
               console.error(`[program-sharing] sharing ${programId} failed:`, error)
@@ -201,9 +206,19 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
         nextPublicIndex: Math.max(state.nextPublicIndex ?? 0, publicIndex + 1),
         published: { ...state.published, [programId]: { code: driveKey, publicId, publicIndex } },
       }))
+      if (deps.isShared(programId)) return
       void deps.worker.seedProgram(programId, driveKey).catch((error) => {
         console.error(`[program-sharing] sharing ${programId} failed:`, error)
       })
+    },
+
+    // A program maintained by several people (SLJ-268) is online at `code`: its
+    // code from now on, on every maintainer's device.
+    adoptShared(programId: string, code: string) {
+      update((state) => ({
+        ...state,
+        published: { ...state.published, [programId]: { ...state.published[programId], code, publishedAt: now().toISOString() } },
+      }))
     },
 
     // Whether any program is online with this profile's identity.
@@ -271,7 +286,9 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
         delete followedNext[programId]
         // A published program's number stays taken (its code stays unique).
         const publishedNext = { ...current.published }
-        if (publishedNext[programId]) publishedNext[programId] = { publicIndex: publishedNext[programId].publicIndex }
+        const publicIndex = publishedNext[programId]?.publicIndex
+        delete publishedNext[programId]
+        if (publicIndex !== undefined) publishedNext[programId] = { publicIndex }
         return { ...current, followed: followedNext, published: publishedNext }
       })
     },

@@ -53,6 +53,8 @@ export type FoundCourse = {
 
 export type FoundProgram = {
   driveKey: string
+  // It became one maintained by several people (SLJ-268).
+  movedTo?: string | null
   programId: string
   publicId: string
   publisherId: string
@@ -94,6 +96,10 @@ export type IdentityRestoreDeps = {
   // The same for programs.
   programOnDevice(programId: string): Promise<{ title: string } | null>
   landProgram(input: { programId: string; stagingPath: string }): Promise<{ title: string }>
+  landSharedProgram(input: { oldCode: string; publicId: string; publicIndex: number; sharedKey: string }): Promise<{
+    programId: string
+    title: string
+  }>
   onProgramFound(program: { driveKey: string; programId: string; publicId: string; publicIndex: number }): void
   now?: () => Date
   // How long one course number is looked for among students.
@@ -161,6 +167,15 @@ export function createIdentityRestoreService(deps: IdentityRestoreDeps) {
 
     const found = await deps.worker.findProgram({ index, stagingPath, timeoutMs, transferId })
     assertOwn(found.publisherId, 'program')
+    if (found.movedTo) {
+      const shared = await deps.landSharedProgram({
+        oldCode: found.driveKey,
+        publicId: found.publicId,
+        publicIndex: index,
+        sharedKey: found.movedTo,
+      })
+      return { consumed: false, id: shared.programId, title: shared.title }
+    }
     const onDevice = await deps.programOnDevice(found.programId)
     const title = onDevice?.title ?? (await deps.landProgram({ programId: found.programId, stagingPath })).title
     deps.onProgramFound({ driveKey: found.driveKey, programId: found.programId, publicId: found.publicId, publicIndex: index })

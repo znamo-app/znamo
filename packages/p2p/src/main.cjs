@@ -1591,9 +1591,13 @@ async function start() {
         throw new Error('program.json has an invalid id')
       }
       const publisherId = await readVerifiedSource(stagingPath, drive.key)
+      // It became one maintained by several people (SLJ-268): restore follows
+      // it there, as for a course.
+      const sourceText = await fsp.readFile(path.join(stagingPath, 'source.json'), 'utf8').catch(() => null)
+      const movedTo = sourceText ? movedToKey(sourceText, drive.key) : null
 
       finishTransfer(transferId, transfer, 'done')
-      return { driveKey: drive.key, programId: manifest.id, publicId, publisherId }
+      return { driveKey: drive.key, movedTo, programId: manifest.id, publicId, publisherId }
     } catch (error) {
       finishTransfer(transferId, transfer, transfer.isCancelled ? 'cancelled' : 'error')
       if (transfer.notFound) throw Object.assign(new Error('Not found'), { code: 'NOT_FOUND' })
@@ -1742,8 +1746,28 @@ async function start() {
         } catch {
           changelog = []
         }
-        await proposal.close()
-        return { changelog, changes, length, sharedLength }
+        // A program (SLJ-268): what it is now and what it would be, for the
+        // reviewer's app to compare. Without them there's nothing to approve,
+        // so a read that fails fails the review.
+        let programs = null
+        try {
+          const readProgramAt = async (at) => {
+            if (at === 0) return null
+            const checkout = proposal.checkout(at)
+            try {
+              const text = await withTimeout(checkout.get('/program.json'), REMOTE_READ_TIMEOUT_MS, 'Nobody sharing this program is online')
+              if (text && text.byteLength > 1024 * 1024) throw new Error('The program is too large')
+              return text ? JSON.parse(text) : null
+            } finally {
+              await checkout.close()
+            }
+          }
+          const after = await readProgramAt(length)
+          if (after) programs = { after, before: await readProgramAt(sharedLength) }
+        } finally {
+          await proposal.close()
+        }
+        return { changelog, changes, length, programs, sharedLength }
       }
       case 'proposalState': {
         await ensureSharedDrive(spec)
@@ -2278,6 +2302,7 @@ async function start() {
         req.reply(
           JSON.stringify({
             driveKey: IdEncoding.normalize(result.driveKey),
+            movedTo: result.movedTo,
             programId: result.programId,
             publicId: result.publicId,
             publisherId: result.publisherId,

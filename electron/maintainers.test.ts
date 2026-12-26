@@ -18,6 +18,7 @@ type Self = { mailboxKey: string; maintainerKey: string; publisherId: string }
 type Shared = { length: number; source: unknown; version: string | null }
 
 type World = {
+  courseId: string
   commits: { first: boolean; request: string; responses: string[] }[]
   // Proposal drives deleted and opened again (SLJ-111).
   dropped: string[]
@@ -34,10 +35,13 @@ type World = {
   requestGenerations: Map<string, number> // request -> the generation it's for
   sources: Map<string, unknown> // request -> its source.json
   versions: Map<string, string> // request -> version
+  // The program.json files of a review (SLJ-268), by version.
+  programs?: (before: string | null, after: string) => { after: unknown; before: unknown }
 }
 
 function createWorld(): World {
   return {
+    courseId: 'course-1',
     commits: [],
     dropped: [],
     opened: [],
@@ -119,7 +123,7 @@ function createPeer(
       case 'seedShared': {
         const shared = sharedAt(world, generationOf(args))
         return {
-          courseId: shared.version ? 'course-1' : null,
+          courseId: shared.version ? world.courseId : null,
           length: shared.length,
           sharedKey: keyOf(generationOf(args)),
           version: shared.version,
@@ -159,6 +163,7 @@ function createPeer(
           changelog: [{ changes: [], cutAt: '', notes: 'Fixed a typo', version: '0.2' }],
           changes: moved ? [] : [{ kind: 'changed', path: '/lesson.md' }],
           length: shared.length + 1,
+          programs: world.programs ? world.programs(shared.version, world.versions.get(request)!) : undefined,
           sharedLength: shared.length,
         }
       }
@@ -183,10 +188,10 @@ function createPeer(
         const key = args.sharedKey as string
         const shared = sharedAt(world, key === 'shared-key' ? 0 : Number(key.slice('shared-key-g'.length)))
         const movedTo = (shared.source as { movedTo?: { driveKey?: string } } | null)?.movedTo?.driveKey ?? null
-        return { courseId: 'course-1', movedTo, source: shared.source, title: 'Fractions', version: shared.version }
+        return { courseId: world.courseId, movedTo, source: shared.source, title: 'Fractions', version: shared.version }
       }
       case 'downloadShared':
-        return { courseId: 'course-1', version: sharedAt(world, generationOf(args)).version }
+        return { courseId: world.courseId, version: sharedAt(world, generationOf(args)).version }
       default:
         throw new Error(`unexpected op ${name_}`)
     }
@@ -198,8 +203,14 @@ function createPeer(
   const service = createMaintainers({
     courseOnDevice: async () => landed,
     createStagingPath: async () => '/staging',
+    replaceProgram: async ({ download, expectedVersion }) => {
+      if (expectedVersion !== null && published.version !== expectedVersion) throw new Error('changed meanwhile')
+      await download('/staging')
+      published.version = world.shared.version!
+    },
     landCourse: async (input) => {
       landed = true
+      if (input.kind === 'program') published.version = input.version
       await landCourse(input)
     },
     onShared,
@@ -250,6 +261,7 @@ describe('maintainers (SLJ-11)', () => {
           from: 'pub-ana',
           group: 'waiting-for-you',
           hash: proposal.hash,
+          kind: 'course',
           mine: false,
           missing: ['pub-marko'],
           proposedAt: expect.any(Number),
@@ -283,14 +295,14 @@ describe('maintainers (SLJ-11)', () => {
       { first: true, request: proposal.request, responses: [`sig-mk-ana-${proposal.request}`, `sig-mk-marko-${proposal.request}`] },
     ])
     expect(world.moved).toEqual(['course-1'])
-    expect(ana.onShared).toHaveBeenCalledWith('course-1')
+    expect(ana.onShared).toHaveBeenCalledWith('course-1', 'course')
     expect(ana.service.isShared('course-1')).toBe(true)
 
     // Marko's app lands the shared course as his own.
     await marko.service.refresh('pubid0000000000a')
-    expect(marko.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', stagingPath: '/staging', version: '0.2' })
+    expect(marko.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', kind: 'course', stagingPath: '/staging', version: '0.2' })
     expect(marko.service.isShared('course-1')).toBe(true)
-    expect(marko.onShared).toHaveBeenCalledWith('course-1')
+    expect(marko.onShared).toHaveBeenCalledWith('course-1', 'course')
     expect(marko.service.listApprovals().items).toMatchObject([{ courseId: 'course-1', group: 'approved', missing: [] }])
   })
 
@@ -549,7 +561,7 @@ describe('maintainers (SLJ-11)', () => {
     expect(
       await restored.service.restoreSharedCourse({ oldCode: 'old-code', publicId: 'pubid0000000000a', sharedKey: 'shared-key' }),
     ).toEqual({ courseId: 'course-1', sharedKey: 'shared-key', title: 'Fractions' })
-    expect(restored.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', stagingPath: '/staging', version: '0.2' })
+    expect(restored.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', kind: 'course', stagingPath: '/staging', version: '0.2' })
     expect(restored.service.getInfo('course-1')).toMatchObject({ quorum: 2, role: 'owner', sharedKey: 'shared-key' })
     expect(restored.state().courses.pubid0000000000a.members.map((member) => member.mailboxKey)).toEqual(['mb-ana', 'mb-marko'])
   })
@@ -571,7 +583,7 @@ describe('maintainers (SLJ-11)', () => {
     await ana.service.invite('course-1', 'pub-marko')
     await markoAgain.service.accept('invite-pubid0000000000a')
     await markoAgain.service.refresh('pubid0000000000a')
-    expect(markoAgain.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', stagingPath: '/staging', version: '0.2' })
+    expect(markoAgain.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', kind: 'course', stagingPath: '/staging', version: '0.2' })
     expect(markoAgain.service.isShared('course-1')).toBe(true)
     expect(ana.state().courses.pubid0000000000a.members).toHaveLength(2)
   })
@@ -701,15 +713,15 @@ describe('changing maintainers (SLJ-70)', () => {
     expect(world.shared.source).toMatchObject({ movedTo: { driveKey: 'shared-key-g1' } })
     expect(world.commits.slice(-2).map((commit) => commit.first)).toEqual([true, false])
     expect(ana.state().courses[ID]).toMatchObject({ generation: 1, pending: [], quorum: 2, sharedKey: 'shared-key-g1' })
-    expect(ana.onShared).toHaveBeenLastCalledWith('course-1')
+    expect(ana.onShared).toHaveBeenLastCalledWith('course-1', 'course')
 
     // Marko's app follows to the new code; Mila's lands the course.
     marko.onShared.mockClear()
     await marko.service.refresh(ID)
     expect(marko.state().courses[ID]).toMatchObject({ generation: 1, sharedKey: 'shared-key-g1' })
-    expect(marko.onShared).toHaveBeenCalledWith('course-1')
+    expect(marko.onShared).toHaveBeenCalledWith('course-1', 'course')
     await mila.service.refresh(ID)
-    expect(mila.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', stagingPath: '/staging', version: '0.2' })
+    expect(mila.landCourse).toHaveBeenCalledWith({ courseId: 'course-1', kind: 'course', stagingPath: '/staging', version: '0.2' })
     expect(mila.service.isShared('course-1')).toBe(true)
     // Mila's approval is no longer needed: the change is Approved for her too.
     expect(mila.service.listApprovals().items.find((item) => item.hash === change.hash)).toMatchObject({ group: 'approved' })
@@ -845,5 +857,165 @@ describe('maintainers: a locked identity', () => {
     await ana.service.start()
     expect(errors).not.toHaveBeenCalled()
     errors.mockRestore()
+  })
+})
+
+// SLJ-268: a program instead of a course. Its versions are the `updatedAt` of
+// its program.json.
+describe('programs maintained together', () => {
+  const PUBLIC = 'pubid0000000000a'
+  const PROGRAM = 'aaaaaaaaaaaaaaaa'
+  const at = (minute: number) => `2026-12-26T12:${String(minute).padStart(2, '0')}:00.000Z`
+  const manifest = (version: string) => ({
+    banner: null,
+    courses: [],
+    defaultLocale: 'en',
+    formatVersion: 1,
+    id: PROGRAM,
+    locales: { en: { description: '', title: `Program ${version}` } },
+    logo: null,
+    supportedLocales: ['en'],
+    theme: null,
+    updatedAt: version,
+  })
+
+  async function shareProgram() {
+    const world = createWorld()
+    world.courseId = PROGRAM
+    const ana = createPeer(world, 'ana', { courseId: PROGRAM, publishedVersion: at(1) })
+    const marko = createPeer(world, 'marko')
+    await ana.service.invite(PROGRAM, 'pub-marko', 'program')
+    await marko.service.accept(`invite-${PUBLIC}`)
+    await marko.service.refresh(PUBLIC)
+    const proposal = await ana.service.startSharing(PROGRAM, 2, 'program')
+    await marko.service.refresh(PUBLIC)
+    world.programs = (before, after) => ({ after: manifest(after), before: before && manifest(before) })
+    return { ana, marko, proposal, world }
+  }
+
+  async function shared() {
+    const setup = await shareProgram()
+    await setup.marko.service.approve(PUBLIC, setup.proposal.hash)
+    await setup.ana.service.refresh(PUBLIC)
+    await setup.marko.service.refresh(PUBLIC)
+    return setup
+  }
+
+  it('is invited, approved and landed as a program, never as a course', async () => {
+    const { ana, marko, world } = await shared()
+
+    expect(world.commits).toHaveLength(1)
+    expect(ana.service.isShared(PROGRAM, 'program')).toBe(true)
+    expect(ana.service.isShared(PROGRAM)).toBe(false)
+    expect(ana.onShared).toHaveBeenCalledWith(PROGRAM, 'program')
+    expect(marko.landCourse).toHaveBeenCalledWith({ courseId: PROGRAM, kind: 'program', stagingPath: '/staging', version: at(1) })
+    expect(marko.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: false, role: 'maintainer', sharedKey: 'shared-key' })
+    expect(marko.service.listApprovals().items).toMatchObject([{ kind: 'program' }])
+    // The owner's old drive gets the notice.
+    expect(ana.op).toHaveBeenCalledWith('moveNotice', expect.objectContaining({ kind: 'program' }))
+  })
+
+  it('refuses a proposal that is not a readable program', async () => {
+    const { marko, proposal, world } = await shareProgram()
+    world.programs = () => ({ after: { nothing: true }, before: null })
+    await expect(marko.service.review(PUBLIC, proposal.hash)).rejects.toMatchObject({ code: 'DAMAGED' })
+    await expect(marko.service.approve(PUBLIC, proposal.hash)).rejects.toMatchObject({ code: 'DAMAGED' })
+    world.programs = (_before, after) => ({ after: { ...manifest(after), kind: 'channel', programs: [] }, before: null })
+    await expect(marko.service.approve(PUBLIC, proposal.hash)).rejects.toMatchObject({ code: 'DAMAGED' })
+  })
+
+  it("a maintainer's Publish waits for approval; once online, the other copy takes it on its own", async () => {
+    const { ana, marko, world } = await shared()
+    marko.published.version = at(5)
+    expect(await marko.service.publishProgram(PROGRAM)).toEqual({ code: 'shared-key', quorum: 2 })
+    expect(world.commits).toHaveLength(1)
+
+    await ana.service.refresh(PUBLIC)
+    const item = ana.service.listApprovals().items.find((entry) => entry.group === 'waiting-for-you')!
+    await ana.service.approve(PUBLIC, item.hash)
+    await marko.service.refresh(PUBLIC)
+    expect(world.shared.version).toBe(at(5))
+
+    await ana.service.refresh(PUBLIC)
+    expect(ana.published.version).toBe(at(5))
+    expect(ana.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: false, takenVersion: at(5) })
+    // An editor open since before that can't save its older copy over it.
+    expect(ana.service.isStaleProgram(PROGRAM, at(1))).toBe(true)
+    expect(ana.service.isStaleProgram(PROGRAM, at(5))).toBe(false)
+    // The proposer's copy was never replaced.
+    expect(marko.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: false, takenVersion: null })
+    // Nothing new: nothing to approve.
+    expect(await ana.service.publishProgram(PROGRAM)).toEqual({ code: 'shared-key', quorum: null })
+  })
+
+  it('keeps unpublished edits, and publishes only after taking the latest', async () => {
+    const { ana, marko, world } = await shared()
+    marko.published.version = at(5)
+    await marko.service.publishProgram(PROGRAM)
+    await ana.service.refresh(PUBLIC)
+    ana.published.version = at(6) // edited, not published
+    await ana.service.approve(PUBLIC, ana.service.listApprovals().items.find((entry) => entry.group === 'waiting-for-you')!.hash)
+    await marko.service.refresh(PUBLIC)
+    await ana.service.refresh(PUBLIC)
+
+    expect(ana.published.version).toBe(at(6))
+    expect(ana.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: true, takenVersion: null })
+    await expect(ana.service.publishProgram(PROGRAM)).rejects.toMatchObject({ code: 'BEHIND' })
+    expect(world.commits).toHaveLength(2)
+
+    await ana.service.takeLatest(PROGRAM)
+    expect(ana.published.version).toBe(at(5))
+    expect(ana.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: false, takenVersion: at(5) })
+    ana.published.version = at(7)
+    expect(await ana.service.publishProgram(PROGRAM)).toEqual({ code: 'shared-key', quorum: 2 })
+  })
+
+  it('two proposals at once: the second loses its spot and starts again from the first', async () => {
+    const { ana, marko, world } = await shared()
+    ana.published.version = at(4)
+    marko.published.version = at(5)
+    await ana.service.publishProgram(PROGRAM)
+    await marko.service.publishProgram(PROGRAM)
+    // Each approved their own, so neither can approve the other's: one is withdrawn.
+    await marko.service.withdraw(PUBLIC, marko.state().courses[PUBLIC].proposal!.hash)
+    await marko.service.refresh(PUBLIC)
+    await marko.service.approve(PUBLIC, marko.service.listApprovals().items.find((entry) => entry.group === 'waiting-for-you')!.hash)
+    await ana.service.refresh(PUBLIC)
+    await marko.service.refresh(PUBLIC)
+
+    expect(world.shared.version).toBe(at(4))
+    expect(marko.published.version).toBe(at(5))
+    await expect(marko.service.publishProgram(PROGRAM)).rejects.toMatchObject({ code: 'BEHIND' })
+  })
+
+  it('a refused change never goes online', async () => {
+    const { ana, marko, world } = await shared()
+    marko.published.version = at(5)
+    await marko.service.publishProgram(PROGRAM)
+    await ana.service.refresh(PUBLIC)
+    const { hash } = ana.service.listApprovals().items.find((entry) => entry.group === 'waiting-for-you')!
+    await ana.service.requestChanges(PUBLIC, hash, 'Not this course')
+    await marko.service.refresh(PUBLIC)
+
+    expect(world.commits).toHaveLength(1)
+    expect(marko.service.getInfo(PROGRAM, 'program')?.changesRequested).toEqual({ 'pub-ana': 'Not this course' })
+  })
+
+  it('changing its maintainers waits until edits are published, then moves the program', async () => {
+    const { ana, marko } = await shared()
+    const mila = createPeer(createWorld(), 'mila')
+    await ana.service.onJoined({ member: mila.self, publicId: PUBLIC })
+    const change = { publisherIds: ['pub-marko', 'pub-mila'], quorum: 2 }
+
+    ana.published.version = at(3)
+    await expect(ana.service.proposeChange(PROGRAM, change, 'program')).rejects.toMatchObject({ code: 'NOT_LATEST' })
+    ana.published.version = at(1)
+    const proposal = await ana.service.proposeChange(PROGRAM, change, 'program')
+    await marko.service.refresh(PUBLIC)
+    await marko.service.approve(PUBLIC, proposal.hash)
+    await ana.service.refresh(PUBLIC)
+
+    expect(ana.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: false, sharedKey: 'shared-key-g1' })
+    expect(ana.onShared).toHaveBeenLastCalledWith(PROGRAM, 'program')
   })
 })

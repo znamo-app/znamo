@@ -1,4 +1,4 @@
-import { BookOpen } from "lucide-react";
+import { BookOpen, Library } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -30,7 +30,11 @@ export function ApprovalRow({ item, ownPublisherId, title }: { item: ApprovalIte
     <ItemContextMenu
       actions={
         item.courseId
-          ? [{ icon: BookOpen, id: "open-course", label: t("maintainers.openCourse"), onSelect: () => navigate(`/courses/${item.courseId}`) }]
+          ? [
+              item.kind === "program"
+                ? { icon: Library, id: "open-program", label: t("maintainers.openProgram"), onSelect: () => navigate(`/my-programs/${item.courseId}`) }
+                : { icon: BookOpen, id: "open-course", label: t("maintainers.openCourse"), onSelect: () => navigate(`/courses/${item.courseId}`) },
+            ]
           : []
       }
       href={href}
@@ -51,7 +55,11 @@ export function ApprovalRow({ item, ownPublisherId, title }: { item: ApprovalIte
         <ListRowMeta>
           {item.change
             ? t("maintainers.changeRow")
-            : item.mine
+            : item.kind === "program"
+              ? item.mine
+                ? t("maintainers.programYours")
+                : t("maintainers.programFrom", { name: nameOf(item.from) })
+              : item.mine
               ? t("maintainers.versionYours", { version: item.version })
               : t("maintainers.versionFrom", { name: nameOf(item.from), version: item.version })}
         </ListRowMeta>

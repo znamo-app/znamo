@@ -38,6 +38,7 @@ function setup({
     })),
     now: () => new Date('2026-10-07T12:00:00Z'),
     onCourseFound: vi.fn(),
+    landSharedProgram: vi.fn(async (input: { publicId: string }) => ({ programId: `shared-${input.publicId}`, title: 'Shared' })),
     landSharedCourse: vi.fn(async (input: { publicId: string }) => ({ courseId: `shared-${input.publicId}`, title: 'Shared' })),
     landProgram: vi.fn(async (input: { programId: string; stagingPath: string }) => ({
       title: Object.values(onlinePrograms).find((program) => program.programId === input.programId)?.title ?? '',
@@ -242,5 +243,19 @@ describe('identity restore', () => {
     expect(deps.landSharedCourse).toHaveBeenCalledWith({ oldCode: 'old-drive', publicId: 'public-0', publicIndex: 0, sharedKey: 'shared-drive' })
     expect(deps.landCourse).not.toHaveBeenCalled()
     expect(service.getStatus()?.courses).toEqual([{ id: 'shared-public-0', title: 'Shared' }])
+  })
+
+  // SLJ-268: the same for a program that became one maintained by several people.
+  it('follows a program that moved, instead of landing its old version', async () => {
+    const { deps, restore, service } = setup()
+    deps.worker.findProgram.mockImplementation(async ({ index }: { index: number }) => {
+      if (index !== 0) throw Object.assign(new Error('NOT_FOUND'), { code: 'NOT_FOUND' })
+      return { driveKey: 'old-drive', movedTo: 'shared-drive', programId: 'pppppppppppppppp', publicId: 'public-0', publisherId: 'publisher-ana' }
+    })
+    await restore()
+
+    expect(deps.landSharedProgram).toHaveBeenCalledWith({ oldCode: 'old-drive', publicId: 'public-0', publicIndex: 0, sharedKey: 'shared-drive' })
+    expect(deps.landProgram).not.toHaveBeenCalled()
+    expect(service.getStatus()?.programs).toEqual([{ id: 'shared-public-0', title: 'Shared' }])
   })
 })

@@ -19,7 +19,17 @@ import { useAcceptMaintainerInviteMutation } from "@/lib/maintainers-queries";
 // Joins someone's course as a maintainer with the code they sent (SLJ-11).
 // The course arrives in My courses once its owner starts maintaining it
 // together and the first shared version is approved.
-export function JoinCourseDialog({ onOpenChange, open }: { onOpenChange: (open: boolean) => void; open: boolean }) {
+// `context`: opened from My programs, for a program (SLJ-268); the code itself
+// says which it is.
+export function JoinCourseDialog({
+  context,
+  onOpenChange,
+  open,
+}: {
+  context?: "program";
+  onOpenChange: (open: boolean) => void;
+  open: boolean;
+}) {
   const { t } = useTranslation();
   const [code, setCode] = useState("");
   const [hasJoined, setHasJoined] = useState(false);
@@ -38,7 +48,7 @@ export function JoinCourseDialog({ onOpenChange, open }: { onOpenChange: (open: 
       <DialogContent className="w-[min(32rem,calc(100vw-2rem))]" data-testid="join-course-dialog">
         <DialogHeader>
           <DialogTitle>{t("maintainers.joinTitle")}</DialogTitle>
-          <DialogDescription>{hasJoined ? t("maintainers.joined") : t("maintainers.joinDescription")}</DialogDescription>
+          <DialogDescription>{hasJoined ? t("maintainers.joined", { context }) : t("maintainers.joinDescription")}</DialogDescription>
         </DialogHeader>
         {!hasJoined && (
           <div className="flex flex-col gap-1.5">
