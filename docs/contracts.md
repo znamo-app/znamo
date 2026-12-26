@@ -547,6 +547,25 @@ the original owner as `publisher.id`. How it fits together:
 - **Publishing:** a Publish of a shared course is a proposal.
 - **One approval per spot:** an app never approves two versions for the same spot in
   the course's history (`approvedAt`).
+- **Programs too (SLJ-268):** a program (not a channel) can be maintained the same way,
+  through the same worker operations and mailboxes. What differs:
+  - **Marked `kind: "program"`** in the maintainers store's record, the owner's
+    `/members.json` and the worker ops' arguments; missing means a course. The drive holds
+    `/program.json` instead of `/course.json`, and its `source.json` says `kind: "program"`.
+    `program.json` itself doesn't change.
+  - **Its version is `updatedAt`.** Every save must make it later than the last
+    (`nextUpdatedAt` in `electron/program-paths.ts`), since it tells copies apart.
+  - **Each maintainer has one copy, no versions.** When another's change goes online, a
+    copy without unpublished edits takes it on its own. With edits, it's kept and marked
+    `isBehind`, and Publish is refused (`BEHIND`) until `maintainers:take-latest` replaces
+    it. `takenVersion` is the last version taken: `programs:update` refuses a save from an
+    editor that read an older one.
+  - **Reviews** compare the two `program.json` files on the reviewer's device
+    (`packages/course/src/program-changes.ts`), and refuse one that isn't a readable program
+    with the same id.
+  - **`program-sharing.ts` doesn't seed a shared program** (its `isShared`): the drive is
+    already open in the worker through the maintainers service, and opening it twice hangs.
+    A maintainer's entry in `published` can have no `publicIndex` (not their number).
 
 **Updates skip files the installed version already has.** The worker compares the
 drive's `version-meta.json` file hashes with the installed version's
@@ -751,7 +770,10 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
   were added) into the program's own drive, with a `source.json` of `kind: "program"`.
   Its code comes from the publishing identity and the program's own number
   (`publicProgramId`, namespace `program-<publicId>`; `nextPublicIndex` in the
-  `program-sharing` store, separate from courses', never reused), so it never changes.
+  `program-sharing` store, separate from courses', never reused), so it never changes,
+  except when the program becomes one maintained by several people or its maintainers
+  change (contract 5, SLJ-268): the old drive then says `movedTo`, like a course's, and
+  students' apps follow it (`previousDriveKeys` keeps the old codes shared).
   `electron/program-sharing.ts` reshares published programs and follows imported ones at
   every start. A program's code goes in the same Import box as a course's: the worker
   tells them apart by `/program.json` in the drive and lands it under `programs/`. An
@@ -764,7 +786,7 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
 - **Restoring (phase 3).** "Restore from a file…" finds your programs too, on their own
   numbers, once the courses' search is done (`identity-restore.ts`). Each lands as your own
   program without the drive's `source.json` (`landRestoredProgram`) and is shared again by
-  its code.
+  its code. One that moved to a shared code is landed from there, with its maintainers.
 - **Channels (SLJ-31)** are programs marked `"kind": "channel"`, with `programs` (the
   programs shown on it: `{ code, programId, snapshot: { locales } }`) beside `courses`.
   Never listed as programs (My programs, Home's Programs); shown at `/channels/<id>`, and

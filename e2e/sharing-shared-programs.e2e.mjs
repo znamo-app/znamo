@@ -160,6 +160,9 @@ describe('a program maintained by two teachers', () => {
     await waitFor(ana, () => document.querySelector('[data-testid="program-title-en"]')?.value === 'Grade 5 Mathematics', { timeout: 60_000 })
     expect(await ana.locator('[data-testid="program-behind"]').count()).toBe(0)
     expect(await titleOn(ana)).toBe('Grade 5 Mathematics')
+    // Lists by its title show the latest too.
+    await go(ana, '#/approvals')
+    await waitForText(ana, 'Grade 5 Mathematics', { timeout: 10_000 })
   }, 240_000)
 
   it('Marko can show it on his own channel', async () => {

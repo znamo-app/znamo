@@ -84,7 +84,7 @@ bundles (all renderer libraries, and main-process ones like `electron-store`) is
   isolated userData directory.
 - **Automated:** `e2e/app.e2e.mjs` via `npm run check:e2e`. Sharing between app
   instances is `e2e/sharing-*.e2e.mjs`, one file per area (restarts and updates,
-  restore, password, programs, maintainers, boards, activity, the seeder, signed versions): teachers and students as separate
+  restore, password, programs, maintainers, shared programs, boards, activity, the seeder, signed versions): teachers and students as separate
   instances, each file on its own local DHT testnet (`ZNAMO_DHT_BOOTSTRAP`, set up by
   `e2e/sharing-suite.mjs`), never the public network. Run just the file for the area you
   touched, e.g. `npx vitest run --config vitest.config.e2e.mjs e2e/sharing-programs.e2e.mjs`.
@@ -177,6 +177,7 @@ display was already off when the run started.
   them approve it (`electron/maintainers.ts`, `packages/p2p/src/shared-course.cjs`,
   `packages/p2p/src/maintainers.cjs`). Students follow a course that moved to a shared code on
   their own, also when its maintainers or rule change later (another move, SLJ-70).
+  Programs can be maintained together the same way (SLJ-268); channels stay one person's.
   `source.json` in the drive records where a course is shared from, and is signed with the
   publishing identity at Publish, so students' apps can confirm the publisher (SLJ-18,
   `packages/p2p/src/version-record.cjs`). Students are offered newer versions of imported

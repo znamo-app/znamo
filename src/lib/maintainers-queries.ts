@@ -104,6 +104,7 @@ export function useTakeLatestMutation() {
     mutationFn: takeLatest,
     onSuccess: async (_result, programId) => {
       await queryClient.refetchQueries({ queryKey: ["programs", "detail", programId] });
+      void queryClient.invalidateQueries({ queryKey: ["programs", "list"] });
       await refreshMaintainers();
     },
   });
