@@ -438,6 +438,20 @@ a published version and an in-progress draft. Writers resolve it via
 `getDraftDirectoryPath()`; the draft manifest carries `status: "draft"` and every mutation
 rejects if the manifest says otherwise.
 
+**Every edit of a draft goes through `editDraft`** (or `editDraftSection`, for one inside a
+section) in `course-paths.ts`. It runs a course's edits one at a time, since the editor
+saves several things at once (a test's questions and its title) and each save reads files
+and writes them back; it checks the draft status and moves `updatedAt`. Cutting, reverting,
+publishing and removing a course take the same turn (`inCourseTurn`). A writer that goes
+around it can undo another save, silently. An edit never calls another edit of the same
+course, nor waits for a dialog: everything behind it would wait too.
+
+**Section, lesson and section test ids become file names**, so the path helpers
+(`resolveSectionDirectoryPath`, `resolveLessonFilePath`, `resolveLessonTestFilePath`,
+`resolveSectionTestFilePath`) refuse any id that doesn't match the patterns in
+[packages/course/src/course-order.ts](../packages/course/src/course-order.ts:1). Build
+these paths with them, never by joining an id from an input.
+
 Per [docs/persistence-notes.md](persistence-notes.md:1) this format is also the future
 sharing/publishing unit, so drafts and published courses use the same package shape.
 Changing it is a migration, not a refactor: existing course directories in users'
