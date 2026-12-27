@@ -1,3 +1,19 @@
+# [0.4.0](https://github.com/znamo-app/znamo/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+
+### Bug Fixes
+
+* **editor:** keep both edits when a course is saved twice at once ([011afce](https://github.com/znamo-app/znamo/commit/011afce51cec0628ea6f0c9be7fe6c46d1b1c22b))
+* **maintainers:** bring other maintainers' versions into your own copy (SLJ-269) ([7c82f12](https://github.com/znamo-app/znamo/commit/7c82f12874483121154756ac322fd9513eeb1029))
+* **ui:** show a page's whole name in the breadcrumbs when there's room ([e32147c](https://github.com/znamo-app/znamo/commit/e32147c06e2c0178e3a864f6283600448481a201))
+
+
+### Features
+
+* **programs:** follow an imported program that moves to a new code (SLJ-268) ([024b33d](https://github.com/znamo-app/znamo/commit/024b33d989fa2f8be4f5af4aeff80e46e8693289))
+* **programs:** maintain a program with other teachers (SLJ-268) ([bf593c4](https://github.com/znamo-app/znamo/commit/bf593c4c71e850bdd39fef8e813370c6c86aa22e))
+* **sharing:** sign published versions and confirm their publisher (SLJ-18) ([7083bdb](https://github.com/znamo-app/znamo/commit/7083bdb9861932064f264a265007e3cbf5a91f5e))
+
 # [0.3.0](https://github.com/znamo-app/znamo/compare/v0.2.0...v0.3.0) (2026-12-25)
 
 
