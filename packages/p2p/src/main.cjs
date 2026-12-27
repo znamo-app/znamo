@@ -42,6 +42,7 @@ const {
   sharedCourseSpec,
   signRequest,
   writeMovedNotice,
+  versionHistory,
 } = require('./shared-course.cjs')
 const { createIdentityBackup, IdentityBackupError, openIdentityBackup, readIdentityBackup } = require('./identity-backup.cjs')
 const { checkVersionRecord, findAlteredFile, provesPublisher, signVersion, verifyDownloadedVersion } = require('./version-record.cjs')
@@ -1704,8 +1705,12 @@ async function start() {
           drive.core.length > 0
             ? await readSharedManifest((name) => readRemoteJson(drive, `/${name}`)).catch(() => null)
             : null
+        // Null: it couldn't be read now (or it's a program, which has none).
+        const history =
+          manifest?.kind === 'course' ? await readRemoteJson(drive, '/changelog.json').then(versionHistory, () => null) : null
         return {
           courseId: manifest?.id ?? null,
+          history,
           kind: manifest?.kind ?? null,
           length: drive.core.length,
           sharedKey: IdEncoding.normalize(drive.key),

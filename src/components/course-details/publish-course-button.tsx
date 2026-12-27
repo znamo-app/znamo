@@ -16,7 +16,7 @@ import { usePublishWithConsent } from "./use-publish-with-consent";
 export function PublishCourseButton({ courseId }: { courseId: string }) {
   const { t } = useTranslation();
   const { data: history } = useCourseVersionHistoryQuery(courseId);
-  const { dialogs, isShared, publishMutation, requestPublish } = usePublishWithConsent(courseId);
+  const { dialogs, isBehind, isShared, publishMutation, requestPublish } = usePublishWithConsent(courseId);
   const newest = history?.versions[0]?.version ?? null;
   const isPublished = newest !== null && history?.publishedVersion === newest;
 
@@ -25,7 +25,9 @@ export function PublishCourseButton({ courseId }: { courseId: string }) {
       ? t("courseVersions.publishNeedsVersion")
       : isPublished
         ? t("courseVersions.alreadyPublished", { version: newest })
-        : isShared
+        : isBehind
+          ? t("maintainers.behindTitle", { context: "course" })
+          : isShared
           ? t("maintainers.askApproval", { version: newest })
           : t("courseVersions.publishVersion", { version: newest });
 
@@ -37,7 +39,7 @@ export function PublishCourseButton({ courseId }: { courseId: string }) {
           <Button
             aria-label={label}
             data-testid="publish-course"
-            disabled={newest === null || isPublished || publishMutation.isPending}
+            disabled={newest === null || isPublished || isBehind || publishMutation.isPending}
             onClick={() => newest && requestPublish(newest)}
             shape="circle"
             size="icon-sm"

@@ -203,9 +203,13 @@ describe('a course maintained by two teachers', () => {
 
     // SLJ-110: nobody else has approved it, so Marko can withdraw it from its
     // page; Ana's app sees it withdrawn. Publishing again proposes it anew.
-    const own = await marko.evaluate(() =>
-      window.maintainers.listApprovals().then(({ items }) => items.find((entry) => entry.mine && entry.group === 'waiting-for-others')),
-    )
+    // Publish proposes it in the background, so it may take a moment to show.
+    const ownWaiting = () =>
+      marko.evaluate(() =>
+        window.maintainers.listApprovals().then(({ items }) => items.find((entry) => entry.mine && entry.group === 'waiting-for-others') ?? null),
+      )
+    await expect.poll(ownWaiting, { interval: 200, timeout: 30_000 }).not.toBeNull()
+    const own = await ownWaiting()
     await marko.evaluate(({ hash, publicId }) => {
       location.hash = `#/approvals/${publicId}/${hash}`
     }, own)
@@ -263,6 +267,86 @@ describe('a course maintained by two teachers', () => {
         )
         .toBe('approved')
     }
+  }, 180_000)
+
+  // SLJ-269: each maintainer's own copy gets what the others put online, so
+  // their next version builds on it instead of undoing it.
+  const publishedOn = (page) =>
+    page.evaluate((id) => window.courses.list('en').then((list) => list.find((entry) => entry.id === id)?.publishedVersion), ids.courseId)
+  // With a lesson: a version takes no empty sections.
+  const addSection = (page, title) =>
+    page.evaluate(
+      async ({ courseId, title }) => {
+        const { sectionId } = await window.courses.createSection({ courseId, title })
+        await window.courses.createLesson({ courseId, sectionId, title: `${title}, lesson` })
+      },
+      { courseId: ids.courseId, title },
+    )
+  const draftLesson = (name) => {
+    const draft = path.join(data[name], 'courses', ids.courseId, 'draft')
+    const lessons = fs.readdirSync(draft, { recursive: true }).filter((entry) => entry.endsWith('.md'))
+    return lessons.map((file) => fs.readFileSync(path.join(draft, file), 'utf8')).join('\n')
+  }
+  const approveNext = async (page) => {
+    const waiting = () =>
+      page.evaluate(() => window.maintainers.listApprovals().then(({ items }) => items.find((entry) => entry.group === 'waiting-for-you') ?? null))
+    await expect.poll(waiting, { interval: 500, timeout: 60_000 }).not.toBeNull()
+    const { hash, publicId } = await waiting()
+    await page.evaluate((input) => window.maintainers.approve(input), { hash, publicId })
+  }
+
+  it("Marko's version reaches Ana's own copy, and her next version keeps it", async () => {
+    const ana = apps.coOwner.page
+    const marko = apps.coMaintainer.page
+    const version = await publishedOn(marko)
+    // The course's editor closed: her copy takes it on its own.
+    await ana.evaluate(() => (location.hash = '#/'))
+    await expect.poll(() => publishedOn(ana), { interval: 500, timeout: 30_000 }).toBe(version)
+    expect(draftLesson('coOwner')).toContain('Second version, by Marko.')
+
+    await addSection(ana, 'By Ana')
+    const next = await cutAndPublish(ana, ids.courseId)
+    await approveNext(marko)
+    await marko.evaluate(() => (location.hash = '#/'))
+    await expect.poll(() => publishedOn(marko), { interval: 500, timeout: 60_000 }).toBe(next)
+    expect(draftLesson('coMaintainer')).toContain('Second version, by Marko.')
+  }, 180_000)
+
+  it('edits not online yet are kept; Publish waits until the latest is taken', async () => {
+    const ana = apps.coOwner.page
+    const marko = apps.coMaintainer.page
+    const draftSections = () => {
+      const draft = path.join(data.coOwner, 'courses', ids.courseId, 'draft')
+      const files = fs.readdirSync(draft, { recursive: true }).filter((file) => file.endsWith('section.json'))
+      return files.map((file) => fs.readFileSync(path.join(draft, file), 'utf8')).join()
+    }
+    // Ana is in the editor, with an edit of her own, committed as a version
+    // with the same number as the one Marko publishes.
+    await ana.evaluate((id) => (location.hash = `#/drafts/${id}`), ids.courseId)
+    await ana.locator('[data-testid="publish-course"]').waitFor()
+    await addSection(ana, 'Never online')
+    const own = await ana.evaluate((courseId) => window.courses.cutVersion({ courseId, releaseType: 'minor' }), ids.courseId)
+    await writeLesson(marko, ids, 'Third version, by Marko.')
+    const version = await cutAndPublish(marko, ids.courseId)
+    expect(own.version).toBe(version)
+    await approveNext(ana)
+
+    await ana.locator('[data-testid="course-behind"]').waitFor({ timeout: 60_000 })
+    expect(draftSections()).toContain('Never online')
+    expect(await ana.locator('[data-testid="publish-course"]').isDisabled()).toBe(true)
+    await expect(ana.evaluate((input) => window.courses.publishVersion(input), { courseId: ids.courseId, version: own.version })).rejects.toThrow(
+      /version is online/,
+    )
+
+    await ana.click('[data-testid="take-latest"]')
+    await ana.click('[data-testid="confirm-take-latest"]')
+    await ana.locator('[data-testid="course-behind"]').waitFor({ state: 'detached', timeout: 60_000 })
+    expect(await publishedOn(ana)).toBe(version)
+    expect(draftSections()).not.toContain('Never online')
+    expect(draftSections()).toContain('By Ana')
+    expect(draftLesson('coOwner')).toContain('Third version, by Marko.')
+    // Marko's copy, where it was made, has it as is.
+    expect(await marko.evaluate((id) => window.maintainers.get(id).then((info) => info.isBehind), ids.courseId)).toBe(false)
   }, 180_000)
 
   it("a student who only has the old code gets the shared course", async () => {

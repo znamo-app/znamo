@@ -18,6 +18,8 @@ type Self = { mailboxKey: string; maintainerKey: string; publisherId: string }
 type Shared = { length: number; source: unknown; version: string | null }
 
 type World = {
+  // Whether the course online says which versions it went through (SLJ-269).
+  withHistory?: boolean
   courseId: string
   commits: { first: boolean; request: string; responses: string[] }[]
   // Proposal drives deleted and opened again (SLJ-111).
@@ -124,6 +126,7 @@ function createPeer(
         const shared = sharedAt(world, generationOf(args))
         return {
           courseId: shared.version ? world.courseId : null,
+          history: world.withHistory && shared.version ? [{ cutAt: 'then', version: shared.version }] : null,
           length: shared.length,
           sharedKey: keyOf(generationOf(args)),
           version: shared.version,
@@ -198,11 +201,27 @@ function createPeer(
   })
 
   const landCourse = vi.fn(async (_input: unknown) => {})
+  // This device's own copy of the course, against what's online (SLJ-269):
+  // what the real files say is tested in shared-course-copy.test.ts.
+  const copy = { editorOpen: false, edited: false, madeFrom: null as string | null }
+  const take = vi.fn(async (input: { keepEdits: boolean; online: { version: string }[] }) => {
+    if (input.keepEdits && copy.edited) return false
+    Object.assign(copy, { edited: false, madeFrom: input.online[0].version })
+    published.version = input.online[0].version
+    return true
+  })
   const onShared = vi.fn()
   let landed = courseId !== null
   const service = createMaintainers({
     courseOnDevice: async () => landed,
     createStagingPath: async () => '/staging',
+    courseCopy: {
+      isOpenInEditor: () => copy.editorOpen,
+      state: async (_courseId, online) =>
+        copy.madeFrom === online[0].version || published.version === online[0].version ? 'latest' : copy.edited ? 'edited' : 'older',
+      take,
+      versionBuildsOn: async (_courseId, _version, online) => copy.madeFrom === online[0].version || published.version === online[0].version,
+    },
     replaceProgram: async ({ download, expectedVersion }) => {
       if (expectedVersion !== null && published.version !== expectedVersion) throw new Error('changed meanwhile')
       await download('/staging')
@@ -228,7 +247,7 @@ function createPeer(
     ownPublisherName: () => publisherName,
     store: { read: () => state, write: (next) => (state = next) },
   })
-  const peer = { landCourse, onShared, op, published, self, service, state: () => state }
+  const peer = { copy, landCourse, onShared, op, published, self, service, state: () => state, take }
   return peer
 }
 
@@ -963,7 +982,7 @@ describe('programs maintained together', () => {
     await expect(ana.service.publishProgram(PROGRAM)).rejects.toMatchObject({ code: 'BEHIND' })
     expect(world.commits).toHaveLength(2)
 
-    await ana.service.takeLatest(PROGRAM)
+    await ana.service.takeLatest(PROGRAM, 'program')
     expect(ana.published.version).toBe(at(5))
     expect(ana.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: false, takenVersion: at(5) })
     ana.published.version = at(7)
@@ -1017,5 +1036,91 @@ describe('programs maintained together', () => {
 
     expect(ana.service.getInfo(PROGRAM, 'program')).toMatchObject({ isBehind: false, sharedKey: 'shared-key-g1' })
     expect(ana.onShared).toHaveBeenLastCalledWith(PROGRAM, 'program')
+  })
+})
+
+// SLJ-269: each maintainer's own copy of a course and the version online.
+describe("a maintainer's own copy of a shared course", () => {
+  const PUBLIC = 'pubid0000000000a'
+
+  // Ana's and Marko's course at 0.2, then Marko's 0.3 proposed and approved.
+  async function markoPublishes(prepareAna: (ana: ReturnType<typeof createPeer>) => void = () => {}) {
+    const world = createWorld()
+    world.withHistory = true
+    const ana = createPeer(world, 'ana', { courseId: 'course-1' })
+    const marko = createPeer(world, 'marko')
+    await ana.service.invite('course-1', 'pub-marko')
+    await marko.service.accept(`invite-${PUBLIC}`)
+    await marko.service.refresh(PUBLIC)
+    const first = await ana.service.startSharing('course-1', 2)
+    await marko.service.refresh(PUBLIC)
+    await marko.service.approve(PUBLIC, first.hash)
+    await ana.service.refresh(PUBLIC)
+    await marko.service.refresh(PUBLIC)
+
+    marko.copy.madeFrom = '0.2'
+    marko.published.version = '0.3'
+    await marko.service.publishShared('course-1')
+    await ana.service.refresh(PUBLIC)
+    prepareAna(ana)
+    await ana.service.approve(PUBLIC, ana.service.listApprovals().items.find((entry) => entry.group === 'waiting-for-you')!.hash)
+    await marko.service.refresh(PUBLIC)
+    await ana.service.refresh(PUBLIC)
+    expect(world.shared.version).toBe('0.3')
+    return { ana, marko, world }
+  }
+
+  it('takes the version online on its own when there is nothing to lose', async () => {
+    const { ana, marko } = await markoPublishes()
+    expect(ana.take).toHaveBeenCalledTimes(1)
+    expect(ana.take).toHaveBeenCalledWith(expect.objectContaining({ courseId: 'course-1', keepEdits: true, stagingPath: '/staging' }))
+    expect(ana.published.version).toBe('0.3')
+    expect(ana.service.getInfo('course-1')?.isBehind).toBe(false)
+    // The one who published it has it already.
+    expect(marko.take).not.toHaveBeenCalled()
+    await ana.service.refresh(PUBLIC)
+    expect(ana.take).toHaveBeenCalledTimes(1)
+  })
+
+  it("waits while the course's editor is open, and takes it once it's closed", async () => {
+    const { ana } = await markoPublishes((peer) => (peer.copy.editorOpen = true))
+    expect(ana.take).not.toHaveBeenCalled()
+    expect(ana.service.getInfo('course-1')?.isBehind).toBe(true)
+    ana.copy.editorOpen = false
+    await ana.service.refresh(PUBLIC)
+    expect(ana.published.version).toBe('0.3')
+    expect(ana.service.getInfo('course-1')?.isBehind).toBe(false)
+  })
+
+  it('keeps edits, refuses to publish them, and proposes only after taking the latest', async () => {
+    const { ana } = await markoPublishes((peer) => (peer.copy.edited = true))
+    const proposals = () => ana.op.mock.calls.filter(([name]) => name === 'propose').length
+    const before = proposals()
+    expect(ana.take).not.toHaveBeenCalled()
+    expect(ana.service.getInfo('course-1')?.isBehind).toBe(true)
+
+    // Her own 0.4, made without Marko's 0.3.
+    ana.published.version = '0.4'
+    await expect(ana.service.assertCanPublish('course-1', '0.4')).rejects.toMatchObject({ code: 'BEHIND' })
+    // Nor from the publish that runs at every start.
+    await ana.service.publishShared('course-1')
+    expect(proposals()).toBe(before)
+
+    await ana.service.takeLatest('course-1')
+    expect(ana.take).toHaveBeenCalledWith(expect.objectContaining({ keepEdits: false }))
+    expect(ana.service.getInfo('course-1')?.isBehind).toBe(false)
+    ana.published.version = '0.4'
+    await ana.service.assertCanPublish('course-1', '0.4')
+    await ana.service.publishShared('course-1')
+    expect(proposals()).toBe(before + 1)
+  })
+
+  it('leaves the copy alone when what is online is not known', async () => {
+    const { ana, world } = await markoPublishes((peer) => (peer.copy.editorOpen = true))
+    world.withHistory = false
+    ana.copy.editorOpen = false
+    await ana.service.refresh(PUBLIC)
+    expect(ana.take).not.toHaveBeenCalled()
+    await expect(ana.service.takeLatest('course-1')).rejects.toMatchObject({ code: 'NOT_READ' })
   })
 })

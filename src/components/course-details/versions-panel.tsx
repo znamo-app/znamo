@@ -55,7 +55,7 @@ export function VersionsPanel({
   }, [courseUpdatedAt, refetchHistory]);
   const { confirmationDialog, requestDiscard, requestRevert, revertMutation } =
     useRevertWithConfirmation(courseId);
-  const { dialogs: publishDialogs, isShared, publishMutation, requestPublish } = usePublishWithConsent(courseId);
+  const { dialogs: publishDialogs, isBehind, isShared, publishMutation, requestPublish } = usePublishWithConsent(courseId);
   const [isCommitOpen, setIsCommitOpen] = useState(false);
   const error = revertMutation.error ?? publishMutation.error;
   const versions = history?.versions ?? [];
@@ -160,7 +160,7 @@ export function VersionsPanel({
                   {t("courseVersions.revertButton")}
                 </ContextMenuItem>
                 <ContextMenuItem
-                  disabled={entry.isEverPublished || publishMutation.isPending}
+                  disabled={isBehind || entry.isEverPublished || publishMutation.isPending}
                   onClick={() => requestPublish(entry.version)}
                 >
                   <Upload aria-hidden="true" />

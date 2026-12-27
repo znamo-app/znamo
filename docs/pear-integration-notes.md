@@ -1645,6 +1645,14 @@ computer is off. It never holds the publishing identity: it only serves.
   than that, a lookup may not reach the seeder: pairing (SLJ-188) tells it directly. The
   Umbrel app runs on the host's network as well.
 
+## A maintainer's own copy of a shared course (SLJ-269)
+
+Until this, a shared course landed on a maintainer's computer once, when they joined, and
+never got what the others published after that: their next version silently undid it, or was
+never proposed. Now each copy takes the version online, or says that it's behind; the rules
+are in contract 5 of [contracts.md](contracts.md:1). The worker's `seedShared` answers with
+the online version's history for it. e2e: `e2e/sharing-maintainers.e2e.mjs`.
+
 ## Programs maintained together (SLJ-268)
 
 A program can have several maintainers, on the approval system courses use (Phase 9); the

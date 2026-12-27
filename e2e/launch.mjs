@@ -134,7 +134,14 @@ export async function launchApp({
     userData,
     dataDir,
     errors,
-    close: () => app.close().catch(() => {}),
+    // If the connection to the app is gone, close() fails (or never ends) and
+    // the app would stay open, with an error dialog for everything it logs.
+    close: async () => {
+      const child = app.process()
+      const gone = () => child.exitCode !== null || child.signalCode !== null
+      await Promise.race([app.close().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 15_000).unref())])
+      if (!gone()) child.kill('SIGKILL')
+    },
   }
 }
 
