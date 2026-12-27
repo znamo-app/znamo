@@ -256,7 +256,7 @@ profile.
   versioning, lesson block markers, exercise kinds, sharing codes and the language list
   are imported as `@znamo/course/<file>` by the desktop app, the main process, the phone
   app and (later) the seeder. The phone (`mobile/`) isn't a workspace member: it keeps its
-  own install and uses `@znamo/course`, `@znamo/locales` and `@znamo/p2p` by path (tsconfig
+  own install and uses `@znamo/course`, `@znamo/profile`, `@znamo/locales` and `@znamo/p2p` by path (tsconfig
   `paths` plus `watchFolders` in `mobile/metro.config.js`; SLJ-187 step 5). It runs anywhere: no Node, Electron, React, DOM or `@/`
   imports, and relative imports without their file extension, which
   Metro on the phone needs (both enforced in `eslint.config.mjs`; `npx eslint --fix` drops
@@ -265,6 +265,11 @@ profile.
   (list a folder, read a text file), which each app implements for its own file system
   (`electron/node-course-files.ts`); `course-reader.contract.ts` is the test every
   implementation must pass.
+- **Who a person is lives in `packages/profile` (`@znamo/profile`, SLJ-272)**: profile names and
+  ids, the `profile.json` format, roles, avatars, their colours and initials. Same rules as
+  `packages/course` (no Node, Electron, React, DOM or `@/`). It may import `@znamo/course`, never
+  the other way round (enforced in `eslint.config.mjs`). Each app has its own drawings of the
+  characters (`src/lib/personas.ts`) and keeps the profile folders itself (`electron/profiles.ts`).
 - **The Bare worker lives in `packages/p2p` (`@znamo/p2p`, SLJ-187).** Its files
   (`packages/p2p/src/`: `main.cjs`, the sharing modules, `protocol.json`,
   `worker-client.mjs`) run in Bare on the desktop, in the seeder and, bundled by bare-pack,
@@ -330,7 +335,7 @@ it.
 
 Not blockers, but do not mistake them for patterns to copy:
 
-- `electron/main.ts` redeclares `Category` / `UserRole` / `UserPreferences` locally instead
+- `electron/main.ts` redeclares `Category` / `UserPreferences` locally instead
   of importing from `src/lib/preferences.ts`.
 - `src/components/ui/sidebar.tsx` (~720 LOC) and `combobox.tsx` are far past the ~150 LOC
   guideline in working-conventions. They are vendored primitives; leave them unless the

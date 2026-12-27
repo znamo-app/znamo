@@ -26,7 +26,8 @@ import {
 } from "@/components/ui/select";
 import { SettingsSection } from "@/components/ui/settings-section";
 import { usePreviousVersionsToKeep } from "@/lib/previous-versions-queries";
-import type { Theme, UserRole } from "@/lib/preferences";
+import type { Theme } from "@/lib/preferences";
+import type { UserRole } from "@znamo/profile/profile";
 import { useProgramThemesPreference } from "@/lib/program-themes-preference";
 import { useShowBundledCourses } from "@/lib/show-bundled-courses-queries";
 import { useStartTestsInteractivePreference } from "@/lib/start-tests-interactive-preference";

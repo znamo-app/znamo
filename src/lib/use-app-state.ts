@@ -1,7 +1,9 @@
 import { createContext, useContext } from 'react'
 
 import type { Locale } from '@/lib/i18n'
-import type { Category, Persona, Theme, UserRole } from '@/lib/preferences'
+import type { Category, Theme } from '@/lib/preferences'
+import type { Persona } from '@znamo/profile/avatar'
+import type { UserRole } from '@znamo/profile/profile'
 
 type AppStateContextValue = {
   // The color behind the character; null for the character's own.

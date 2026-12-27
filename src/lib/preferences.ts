@@ -4,6 +4,8 @@ import type { ExplorerPanelPreference } from '@/lib/explorer-panel'
 import type { RecentlyViewedEntry } from '@/lib/recently-viewed'
 import type { SoundVolume } from '@/lib/sound-effects'
 import type { SpeechLanguage } from '@znamo/course/exercise-speech'
+import type { Persona } from '@znamo/profile/avatar'
+import type { UserRole } from '@znamo/profile/profile'
 import type { TabsState } from '@/lib/tabs'
 
 export type Category =
@@ -11,12 +13,6 @@ export type Category =
   | 'elementary-school'
   | 'high-school'
   | 'other'
-
-export type UserRole = 'student' | 'teacher'
-
-// One of the characters, the person's own picture (`avatar.webp` in the
-// profile's folder), or the initials of the profile's name.
-export type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat' | 'picture' | 'initials'
 
 export type Theme = 'light' | 'dark'
 

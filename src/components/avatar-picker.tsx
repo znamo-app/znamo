@@ -8,9 +8,9 @@ import { FieldError, FieldTitle } from '@/components/ui/field'
 import { RadioCard, RadioCardButton } from '@/components/ui/radio-card'
 import { RadioGroup } from '@/components/ui/radio-group'
 import { CustomColorSwatch, RadioSwatch } from '@/components/ui/radio-swatch'
-import { defaultAvatarColor, PICTURE_TYPES, prepareAvatarPicture, type ProfileAvatar } from '@/lib/avatar'
+import { PICTURE_TYPES, prepareAvatarPicture } from '@/lib/avatar-picture'
 import { AVATAR_COLORS, PERSONAS } from '@/lib/personas'
-import type { Persona } from '@/lib/preferences'
+import { defaultAvatarColor, type Persona, type ProfileAvatar } from '@znamo/profile/avatar'
 
 type AvatarPickerProps = {
   'aria-label': string

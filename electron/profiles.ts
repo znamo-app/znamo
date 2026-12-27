@@ -15,26 +15,21 @@ import fs from 'node:fs'
 import { rm } from 'node:fs/promises'
 import path from 'node:path'
 
-import type { Persona } from '../src/lib/preferences'
+import type { Persona } from '@znamo/profile/avatar'
 import {
   checkProfileName,
   createProfileId,
+  parseProfileFile,
   PROFILE_FOLDER_PATTERN,
+  type ProfileFile,
   type ProfileSummary,
-} from '../src/lib/profiles'
+} from '@znamo/profile/profile'
 
-const PERSONAS: readonly Persona[] = ['course-boy', 'course-girl', 'course-bot', 'course-monster', 'course-curls', 'course-buns', 'course-cat', 'picture', 'initials']
 const MAX_CREATE_ATTEMPTS = 5
 // The person's own picture, made small by the window before it gets here.
 const PICTURE_FILE = 'avatar.webp'
 const PICTURE_PREFIX = 'data:image/webp;base64,'
 const MAX_PICTURE_BYTES = 1024 * 1024
-
-type ProfileFile = { avatarColor?: string | null; createdAt: string; name: string; persona?: Persona | null }
-
-export function isAvatarColor(value: unknown): value is string {
-  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
-}
 
 export function profilesRoot(baseDir: string): string {
   return path.join(baseDir, 'profiles')
@@ -50,16 +45,8 @@ export function profileDir(baseDir: string, id: string): string {
 function readProfile(baseDir: string, id: string): ProfileSummary | null {
   if (!PROFILE_FOLDER_PATTERN.test(id)) return null
   try {
-    const file = JSON.parse(fs.readFileSync(path.join(profileDir(baseDir, id), 'profile.json'), 'utf8')) as Partial<ProfileFile>
-    if (typeof file.name !== 'string' || typeof file.createdAt !== 'string') return null
-    return {
-      avatarColor: isAvatarColor(file.avatarColor) ? file.avatarColor : null,
-      createdAt: file.createdAt,
-      id,
-      name: file.name,
-      persona: PERSONAS.includes(file.persona as Persona) ? (file.persona as Persona) : null,
-      picture: readPicture(baseDir, id),
-    }
+    const file = parseProfileFile(fs.readFileSync(path.join(profileDir(baseDir, id), 'profile.json'), 'utf8'))
+    return file && { ...file, id, picture: readPicture(baseDir, id) }
   } catch {
     return null
   }

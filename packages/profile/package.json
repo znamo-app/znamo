@@ -1,0 +1,11 @@
+{
+  "name": "@znamo/profile",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Who a person is in Znamo's apps: profile names and ids, the profile.json format, roles, avatars and their colours. No Node, Electron, React or DOM (SLJ-272).",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}

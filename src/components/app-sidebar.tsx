@@ -21,7 +21,7 @@ import {
   SidebarMenu,
   useSidebar,
 } from "@/components/ui/sidebar";
-import type { UserRole } from "@/lib/preferences";
+import type { UserRole } from "@znamo/profile/profile";
 import { useMyAvatar } from "@/lib/use-my-avatar";
 import { useProfilesStateQuery } from "@/lib/profiles-queries";
 import { useAppState } from "@/lib/use-app-state";

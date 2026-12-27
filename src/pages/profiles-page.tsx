@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Logo } from "@/components/ui/logo";
 import { Spinner } from "@/components/ui/spinner";
-import { checkProfileName, MAX_PROFILE_NAME_LENGTH } from "@/lib/profiles";
+import { checkProfileName, MAX_PROFILE_NAME_LENGTH } from "@znamo/profile/profile";
 import { useProfilesStateQuery } from "@/lib/profiles-queries";
 import { useAppState } from "@/lib/use-app-state";
 

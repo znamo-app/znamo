@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultAvatarColor, initialsColor, nameInitials } from '@/lib/avatar'
-import { AVATAR_COLORS } from '@/lib/personas'
+import { AVATAR_COLORS, defaultAvatarColor, initialsColor, nameInitials } from './avatar'
 
 describe('nameInitials', () => {
   it.each([

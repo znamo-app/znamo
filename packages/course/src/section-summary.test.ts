@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { countCharacters, SECTION_SUMMARY_MAX_LENGTH, truncateSummary } from "./section-summary";
+import { countCharacters } from "./characters";
+import { SECTION_SUMMARY_MAX_LENGTH, truncateSummary } from "./section-summary";
 
 describe("section summary", () => {
   it("counts characters as people see them", () => {

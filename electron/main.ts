@@ -82,7 +82,6 @@ import { readSharedCopyState, takeSharedVersion, versionBuildsOn } from './share
 import { createPublisherIdentity, IDENTITY_FILE_NAME } from './publisher-identity'
 import {
   createProfile,
-  isAvatarColor,
   listProfiles,
   removeProfile,
   setProfilePicture,
@@ -180,6 +179,8 @@ import type {
   UnlockIdentityResult,
 } from '@znamo/course/publisher-identity'
 import type { ProfileRemovalSummary, ProfilesState, RemoveProfileResult } from '../src/lib/profiles'
+import { isAvatarColor, type Persona } from '@znamo/profile/avatar'
+import type { UserRole } from '@znamo/profile/profile'
 import { isLocale, type Locale } from '../src/lib/i18n'
 import { createPublishers, isPublisherId, type KnownPublisher, type PublishersState } from './publishers'
 import { resolveAssetInside } from './asset-path'
@@ -257,8 +258,6 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 type Category = 'pre-school' | 'elementary-school' | 'high-school' | 'other'
-type UserRole = 'student' | 'teacher'
-type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat' | 'picture' | 'initials'
 type Theme = 'light' | 'dark'
 type UserPreferences = {
   category?: Category

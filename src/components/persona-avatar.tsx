@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 
 import { Avatar, AvatarFigure, AvatarInitials, AvatarPicture } from '@/components/ui/avatar'
-import { defaultAvatarColor, initialsColor, nameInitials, type ProfileAvatar } from '@/lib/avatar'
+import { defaultAvatarColor, initialsColor, nameInitials, type ProfileAvatar } from '@znamo/profile/avatar'
 import { getCharacter } from '@/lib/personas'
 
 type PersonaAvatarProps = Pick<ComponentProps<typeof Avatar>, 'className' | 'size'> & { avatar: ProfileAvatar }
