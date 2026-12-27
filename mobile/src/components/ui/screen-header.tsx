@@ -1,74 +1,83 @@
-import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import ArrowLeft from "lucide-react-native/icons/arrow-left";
+import X from "lucide-react-native/icons/x";
+import { createContext, useContext } from "react";
+import { View, type ViewProps } from "react-native";
 
-import { Glyph } from "@/components/ui/glyph";
-import { createStyles } from "@/theme/create-styles";
-import { control, fontWeight, radius, space, useTheme } from "@/theme/theme";
+import { createVariants, type VariantProps } from "@/theme/create-variants";
+import { control, fontWeight, space } from "@/theme/theme";
 
-// The top of a screen.
-// - TabHeader: a tab's big title, with its actions (the + that opens Import).
-// - StackHeader: a screen opened from another, with a back or close button,
-//   an optional title and subtitle, and actions at the end.
-const useStyles = createStyles(({ colors }) => ({
-  tab: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: space[4], paddingTop: space[2], paddingBottom: space[2] },
-  tabTitle: { fontSize: 28, lineHeight: 34, fontWeight: fontWeight.bold, letterSpacing: -0.5, color: colors.foreground },
-  stack: { flexDirection: "row", alignItems: "center", gap: space[1], paddingHorizontal: space[2], paddingVertical: space[1], minHeight: control.lg },
-  stackText: { flex: 1, minWidth: 0 },
-  stackTitle: { fontSize: 15, lineHeight: 20, fontWeight: fontWeight.semibold, color: colors.foreground },
-  stackSubtitle: { fontSize: 12, lineHeight: 16, color: colors.mutedForeground },
-  actions: { flexDirection: "row", alignItems: "center", gap: space[2] },
-  navButton: { width: control.default, height: control.default, borderRadius: radius.full, alignItems: "center", justifyContent: "center" },
-  navPressed: { backgroundColor: colors.muted },
+import { Button } from "./button";
+import { Icon } from "./icon";
+import { Text, type TextProps, TextStyleProvider } from "./text";
+
+// The top of a screen, for Screen's `header`.
+//
+// A tab's, with a big title:
+//   <ScreenHeader variant="tab">
+//     <ScreenHeaderTitle>Learn</ScreenHeaderTitle>
+//     <ScreenHeaderActions>…</ScreenHeaderActions>
+//   </ScreenHeader>
+//
+// A screen opened from another, with a way out:
+//   <ScreenHeader>
+//     <ScreenHeaderLeave label="Close" onPress={…} to="close" />
+//     <ScreenHeaderContent>
+//       <ScreenHeaderDescription>…</ScreenHeaderDescription>
+//       <ScreenHeaderTitle>…</ScreenHeaderTitle>
+//     </ScreenHeaderContent>
+//   </ScreenHeader>
+const useHeader = createVariants(() => ({
+  base: { flexDirection: "row", alignItems: "center" },
+  variants: {
+    variant: {
+      stack: { gap: space[1], paddingHorizontal: space[2], paddingVertical: space[1], minHeight: control.lg + space[2] },
+      tab: { justifyContent: "space-between", gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2] },
+    },
+  },
+  defaultVariants: { variant: "stack" },
 }));
 
-export function TabHeader({ title, actions }: { title: string; actions?: ReactNode }) {
-  const styles = useStyles();
+type HeaderVariant = NonNullable<VariantProps<typeof useHeader>["variant"]>;
+const HeaderVariantContext = createContext<HeaderVariant>("stack");
+
+export function ScreenHeader({ variant = "stack", style, ...props }: ViewProps & { variant?: HeaderVariant }) {
+  const look = useHeader({ variant });
   return (
-    <View style={styles.tab}>
-      <Text accessibilityRole="header" style={styles.tabTitle}>
-        {title}
-      </Text>
-      {actions && <View style={styles.actions}>{actions}</View>}
-    </View>
+    <HeaderVariantContext value={variant}>
+      <View style={[look, style]} {...props} />
+    </HeaderVariantContext>
   );
 }
 
-export type StackHeaderProps = {
-  // "back" returns to the screen before; "close" leaves a task (Import, a lesson).
-  leave: "back" | "close";
-  leaveLabel: string;
-  onLeave: () => void;
-  title?: string;
-  subtitle?: string;
-  actions?: ReactNode;
-};
-
-export function StackHeader({ leave, leaveLabel, onLeave, title, subtitle, actions }: StackHeaderProps) {
-  const styles = useStyles();
-  const { colors } = useTheme();
+// "back" returns to the screen before; "close" leaves a task (Import, a lesson).
+export function ScreenHeaderLeave({ to, label, onPress }: { to: "back" | "close"; label: string; onPress: () => void }) {
   return (
-    <View style={styles.stack}>
-      <Pressable
-        accessibilityLabel={leaveLabel}
-        accessibilityRole="button"
-        onPress={onLeave}
-        style={({ pressed }) => [styles.navButton, pressed && styles.navPressed]}
-      >
-        <Glyph color={colors.foreground} name={leave} />
-      </Pressable>
-      <View style={styles.stackText}>
-        {subtitle !== undefined && (
-          <Text numberOfLines={1} style={styles.stackSubtitle}>
-            {subtitle}
-          </Text>
-        )}
-        {title !== undefined && (
-          <Text accessibilityRole="header" numberOfLines={1} style={styles.stackTitle}>
-            {title}
-          </Text>
-        )}
-      </View>
-      {actions && <View style={styles.actions}>{actions}</View>}
-    </View>
+    <Button accessibilityLabel={label} onPress={onPress} shape="circle" size="icon" variant="ghost">
+      <Icon as={to === "back" ? ArrowLeft : X} size="lg" />
+    </Button>
   );
+}
+
+export function ScreenHeaderContent({ style, ...props }: ViewProps) {
+  return <View style={[{ flex: 1, minWidth: 0 }, style]} {...props} />;
+}
+
+const STACK_TITLE = { fontSize: 15, lineHeight: 20, fontWeight: fontWeight.semibold } as const;
+
+export function ScreenHeaderTitle(props: Omit<TextProps, "variant" | "weight">) {
+  if (useContext(HeaderVariantContext) === "tab") return <Text numberOfLines={1} variant="title" {...props} />;
+  return (
+    <TextStyleProvider value={STACK_TITLE}>
+      <Text accessibilityRole="header" numberOfLines={1} {...props} />
+    </TextStyleProvider>
+  );
+}
+
+// A small line over the title: where this is (the course, the question's number).
+export function ScreenHeaderDescription(props: Omit<TextProps, "variant">) {
+  return <Text numberOfLines={1} variant="caption" {...props} />;
+}
+
+export function ScreenHeaderActions({ style, ...props }: ViewProps) {
+  return <View style={[{ flexDirection: "row", alignItems: "center", gap: space[2] }, style]} {...props} />;
 }

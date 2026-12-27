@@ -1,3 +1,5 @@
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -5,8 +7,9 @@ import { View } from "react-native";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { ListGroup, ListRow } from "@/components/ui/list-group";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icon";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Text } from "@/components/ui/text";
 import type { FoundCourse as Found } from "@/lib/worker";
 import { space } from "@/theme/theme";
@@ -46,11 +49,11 @@ export function FoundCourse({ found, actions }: { found: Found; actions: ReactNo
   return (
     <Card>
       <Badge variant="success">{t("mobile.import.kindCourse")}</Badge>
-      <View style={{ gap: space[1] }}>
-        <Text variant="heading">{text?.title || t("mobile.import.untitled")}</Text>
+      <CardHeader>
+        <CardTitle>{text?.title || t("mobile.import.untitled")}</CardTitle>
         <Text variant="caption">{t("mobile.import.publishedBy", { publisher })}</Text>
-      </View>
-      {text?.description ? <Text tone="muted">{text.description}</Text> : null}
+      </CardHeader>
+      {text?.description ? <CardDescription>{text.description}</CardDescription> : null}
       {contents && (
         <View style={{ gap: space[0.5] }}>
           <Text variant="caption">{t("mobile.import.contents", { sections: contents.sections, lessons: contents.lessons, tests: contents.tests })}</Text>
@@ -77,19 +80,21 @@ function Outline({ outline, locale }: { outline: NonNullable<Found["outline"]>; 
   return (
     <View style={{ gap: space[2] }}>
       <Text variant="eyebrow">{t("mobile.import.outline")}</Text>
-      <ListGroup>
+      <ItemGroup>
         {outline.flatMap((section) => {
           const isOpen = open === section.id;
           const named = section.lessons.filter((lesson) => lesson.titles !== null);
           const unnamed = section.lessons.length - named.length;
           const rows = [
-            <ListRow
-              description={t("mobile.course.lessons", { count: section.lessons.length })}
-              key={section.id}
-              onPress={() => setOpen(isOpen ? null : section.id)}
-              selected={isOpen}
-              title={titleIn(section.titles, locale, section.id)}
-            />,
+            <Item key={section.id} onPress={() => setOpen(isOpen ? null : section.id)} selected={isOpen}>
+              <ItemContent>
+                <ItemTitle>{titleIn(section.titles, locale, section.id)}</ItemTitle>
+                <ItemDescription>{t("mobile.course.lessons", { count: section.lessons.length })}</ItemDescription>
+              </ItemContent>
+              <ItemActions>
+                <Icon as={isOpen ? ChevronDown : ChevronRight} tone="muted" />
+              </ItemActions>
+            </Item>,
           ];
           if (isOpen) {
             rows.push(
@@ -105,7 +110,7 @@ function Outline({ outline, locale }: { outline: NonNullable<Found["outline"]>; 
           }
           return rows;
         })}
-      </ListGroup>
+      </ItemGroup>
     </View>
   );
 }

@@ -1,10 +1,12 @@
 import { Children, type ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { PictureImage } from "@/components/ui/picture";
-import { withAlpha } from "@/lib/color";
+import { tint } from "@/lib/color";
 import { createStyles } from "@/theme/create-styles";
-import { fontWeight, radius, space } from "@/theme/theme";
+import { fontWeight, radius, space, useTheme } from "@/theme/theme";
+
+import { Text } from "./text";
 
 // The desktop's ChoiceCard (text kind): an answer the student taps. `picked`
 // while choosing; after checking, `correct` marks the right answer and
@@ -24,9 +26,9 @@ const useStyles = createStyles(({ colors }) => ({
     backgroundColor: colors.card,
   },
   pressed: { backgroundColor: colors.muted },
-  picked: { borderColor: colors.primary, backgroundColor: withAlpha(colors.primary, 0.1) },
-  correct: { borderColor: colors.success, backgroundColor: withAlpha(colors.success, 0.1) },
-  wrong: { borderColor: colors.destructive, backgroundColor: withAlpha(colors.destructive, 0.05) },
+  picked: { borderColor: colors.picked, backgroundColor: colors.accent },
+  correct: { borderColor: colors.success, backgroundColor: tint(colors.success, colors.card) },
+  wrong: { borderColor: colors.destructive, backgroundColor: tint(colors.destructive, colors.card, 0.05) },
   disabled: { opacity: 0.6 },
   marker: { width: 28, height: 28, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.secondary },
   markerText: { fontSize: 14, fontWeight: fontWeight.semibold, color: colors.mutedForeground },
@@ -59,7 +61,7 @@ export function CardGrid({ children }: { children: ReactNode }) {
 // colours apart), told apart from the next pair's: the desktop's pair tones
 // (Tailwind's sky, violet, emerald, fuchsia, lime, indigo, teal, yellow),
 // the border at 500 and the number at 600/700. None is orange or red: those
-// are a picked item (primary) and a wrong one (destructive).
+// are a picked item (`picked`, in dark) and a wrong one (destructive).
 const PAIR_TONES = [
   { border: "#0ea5e9", badge: "#0284c7" },
   { border: "#8b5cf6", badge: "#7c3aed" },
@@ -90,6 +92,7 @@ export type ChoiceCardProps = {
 
 export function ChoiceCard({ label, pictureUri, marker, pair, picked = false, correct = false, wrong = false, multiple = false, disabled = false, onPress }: ChoiceCardProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const tone = pair !== undefined && pair !== null ? PAIR_TONES[pair % PAIR_TONES.length] : null;
   // A pair's colour unless the card is picked or marked by a check.
   const paired = tone && !picked && !correct && !wrong ? tone : null;
@@ -107,7 +110,7 @@ export function ChoiceCard({ label, pictureUri, marker, pair, picked = false, co
         picked && styles.picked,
         correct && styles.correct,
         wrong && styles.wrong,
-        paired && { borderColor: paired.border, backgroundColor: withAlpha(paired.border, 0.1) },
+        paired && { borderColor: paired.border, backgroundColor: tint(paired.border, colors.card) },
         disabled && !correct && !wrong && styles.disabled,
       ]}
     >

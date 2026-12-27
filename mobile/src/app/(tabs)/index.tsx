@@ -1,15 +1,19 @@
 import { useTranslation } from "react-i18next";
 import { router, useFocusEffect } from "expo-router";
+import BookOpen from "lucide-react-native/icons/book-open";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { ImportButton } from "@/components/import-button";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ListGroup, ListRow } from "@/components/ui/list-group";
+import { EmptyState, EmptyStateActions, EmptyStateDescription, EmptyStateTitle } from "@/components/ui/empty-state";
+import { Icon } from "@/components/ui/icon";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Logo } from "@/components/ui/logo";
 import { Screen } from "@/components/ui/screen";
-import { TabHeader } from "@/components/ui/screen-header";
+import { ScreenHeader, ScreenHeaderActions, ScreenHeaderTitle } from "@/components/ui/screen-header";
 import { Text } from "@/components/ui/text";
 import { type CourseSummary, listCourses } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
@@ -40,43 +44,50 @@ export default function LearnScreen() {
     <Screen
       inTabs
       header={
-        <TabHeader
-          actions={
-            <>
-              {__DEV__ && (
-                <Button onPress={() => router.push("/ui-kit")} size="sm" variant="ghost">
-                  {t("mobile.learn.uiKit")}
-                </Button>
-              )}
-              <ImportButton />
-            </>
-          }
-          title={t("mobile.tabs.learn")}
-        />
+        <ScreenHeader variant="tab">
+          <ScreenHeaderTitle>{t("mobile.tabs.learn")}</ScreenHeaderTitle>
+          <ScreenHeaderActions>
+            {__DEV__ && (
+              <Button onPress={() => router.push("/ui-kit")} size="sm" variant="ghost">
+                {t("mobile.learn.uiKit")}
+              </Button>
+            )}
+            <ImportButton />
+          </ScreenHeaderActions>
+        </ScreenHeader>
       }
     >
       {error && <Alert variant="destructive">{t("mobile.learn.loadFailed", { message: error })}</Alert>}
       {courses === null ? null : courses.length === 0 ? (
-        <EmptyState
-          action={<Button onPress={() => router.push("/import")}>{t("mobile.learn.importButton")}</Button>}
-          description={t("mobile.learn.emptyDescription")}
-          title={t("mobile.learn.emptyTitle")}
-        />
+        <EmptyState>
+          <Logo />
+          <EmptyStateTitle>{t("mobile.learn.emptyTitle")}</EmptyStateTitle>
+          <EmptyStateDescription>{t("mobile.learn.emptyDescription")}</EmptyStateDescription>
+          <EmptyStateActions>
+            <Button onPress={() => router.push("/import")}>{t("mobile.learn.importButton")}</Button>
+          </EmptyStateActions>
+        </EmptyState>
       ) : (
         <View style={{ gap: space[2] }}>
           <Text tone="muted" variant="caption" weight="semibold">
             {t("mobile.learn.myCourses")}
           </Text>
-          <ListGroup>
+          <ItemGroup>
             {courses.map((course) => (
-              <ListRow
-                description={course.description || undefined}
-                key={course.id}
-                onPress={() => router.push(`/course/${course.id}`)}
-                title={course.title}
-              />
+              <Item key={course.id} onPress={() => router.push(`/course/${course.id}`)}>
+                <ItemMedia>
+                  <Icon as={BookOpen} />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>{course.title}</ItemTitle>
+                  {course.description !== "" && <ItemDescription>{course.description}</ItemDescription>}
+                </ItemContent>
+                <ItemActions>
+                  <Icon as={ChevronRight} tone="muted" />
+                </ItemActions>
+              </Item>
             ))}
-          </ListGroup>
+          </ItemGroup>
         </View>
       )}
     </Screen>

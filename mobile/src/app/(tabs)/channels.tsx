@@ -1,15 +1,34 @@
+import Radio from "lucide-react-native/icons/radio";
 import { useTranslation } from "react-i18next";
+
 import { ImportButton } from "@/components/import-button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState, EmptyStateDescription, EmptyStateMedia, EmptyStateTitle } from "@/components/ui/empty-state";
+import { Icon } from "@/components/ui/icon";
 import { Screen } from "@/components/ui/screen";
-import { TabHeader } from "@/components/ui/screen-header";
+import { ScreenHeader, ScreenHeaderActions, ScreenHeaderTitle } from "@/components/ui/screen-header";
 
 // Channels: the teachers' pages you follow. Empty until following lands.
 export default function ChannelsScreen() {
   const { t } = useTranslation();
   return (
-    <Screen inTabs header={<TabHeader actions={<ImportButton />} title={t("mobile.tabs.channels")} />}>
-      <EmptyState description={t("mobile.channels.emptyDescription")} title={t("mobile.channels.emptyTitle")} />
+    <Screen
+      inTabs
+      header={
+        <ScreenHeader variant="tab">
+          <ScreenHeaderTitle>{t("mobile.tabs.channels")}</ScreenHeaderTitle>
+          <ScreenHeaderActions>
+            <ImportButton />
+          </ScreenHeaderActions>
+        </ScreenHeader>
+      }
+    >
+      <EmptyState>
+        <EmptyStateMedia>
+          <Icon as={Radio} size="lg" />
+        </EmptyStateMedia>
+        <EmptyStateTitle>{t("mobile.channels.emptyTitle")}</EmptyStateTitle>
+        <EmptyStateDescription>{t("mobile.channels.emptyDescription")}</EmptyStateDescription>
+      </EmptyState>
     </Screen>
   );
 }

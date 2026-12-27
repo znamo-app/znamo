@@ -27,13 +27,17 @@ Run `npm run check` (typecheck and the tokens check) before declaring any task d
 
 Same rules as the desktop (docs/working-conventions.md), in React Native:
 
-- **Primitives first.** `src/components/ui/` holds the app's building blocks (Text, Button, Card,
-  ListGroup/ListRow, Badge, Progress, Alert, ChoiceCard, Input, EmptyState, Glyph, Viewfinder, Spinner,
-  Picture, the column-sum cells and boxes (ColumnCell, ColumnBox, ColumnRule), the marked-word
-  passage (WordPassage, MarkableWord, WordTypeChip), and the screen
-  frame: Screen, TabHeader/StackHeader, the tab bar's options), named and varied like the
-  desktop's `src/components/ui/`. The UI kit screen (`src/app/ui-kit.tsx`, from Learn's "UI kit"
-  button in development builds) shows every one of them.
+- **Primitives first.** `src/components/ui/` holds the app's building blocks: Logo/Wordmark, Text,
+  Icon, Button, Badge, Card, Item (rows), Alert, EmptyState, Progress, Input, ChoiceCard, Spinner,
+  Picture, Viewfinder, the column-sum cells and boxes (ColumnCell, ColumnBox, ColumnRule), the
+  marked-word passage (WordPassage, MarkableWord, WordTypeChip), and the screen frame (Screen,
+  ScreenHeader, the tab bar's options). They're named and varied like the desktop's and shadcn's.
+  The UI kit screen (`src/app/ui-kit.tsx`, from Learn's "UI kit" button in development builds)
+  shows every one of them; add new ones there.
+- **Compose, don't configure.** As in shadcn, a component with several parts exports them
+  (`Card`, `CardHeader`, `CardTitle`, …; `Item`, `ItemMedia`, `ItemContent`, `ItemActions`, …) and
+  the caller puts together the ones it needs, rather than passing `title`, `icon` or `action` props.
+  Each file opens with an example.
 - **Visual styling lives only in `ui`.** Colours, borders, radius, shadows and type are set there,
   as variants (`variant`, `size`, `tone` props). Screens and feature components only lay out:
   `flex`, `gap`, padding, margins, sizes. Need a new look? Add a variant to the primitive.
@@ -41,12 +45,17 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   `../src/index.css` by `npm run tokens`; never edit it by hand. `npm run check:tokens` fails when
   the desktop theme changed and the file wasn't regenerated. Spacing, radius and touch-target sizes
   are in `src/theme/theme.ts`.
-- **Styles per theme** come from `createStyles` (`src/theme/create-styles.ts`), so a primitive
-  follows the phone's light/dark setting once app.json allows dark.
+- **Variants** come from `createVariants` (`src/theme/create-variants.ts`), the phone's `cva`; styles
+  without variants from `createStyles` (`src/theme/create-styles.ts`). Both follow the phone's
+  light/dark setting once app.json allows dark.
 - **Touch targets are at least 44pt** (`control` in theme.ts); `sm` (36pt) only inside a row or
   card tall enough around it.
 - **Text is always a `Text` from `ui`** with a `variant` (title, heading, body, lesson, caption,
-  eyebrow): React Native doesn't inherit type from a parent.
+  eyebrow). React Native doesn't inherit type from a parent, so a component that holds text (Button,
+  Badge, Alert) sets its look with `TextStyleProvider`, and `Text` and `Icon` inside follow it.
+- **Fonts** are the desktop's, Inter and Manrope (headings), as one variable file each in
+  `assets/fonts/`, loaded by `src/theme/fonts.ts` before the first screen. `fontWeight` picks the weight.
+  A native `TextInput` needs `fontFamily` set by hand (`Input` and `ColumnBox` do).
 - **Screens keep clear of the status bar and gesture bar** through `Screen`, which takes the
   system's insets (react-native-safe-area-context). Don't pad for them by hand.
 - **No words in screens.** Every string goes through i18next (`useTranslation`, `t("mobile.…")`)
@@ -54,7 +63,8 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   `mobile` key, in every language (`npm run check:i18n` at the repo root). The phone uses only
   `mobile.*` keys, the desktop never does (contract 3 in docs/contracts.md). No plural keys:
   write counts as "Lessons: {{count}}". The language follows the phone's (`src/lib/i18n.ts`).
-- **Icons** are drawn stand-ins (`Glyph`) until the app has an icon set.
+- **Icons** are Lucide, as on the desktop, through `Icon`. Import each by its own path
+  (`lucide-react-native/icons/qr-code`): Metro would bundle the whole set from the package's root.
 - Imports use `@/` for `src/` (tsconfig `paths`, which Expo's Metro reads).
 
 `npm run check` (typecheck + tokens) is the mobile app's gate.

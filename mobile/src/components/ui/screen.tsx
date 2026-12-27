@@ -10,7 +10,7 @@ import { space } from "@/theme/theme";
 // the status bar and, unless a tab bar sits below (`inTabs`), of the
 // phone's gesture bar or buttons, by the insets the system reports.
 //
-// `surface`: "frame" is the app's grey (the desktop's sidebar colour) with
+// `surface`: "frame" is the brand's paper (the desktop's sidebar colour) with
 // cards on it; "page" is plain white, for reading a lesson.
 const useStyles = createStyles(({ colors }) => ({
   frame: { flex: 1, backgroundColor: colors.sidebar },

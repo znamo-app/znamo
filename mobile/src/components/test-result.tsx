@@ -6,7 +6,7 @@ import type { GradeBand, GradeBandColor } from "@znamo/course/grade-bands";
 
 import { Badge, type BadgeVariant } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { ListGroup, ListRow } from "@/components/ui/list-group";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Text, type TextTone } from "@/components/ui/text";
 import { plain } from "@/lib/lesson-text";
 import { type Checked, type Question, scoreTest, solutionText } from "@/lib/test-run";
@@ -72,21 +72,26 @@ export function TestResult({ test, courseGradeBands, questions, answers, checks 
         </View>
       </Card>
       {test.showSummary !== false && (
-        <ListGroup>
+        <ItemGroup>
           {questions.map((question, index) => {
             const check = settled[index];
             const { variant, label } = badge(check);
             const solution = check.outcome === "right" ? null : solutionText(question, answers[index]);
             return (
-              <ListRow
-                description={solution ? t("mobile.test.solution", { solution }) : undefined}
-                key={question.exercise.id}
-                title={plain(getExercisePromptSource(question.exercise, question.instance)) || t("mobile.test.questionNumber", { number: index + 1 })}
-                trailing={<Badge variant={variant}>{label}</Badge>}
-              />
+              <Item key={question.exercise.id}>
+                <ItemContent>
+                  <ItemTitle>
+                    {plain(getExercisePromptSource(question.exercise, question.instance)) || t("mobile.test.questionNumber", { number: index + 1 })}
+                  </ItemTitle>
+                  {solution && <ItemDescription>{t("mobile.test.solution", { solution })}</ItemDescription>}
+                </ItemContent>
+                <ItemActions>
+                  <Badge variant={variant}>{label}</Badge>
+                </ItemActions>
+              </Item>
             );
           })}
-        </ListGroup>
+        </ItemGroup>
       )}
     </View>
   );

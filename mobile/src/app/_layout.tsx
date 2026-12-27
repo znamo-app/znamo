@@ -5,13 +5,18 @@ import { useEffect } from "react";
 // Sets up the translations before any screen renders.
 import "@/lib/i18n";
 import { startWorker } from "@/lib/worker";
+import { useAppFonts } from "@/theme/fonts";
 
 // The app's root: a stack of screens over the tabs. Every screen draws its
 // own header (src/components/ui/screen-header.tsx), so the stack's are off.
 export default function RootLayout() {
+  const fontsReady = useAppFonts();
   useEffect(() => {
     startWorker();
   }, []);
+
+  // A moment at most: the fonts are files inside the app.
+  if (!fontsReady) return null;
 
   return (
     <>
