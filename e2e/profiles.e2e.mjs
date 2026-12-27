@@ -87,7 +87,7 @@ describe('profiles', () => {
     expect(saved.toString('latin1', 8, 12)).toBe('WEBP')
 
     // Still there to go back to once a character is picked.
-    await page.getByRole('button', { name: 'Back' }).click()
+    await page.getByRole('main').getByRole('button', { name: 'Back' }).click()
     await page.getByRole('radio', { name: 'Cat' }).click()
     await page.getByRole('radio', { name: 'Apricot' }).click()
     expect(await page.getByRole('radio', { name: 'Your picture' }).count()).toBe(1)

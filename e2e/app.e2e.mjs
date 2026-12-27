@@ -200,7 +200,7 @@ describe('launch', () => {
     expect(surface.publishers).toEqual(['list', 'remove', 'save'])
     expect(surface.programs).toEqual(['create', 'get', 'getSharing', 'list', 'markSeen', 'peekCourse', 'publish', 'remove', 'update', 'uploadImage'])
     expect(surface.progress).toEqual(['clearCourse', 'get', 'recordFirstTry', 'recordOpened', 'recordReachedEnd', 'recordStepDone', 'recordTestResult', 'setFavorite', 'setProgramFavorite'])
-    expect(surface.profiles).toEqual(['create', 'getRemovalSummary', 'getState', 'open', 'openCoursesFolder', 'removeCurrent', 'switchProfile'])
+    expect(surface.profiles).toEqual(['create', 'getRemovalSummary', 'getState', 'open', 'openCoursesFolder', 'removeCurrent', 'setPicture', 'switchProfile'])
     expect(surface.sharing).toEqual([
       'applyCourseUpdate',
       'cancelTransfer',
