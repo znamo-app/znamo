@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { CardDescription } from "@/components/ui/card";
 import { ListRow, ListRowMeta } from "@/components/ui/list-row";
 import { PanelCard } from "@/components/ui/panel-card";
+import type { MaintainedTarget } from "@znamo/course/maintainers";
 import { useCourseVersionHistoryQuery } from "@/lib/course-queries";
 import {
   useMaintainersQuery,
@@ -29,17 +30,30 @@ import { useRuleText } from "./use-rule-text";
 //   can invite more people (they show as joined) and change the maintainers
 //   or the rule (SLJ-70): another move, approved like a version.
 // - Removed by such a change: says so; the course stays here, yours.
-export function MaintainersPanel({ courseId, variant }: { courseId: string; variant?: "card" | "section" }) {
-  const { t } = useTranslation();
-  const { data: info } = useMaintainersQuery(courseId);
+export function CourseMaintainersPanel({ courseId, variant }: { courseId: string; variant?: "card" | "section" }) {
   const { data: history } = useCourseVersionHistoryQuery(courseId);
+  return <MaintainersPanel isPublished={Boolean(history?.publishedVersion)} target={{ courseId }} variant={variant} />;
+}
+
+// The same for a program (SLJ-268), in its editor.
+export function MaintainersPanel({
+  isPublished,
+  target,
+  variant,
+}: {
+  isPublished: boolean;
+  target: MaintainedTarget;
+  variant?: "card" | "section";
+}) {
+  const { t } = useTranslation();
+  const context = "programId" in target ? "program" : undefined;
+  const { data: info } = useMaintainersQuery(target);
   const { data: ownId } = useOwnPublisherIdQuery();
   const [isInviting, setIsInviting] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [isChanging, setIsChanging] = useState(false);
   const ruleText = useRuleText();
 
-  const isPublished = Boolean(history?.publishedVersion);
   const members = info?.members ?? [];
   const isOwner = !info || info.role === "owner";
   const isRemoved = Boolean(info?.removed);
@@ -72,13 +86,13 @@ export function MaintainersPanel({ courseId, variant }: { courseId: string; vari
       variant={variant}
     >
       <div className="flex flex-col gap-2 px-1.5 py-1" data-testid="maintainers-panel">
-        {!isPublished && !info && <CardDescription>{t("maintainers.publishFirst")}</CardDescription>}
+        {!isPublished && !info && <CardDescription>{t("maintainers.publishFirst", { context })}</CardDescription>}
         {isPublished && members.length <= 1 && !isShared && (
-          <CardDescription>{t("maintainers.intro")}</CardDescription>
+          <CardDescription>{t("maintainers.intro", { context })}</CardDescription>
         )}
         {isRemoved && (
           <Alert data-testid="maintainers-removed">
-            <AlertDescription>{t("maintainers.removedNotice")}</AlertDescription>
+            <AlertDescription>{t("maintainers.removedNotice", { context })}</AlertDescription>
           </Alert>
         )}
         {members.length > 1 && !isRemoved && (
@@ -106,7 +120,7 @@ export function MaintainersPanel({ courseId, variant }: { courseId: string; vari
           <Badge data-testid="maintainers-waiting" variant="warning">
             {info.proposal.change
               ? t("maintainers.changeWaiting")
-              : t("maintainers.waitingForApproval", { version: info.proposal.version })}
+              : t("maintainers.waitingForApproval", { context, version: info.proposal.version })}
           </Badge>
         )}
         {info &&
@@ -129,14 +143,14 @@ export function MaintainersPanel({ courseId, variant }: { courseId: string; vari
         )}
       </div>
       <InviteMaintainerDialog
-        courseId={courseId}
+        target={target}
         isShared={isShared}
         onClose={() => setIsInviting(false)}
         open={isInviting}
       />
       {info && isChanging && (
         <ChangeMaintainersDialog
-          courseId={courseId}
+          target={target}
           info={info}
           onClose={() => setIsChanging(false)}
           open={isChanging}
@@ -144,7 +158,7 @@ export function MaintainersPanel({ courseId, variant }: { courseId: string; vari
         />
       )}
       <StartSharingDialog
-        courseId={courseId}
+        target={target}
         // Remounted when someone joins, so the rule's choices follow.
         key={members.length}
         memberCount={members.length}

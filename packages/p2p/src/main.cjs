@@ -37,6 +37,7 @@ const {
   hasProposal,
   purgeProposal,
   openSharedDrive,
+  readSharedManifest,
   sharedCourseKey,
   sharedCourseSpec,
   signRequest,
@@ -1590,9 +1591,13 @@ async function start() {
         throw new Error('program.json has an invalid id')
       }
       const publisherId = await readVerifiedSource(stagingPath, drive.key)
+      // It became one maintained by several people (SLJ-268): restore follows
+      // it there, as for a course.
+      const sourceText = await fsp.readFile(path.join(stagingPath, 'source.json'), 'utf8').catch(() => null)
+      const movedTo = sourceText ? movedToKey(sourceText, drive.key) : null
 
       finishTransfer(transferId, transfer, 'done')
-      return { driveKey: drive.key, programId: manifest.id, publicId, publisherId }
+      return { driveKey: drive.key, movedTo, programId: manifest.id, publicId, publisherId }
     } catch (error) {
       finishTransfer(transferId, transfer, transfer.isCancelled ? 'cancelled' : 'error')
       if (transfer.notFound) throw Object.assign(new Error('Not found'), { code: 'NOT_FOUND' })
@@ -1664,6 +1669,17 @@ async function start() {
     await drive.close().catch(() => {})
   }
 
+  // What was downloaded from a shared drive or a proposal. Its id is remote
+  // data that becomes a folder's name.
+  async function readDownloadedShared(stagingPath) {
+    const manifest = await readSharedManifest(async (name) => {
+      const text = await fsp.readFile(path.join(stagingPath, name), 'utf8').catch(() => null)
+      return text === null ? null : JSON.parse(text)
+    })
+    if (!manifest || !isValidCourseId(manifest.id)) throw new Error('The course or program has an invalid id')
+    return { courseId: manifest.id, kind: manifest.kind, version: manifest.version }
+  }
+
   async function sharedCourseOp(args) {
     const spec = args.spec ? sharedCourseSpec(args.spec) : null
     switch (args.op) {
@@ -1684,9 +1700,13 @@ async function start() {
       case 'seedShared': {
         const drive = await ensureSharedDrive(spec)
         await drive.core.update().catch(() => {})
-        const manifest = drive.core.length > 0 ? await readRemoteJson(drive, '/course.json').catch(() => null) : null
+        const manifest =
+          drive.core.length > 0
+            ? await readSharedManifest((name) => readRemoteJson(drive, `/${name}`)).catch(() => null)
+            : null
         return {
           courseId: manifest?.id ?? null,
+          kind: manifest?.kind ?? null,
           length: drive.core.length,
           sharedKey: IdEncoding.normalize(drive.key),
           version: manifest?.version ?? null,
@@ -1726,8 +1746,28 @@ async function start() {
         } catch {
           changelog = []
         }
-        await proposal.close()
-        return { changelog, changes, length, sharedLength }
+        // A program (SLJ-268): what it is now and what it would be, for the
+        // reviewer's app to compare. Without them there's nothing to approve,
+        // so a read that fails fails the review.
+        let programs = null
+        try {
+          const readProgramAt = async (at) => {
+            if (at === 0) return null
+            const checkout = proposal.checkout(at)
+            try {
+              const text = await withTimeout(checkout.get('/program.json'), REMOTE_READ_TIMEOUT_MS, 'Nobody sharing this program is online')
+              if (text && text.byteLength > 1024 * 1024) throw new Error('The program is too large')
+              return text ? JSON.parse(text) : null
+            } finally {
+              await checkout.close()
+            }
+          }
+          const after = await readProgramAt(length)
+          if (after) programs = { after, before: await readProgramAt(sharedLength) }
+        } finally {
+          await proposal.close()
+        }
+        return { changelog, changes, length, programs, sharedLength }
       }
       case 'proposalState': {
         await ensureSharedDrive(spec)
@@ -1772,7 +1812,10 @@ async function start() {
         return { opened: true }
       }
       case 'moveNotice': {
-        const { drive } = await openPublishedDrive(args.courseId, args.publicId)
+        const { drive } =
+          args.kind === 'program'
+            ? await openPublishedDrive(PROGRAM_ENTRY_PREFIX + args.courseId, args.publicId, programKeyPair)
+            : await openPublishedDrive(args.courseId, args.publicId)
         await writeMovedNotice(drive, args.sharedKey)
         return {}
       }
@@ -1789,14 +1832,14 @@ async function start() {
           swarm.flush().then(found, found)
           await withTimeout(drive.update({ wait: true }), REMOTE_READ_TIMEOUT_MS, 'Nobody sharing this course is online')
           const source = await readRemoteJson(drive, SOURCE_FILE_KEY)
-          const manifest = await readRemoteJson(drive, '/course.json')
-          const title = manifest?.locales?.[manifest?.defaultLocale]?.title
+          const manifest = await readSharedManifest((name) => readRemoteJson(drive, `/${name}`))
           return {
             courseId: manifest?.id ?? null,
+            kind: manifest?.kind ?? null,
             // Where it continues, if its maintainers changed since (SLJ-70).
             movedTo: source ? movedToKey(JSON.stringify(source), drive.key) : null,
             source,
-            title: typeof title === 'string' ? title.slice(0, 200) : null,
+            title: manifest?.title ?? null,
             version: manifest?.version ?? null,
           }
         } finally {
@@ -1825,9 +1868,7 @@ async function start() {
           } finally {
             await version.close()
           }
-          const manifest = JSON.parse(await fsp.readFile(path.join(args.stagingPath, 'course.json'), 'utf8'))
-          if (!isValidCourseId(manifest.id)) throw new Error('course.json has an invalid id')
-          return { courseId: manifest.id, version: manifest.version }
+          return await readDownloadedShared(args.stagingPath)
         } finally {
           await proposal.close().catch(() => {})
         }
@@ -1836,8 +1877,7 @@ async function start() {
         const drive = await ensureSharedDrive(spec)
         await withTimeout(drive.core.update({ wait: true }), REMOTE_READ_TIMEOUT_MS, 'Nobody sharing this course is online')
         await mirrorOntoDisk(drive, args.stagingPath)
-        const manifest = JSON.parse(await fsp.readFile(path.join(args.stagingPath, 'course.json'), 'utf8'))
-        return { courseId: manifest.id, version: manifest.version }
+        return readDownloadedShared(args.stagingPath)
       }
       default:
         throw new Error(`Unknown shared course operation "${args.op}"`)
@@ -2262,6 +2302,7 @@ async function start() {
         req.reply(
           JSON.stringify({
             driveKey: IdEncoding.normalize(result.driveKey),
+            movedTo: result.movedTo,
             programId: result.programId,
             publicId: result.publicId,
             publisherId: result.publisherId,

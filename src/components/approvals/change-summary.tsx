@@ -25,6 +25,7 @@ export function ChangeSummary({ item, ownPublisherId }: { item: ApprovalItem; ow
       )}
       <CardDescription>
         {t("maintainers.changeRule", {
+          context: item.kind,
           after: ruleText(change.quorum, change.count),
           before: ruleText(change.previousQuorum, change.previousCount),
         })}
@@ -34,7 +35,7 @@ export function ChangeSummary({ item, ownPublisherId }: { item: ApprovalItem; ow
           {t("maintainers.changeNewApproved", { approved: change.approvedBy.length, quorum: change.quorum })}
         </CardDescription>
       )}
-      <CardDescription>{t("maintainers.changeMoveNote")}</CardDescription>
+      <CardDescription>{t("maintainers.changeMoveNote", { context: item.kind })}</CardDescription>
     </div>
   );
 }

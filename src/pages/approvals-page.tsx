@@ -10,6 +10,7 @@ import { StatusIcon } from "@/components/ui/status-icon";
 import { useCoursesQuery } from "@/lib/course-queries";
 import { APPROVAL_GROUPS, type ApprovalGroup, type ApprovalItem } from "@znamo/course/maintainers";
 import { useApprovalsQuery, useOwnPublisherIdQuery } from "@/lib/maintainers-queries";
+import { useProgramsQuery } from "@/lib/program-queries";
 import { useAppState } from "@/lib/use-app-state";
 
 // Each group's header glyph.
@@ -33,8 +34,11 @@ export function ApprovalsPage() {
   const { data, isLoading } = useApprovalsQuery();
   const { data: ownPublisherId = "" } = useOwnPublisherIdQuery();
   const { data: courses = [] } = useCoursesQuery(locale);
+  const { data: programs = [] } = useProgramsQuery(locale);
   const titleOf = (item: ApprovalItem) =>
-    courses.find((course) => course.id === item.courseId)?.title ?? item.title ?? t("maintainers.newCourse");
+    (item.kind === "program" ? programs : courses).find((entry) => entry.id === item.courseId)?.title ||
+    item.title ||
+    (item.kind === "program" ? t("maintainers.newProgram") : t("maintainers.newCourse"));
 
   const groups = useMemo(() => {
     const byGroup = Object.fromEntries(APPROVAL_GROUPS.map((group) => [group, [] as ApprovalItem[]])) as Record<

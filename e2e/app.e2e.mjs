@@ -193,6 +193,7 @@ describe('launch', () => {
       'requestChanges',
       'review',
       'startSharing',
+      'takeLatest',
       'withdraw',
     ])
     expect(surface.preferences).toEqual(['get', 'resetOnboarding', 'set'])

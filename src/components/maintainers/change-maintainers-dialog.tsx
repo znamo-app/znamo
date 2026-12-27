@@ -17,7 +17,7 @@ import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import type { MaintainersInfo } from "@znamo/course/maintainers";
+import type { MaintainedTarget, MaintainersInfo } from "@znamo/course/maintainers";
 import { quorumChoices, useProposeChangeMutation } from "@/lib/maintainers-queries";
 import { usePublisherName } from "@/lib/publishers-queries";
 import { useRuleText } from "./use-rule-text";
@@ -28,19 +28,20 @@ import { useRuleText } from "./use-rule-text";
 // maintainers approve under the current rule, and the new ones under the new
 // rule, the course gets a new code and students follow it on their own.
 export function ChangeMaintainersDialog({
-  courseId,
+  target,
   info,
   onClose,
   open,
   ownId,
 }: {
-  courseId: string;
+  target: MaintainedTarget;
   info: MaintainersInfo;
   onClose: () => void;
   open: boolean;
   ownId: string;
 }) {
   const { t } = useTranslation();
+  const context = "programId" in target ? "program" : undefined;
   const ruleText = useRuleText();
   const owner = info.members[0]?.publisherId ?? ownId;
   const candidates = [
@@ -76,7 +77,7 @@ export function ChangeMaintainersDialog({
       <DialogContent className="w-[min(32rem,calc(100vw-2rem))]" data-testid="change-maintainers-dialog">
         <DialogHeader>
           <DialogTitle>{t("maintainers.changeTitle")}</DialogTitle>
-          <DialogDescription>{t("maintainers.changeDescription")}</DialogDescription>
+          <DialogDescription>{t("maintainers.changeDescription", { context })}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
           {candidates.map((candidate) => (
@@ -98,7 +99,7 @@ export function ChangeMaintainersDialog({
         </div>
         {count >= 2 ? (
           <div className="flex flex-col gap-1.5">
-            <Label>{t("maintainers.ruleLabel")}</Label>
+            <Label>{t("maintainers.ruleLabel", { context })}</Label>
             <Select onValueChange={(value) => setRule(Number(value))} value={String(quorum)}>
               <SelectTrigger className="w-full" data-testid="change-maintainers-rule">
                 <SelectValue>{ruleText(quorum, count)}</SelectValue>
@@ -113,15 +114,15 @@ export function ChangeMaintainersDialog({
             </Select>
             <CardDescription>
               {quorum === count
-                ? t("maintainers.ruleAllConsequence")
+                ? t("maintainers.ruleAllConsequence", { context })
                 : t("maintainers.ruleSomeConsequence", { count: count - quorum })}
             </CardDescription>
           </div>
         ) : (
-          <CardDescription>{t("maintainers.changeNeedsTwo")}</CardDescription>
+          <CardDescription>{t("maintainers.changeNeedsTwo", { context })}</CardDescription>
         )}
         <CardDescription>
-          {t("maintainers.changeApprovalNote", { rule: ruleText(info.quorum, info.members.length) })}
+          {t("maintainers.changeApprovalNote", { context, rule: ruleText(info.quorum, info.members.length) })}
         </CardDescription>
         {removalNeedsThem && (
           <Alert data-testid="change-needs-removed">
@@ -144,7 +145,7 @@ export function ChangeMaintainersDialog({
             disabled={changeMutation.isPending || count < 2}
             onClick={() =>
               changeMutation.mutate(
-                { courseId, publisherIds: [...chosen].filter((id) => id !== owner), quorum },
+                { ...target, publisherIds: [...chosen].filter((id) => id !== owner), quorum },
                 { onSuccess: onClose },
               )
             }

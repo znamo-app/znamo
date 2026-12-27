@@ -33,7 +33,7 @@ export function ApprovalStatus({ item, ownPublisherId }: { item: ApprovalItem; o
           {item.withdrawn
             ? t("maintainers.withdrawnDescription")
             : item.group === "replaced"
-            ? t("maintainers.replacedDescription")
+            ? t("maintainers.replacedDescription", { context: item.kind })
             : t("maintainers.approvedCount", { approved, quorum: item.quorum })}
         </p>
         {item.approvedBy.length > 0 && (
@@ -44,8 +44,13 @@ export function ApprovalStatus({ item, ownPublisherId }: { item: ApprovalItem; o
           <p key={publisherId}>{t("maintainers.changesRequestedBy", { name: nameOf(publisherId), note })}</p>
         ))}
         {item.group === "approved" && item.courseId && (
-          <Button nativeButton={false} render={<Link to={`/courses/${item.courseId}`} />} size="sm" variant="secondary">
-            {t("maintainers.openCourse")}
+          <Button
+            nativeButton={false}
+            render={<Link to={item.kind === "program" ? `/my-programs/${item.courseId}` : `/courses/${item.courseId}`} />}
+            size="sm"
+            variant="secondary"
+          >
+            {item.kind === "program" ? t("maintainers.openProgram") : t("maintainers.openCourse")}
           </Button>
         )}
       </AlertDescription>

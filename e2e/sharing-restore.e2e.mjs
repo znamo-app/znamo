@@ -165,7 +165,7 @@ describe('restoring the publisher identity on a new computer', () => {
       ...program,
       locales: { ...program.locales, en: { description: 'Edited on the new computer.', title: 'E2E Restored Program' } },
     })
-    expect(await page.evaluate((id) => window.programs.publish(id), programId)).toEqual({ code: programCode })
+    expect(await page.evaluate((id) => window.programs.publish(id), programId)).toEqual({ approval: null, code: programCode })
 
     await expect
       .poll(() => student.evaluate((id) => window.programs.get(id).then((p) => p.locales.en.description), programId), {

@@ -18,7 +18,7 @@ import { resolveAssetInside } from "./asset-path";
 import { writeFileAtomic } from "./atomic-write";
 import { storeCourseAsset } from "./course-paths";
 import { getProfileDataDir } from "./profile-context";
-import { normalizePublisherName } from "@znamo/course/publishers";
+import { publishersFromSource, type CoursePublisher } from "@znamo/course/publishers";
 
 // Programs on disk (SLJ-32), per profile: `programs/<program-id>/` holds
 // `program.json` and `assets/` (the logo and banner, content-addressed like
@@ -40,6 +40,9 @@ function programDirectory(programId: string): string {
   }
   return path.join(getProgramsRoot(), programId);
 }
+
+// Its folder, for what goes online.
+export const getProgramPath = programDirectory;
 
 export class NewerProgramFormatError extends Error {
   constructor() {
@@ -65,14 +68,14 @@ async function isImported(programId: string): Promise<boolean> {
     .catch(() => false);
 }
 
-// The Publisher name an imported program carries (its source.json's
-// `publisher.name`), or null. A claim, like the Publisher ID.
-export async function readImportedProgramPublisherName(programId: string): Promise<string | null> {
+// Who an imported program says publishes it (its source.json): its publisher,
+// then the other maintainers of one maintained together (SLJ-268), each with
+// the name they gave. Claims, like a course's. Empty when it isn't imported.
+export async function readImportedProgramPublishers(programId: string): Promise<CoursePublisher[]> {
   try {
-    const source = JSON.parse(await fs.readFile(path.join(programDirectory(programId), "source.json"), "utf8"));
-    return normalizePublisherName(source?.publisher?.name) || null;
+    return publishersFromSource(JSON.parse(await fs.readFile(path.join(programDirectory(programId), "source.json"), "utf8")));
   } catch {
-    return null;
+    return [];
   }
 }
 
@@ -158,6 +161,13 @@ export async function createProgram(input: {
   return { programId };
 }
 
+// When a change to `current` is made. Always later than its last one, also
+// when that was made on another maintainer's computer whose clock is ahead:
+// `updatedAt` tells a shared program's revisions apart (SLJ-268).
+function nextUpdatedAt(current: ProgramManifest): string {
+  return new Date(Math.max(Date.now(), (Date.parse(current.updatedAt) || 0) + 1)).toISOString();
+}
+
 // Saves the curator's edit of their own program. Imported programs are
 // read-only (they follow their publisher). Images the program no longer uses
 // (a replaced logo) stay until it's published (phase 2), like a course's
@@ -177,7 +187,7 @@ export async function updateProgram(manifest: ProgramManifest, { fromChannels = 
     current.kind === "channel"
       ? { courses: fromChannels ? manifest.courses : current.courses, kind: "channel" as const, programs: manifest.programs ?? [] }
       : { kind: undefined, programs: undefined };
-  await writeProgram({ ...manifest, ...channel, formatVersion: PROGRAM_FORMAT_VERSION, updatedAt: new Date().toISOString() });
+  await writeProgram({ ...manifest, ...channel, formatVersion: PROGRAM_FORMAT_VERSION, updatedAt: nextUpdatedAt(current) });
 }
 
 // Picks an image (the OS dialog) and stores it in the program's assets/;
@@ -251,7 +261,7 @@ export async function prepareProgramForPublish(
       : withCode;
   });
   if (JSON.stringify(courses) !== JSON.stringify(manifest.courses)) {
-    manifest = { ...manifest, courses, updatedAt: new Date().toISOString() };
+    manifest = { ...manifest, courses, updatedAt: nextUpdatedAt(manifest) };
     await writeProgram(manifest);
   }
   const directory = programDirectory(programId);
@@ -271,9 +281,14 @@ export async function prepareProgramForPublish(
 // mirrors the drive into a copy of the program's folder (only what changed is
 // written), which must hold a valid program.json with the same id before it's
 // swapped in. A failed or damaged download leaves the program as it was.
+//
+// `own`: this teacher's copy of a program they maintain with others (SLJ-268).
+// It stays editable (no source.json), and is left as it is if it's not at
+// `expectedVersion` any more (edited meanwhile; null: whatever it is).
 export async function applyProgramUpdate(
   programId: string,
   download: (stagingPath: string) => Promise<unknown>,
+  own?: { expectedVersion: string | null },
 ): Promise<void> {
   const directory = programDirectory(programId);
   const stagingPath = path.join(getProgramsRoot(), `.update-${programId}-${Date.now()}`);
@@ -285,6 +300,12 @@ export async function applyProgramUpdate(
     const manifest: unknown = JSON.parse(await fs.readFile(path.join(stagingPath, PROGRAM_FILENAME), "utf8"));
     if (!isProgramManifest(manifest) || manifest.id !== programId) {
       throw new Error(`The update of program "${programId}" is damaged`);
+    }
+    if (own) {
+      await fs.rm(path.join(stagingPath, "source.json"), { force: true });
+      if (own.expectedVersion !== null && (await readProgram(programId)).updatedAt !== own.expectedVersion) {
+        throw new Error(`Program "${programId}" was changed meanwhile`);
+      }
     }
     await fs.rename(directory, retiredPath);
     await fs.rename(stagingPath, directory);
@@ -306,8 +327,16 @@ export async function landRestoredProgram(input: { programId: string; stagingPat
   }
   await fs.rm(path.join(input.stagingPath, "source.json"), { force: true });
   await fs.mkdir(getProgramsRoot(), { recursive: true });
+  // Imported here before you became one of its maintainers (SLJ-268): it's
+  // yours to edit now.
+  if (await isImported(input.programId)) await fs.rm(directory, { force: true, recursive: true });
   await fs.rename(input.stagingPath, directory);
   return { title: localizeProgram(manifest, manifest.defaultLocale).title };
+}
+
+// Whether the program is here as your own (not an imported one).
+export async function ownProgramOnDevice(programId: string): Promise<boolean> {
+  return (await programOnDevice(programId)) !== null && !(await isImported(programId));
 }
 
 // The program's title, if it's on this device (restoring the same identity

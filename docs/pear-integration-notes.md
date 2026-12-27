@@ -1644,3 +1644,20 @@ computer is off. It never holds the publishing identity: it only serves.
   (`connection-limit.cjs`; Hyperswarm opens at most 64 itself). With more students online
   than that, a lookup may not reach the seeder: pairing (SLJ-188) tells it directly. The
   Umbrel app runs on the host's network as well.
+
+## Programs maintained together (SLJ-268)
+
+A program can have several maintainers, on the approval system courses use (Phase 9); the
+rules are in contract 5 of [contracts.md](contracts.md:1).
+
+- **Why it fits:** `publicProgramId` has its own context, so a program's public id is never
+  a course's, and the shared drive's namespace needed no change.
+- **App:** the Maintainers panel is in the program's editor, "Join as a maintainer" on My
+  programs, and Approvals lists programs beside courses. A review lists what changes
+  (courses added, removed, reordered or pointed at another code, texts, images).
+- **Two people editing at once:** nothing is merged. The first approved change wins, and
+  the other maintainer takes it before publishing, which replaces their edits.
+- **Channels** stay one person's, but a shared program can be listed on the channel of any
+  of its maintainers.
+- **e2e:** `e2e/sharing-shared-programs.e2e.mjs`, two teachers and a student, including a
+  restart and the owner's new computer.
