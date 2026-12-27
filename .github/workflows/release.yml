@@ -1,6 +1,6 @@
 # Checks every push to main, releases when it holds a `feat` or `fix`, and
-# builds the desktop app on each OS for that release, attaching the
-# installers to its *draft* GitHub Release. Publishing that release is a
+# builds the desktop app on each OS and the Android app for that release,
+# attaching the installers to its *draft* GitHub Release. Publishing that release is a
 # manual step on GitHub (the seeder's image, below, is the exception).
 #
 # Versions come from the commit messages (Conventional Commits, checked by
@@ -15,7 +15,8 @@
 # else ships the wrong `bare` binary and peer-to-peer sharing fails to start.
 #
 # Builds are unsigned for now (SLJ-34): macOS Gatekeeper and Windows SmartScreen
-# will warn on first launch.
+# will warn on first launch. The Android app is signed with our key, from the
+# ANDROID_* secrets (docs/android-release.md).
 #
 # Branches: day-to-day work goes to `develop`; merging it into `main` is what
 # releases (everything merged since the last release becomes one version).
@@ -191,6 +192,66 @@ jobs:
             release/*/*.deb
             release/*/*.rpm
 
+  # The Android app (docs/android-release.md), signed with our key for a release.
+  # "Run workflow" checks that it still builds, with a key made for that run,
+  # and keeps nothing: an app signed with it could never be updated.
+  android:
+    needs: [check, release]
+    # Same condition as `build`.
+    if: >-
+      always() && needs.check.result == 'success' &&
+      (github.event_name == 'workflow_dispatch' || needs.release.outputs.tag != '')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.tag || github.sha }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      # The root's modules too: the worker's bundle is made from them.
+      - run: npm ci
+      - run: npm ci
+        working-directory: mobile
+      - name: Signing key (release)
+        if: needs.release.outputs.tag != ''
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::error::The ANDROID_* secrets aren't set, so there's no APK in this release. See docs/android-release.md."
+            exit 1
+          fi
+          (umask 077 && printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/android.jks")
+      - name: Throwaway key (Run workflow)
+        if: needs.release.outputs.tag == ''
+        run: |
+          "$JAVA_HOME_17_X64/bin/keytool" -genkeypair -keystore "$RUNNER_TEMP/android.jks" -alias test \
+            -keyalg RSA -keysize 2048 -validity 2 -storepass throwaway -dname "CN=Znamo CI test"
+      - name: Build the APK
+        working-directory: mobile
+        # Gradle reads ORG_GRADLE_PROJECT_<name> as the property <name>.
+        env:
+          ORG_GRADLE_PROJECT_ZNAMO_ANDROID_STORE_FILE: ${{ runner.temp }}/android.jks
+          ORG_GRADLE_PROJECT_ZNAMO_ANDROID_STORE_PASSWORD: ${{ needs.release.outputs.tag != '' && secrets.ANDROID_STORE_PASSWORD || 'throwaway' }}
+          ORG_GRADLE_PROJECT_ZNAMO_ANDROID_KEY_ALIAS: ${{ needs.release.outputs.tag != '' && secrets.ANDROID_KEY_ALIAS || 'test' }}
+          ORG_GRADLE_PROJECT_ZNAMO_ANDROID_KEY_PASSWORD: ${{ needs.release.outputs.tag != '' && secrets.ANDROID_KEY_PASSWORD || 'throwaway' }}
+        run: JAVA_HOME="$JAVA_HOME_17_X64" npm run build:apk
+      - name: Delete the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/android.jks"
+      - uses: actions/upload-artifact@v7
+        if: needs.release.outputs.tag != ''
+        with:
+          name: znamo-android
+          retention-days: 7
+          if-no-files-found: error
+          path: mobile/dist/*.apk
+
   # The headless seeder's Docker image (SLJ-194), built natively on each
   # architecture for the same reason as the app: npm installs only this
   # machine's Bare runtime binary. Each build runs the seeder's e2e against
@@ -271,8 +332,12 @@ jobs:
 
   # The installers go on the draft release semantic-release created.
   attach-installers:
-    needs: [release, build]
-    if: needs.release.outputs.tag != ''
+    needs: [release, build, android]
+    # After the Android build, but without it if it failed: the desktop
+    # installers don't wait for a fix.
+    if: >-
+      !cancelled() && needs.release.outputs.tag != '' &&
+      needs.build.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write

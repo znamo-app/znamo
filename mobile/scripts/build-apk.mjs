@@ -35,8 +35,8 @@ if (certificate.includes("CN=Android Debug")) {
   process.exit(1)
 }
 
-const { expo } = JSON.parse(readFileSync(join(mobile, "app.json"), "utf8"))
-const output = join(mobile, "dist", `Znamo-Android-${expo.version}-${expo.android.versionCode}.apk`)
+const { version } = JSON.parse(readFileSync(join(mobile, "../package.json"), "utf8"))
+const output = join(mobile, "dist", `Znamo-Android-${version}.apk`)
 mkdirSync(join(mobile, "dist"), { recursive: true })
 copyFileSync(built, output)
 console.log(`\n${certificate.trim()}\n\nReady to share: ${output}`)
