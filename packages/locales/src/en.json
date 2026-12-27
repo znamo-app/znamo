@@ -461,8 +461,10 @@
   "personaTitle": "Which avatar do you prefer?",
   "personas": {
     "bun": "Hair bun",
+    "cat": "Cat",
     "curls": "Curls",
     "glasses": "Glasses",
+    "longHair": "Long hair",
     "monster": "Monster",
     "robot": "Robot"
   },

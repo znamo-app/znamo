@@ -1,4 +1,6 @@
 import bunUrl from '@/assets/avatars/bun.png'
+import bunsUrl from '@/assets/avatars/buns.png'
+import catUrl from '@/assets/avatars/cat.png'
 import curlsUrl from '@/assets/avatars/curls.png'
 import glassesUrl from '@/assets/avatars/glasses.png'
 import monsterUrl from '@/assets/avatars/monster.png'
@@ -23,6 +25,8 @@ export const PERSONAS: PersonaOption[] = [
   { color: 'var(--brand-cornflower)', id: 'course-girl', imageUrl: bunUrl, labelKey: 'personas.bun' },
   DEFAULT_PERSONA,
   { color: 'var(--brand-apricot)', id: 'course-curls', imageUrl: curlsUrl, labelKey: 'personas.curls' },
+  { color: 'var(--brand-sage)', id: 'course-buns', imageUrl: bunsUrl, labelKey: 'personas.longHair' },
+  { color: 'var(--brand-cornflower)', id: 'course-cat', imageUrl: catUrl, labelKey: 'personas.cat' },
 ]
 
 export function getPersona(persona: Persona | null | undefined): PersonaOption {

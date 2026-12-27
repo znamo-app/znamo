@@ -251,7 +251,7 @@ protocol.registerSchemesAsPrivileged([
 
 type Category = 'pre-school' | 'elementary-school' | 'high-school' | 'other'
 type UserRole = 'student' | 'teacher'
-type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls'
+type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat'
 type Theme = 'light' | 'dark'
 type UserPreferences = {
   category?: Category

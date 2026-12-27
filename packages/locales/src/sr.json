@@ -461,8 +461,10 @@
   "personaTitle": "Koji avatar ti se više sviđa?",
   "personas": {
     "bun": "Punđa",
+    "cat": "Mačka",
     "curls": "Kovrdže",
     "glasses": "Naočare",
+    "longHair": "Duga kosa",
     "monster": "Čudovište",
     "robot": "Robot"
   },

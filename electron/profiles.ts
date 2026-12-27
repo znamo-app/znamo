@@ -23,7 +23,7 @@ import {
   type ProfileSummary,
 } from '../src/lib/profiles'
 
-const PERSONAS: readonly Persona[] = ['course-boy', 'course-girl', 'course-bot', 'course-monster', 'course-curls']
+const PERSONAS: readonly Persona[] = ['course-boy', 'course-girl', 'course-bot', 'course-monster', 'course-curls', 'course-buns', 'course-cat']
 const MAX_CREATE_ATTEMPTS = 5
 
 type ProfileFile = { createdAt: string; name: string; persona?: Persona | null }

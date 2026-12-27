@@ -14,7 +14,7 @@ export type Category =
 
 export type UserRole = 'student' | 'teacher'
 
-export type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls'
+export type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat'
 
 export type Theme = 'light' | 'dark'
 
