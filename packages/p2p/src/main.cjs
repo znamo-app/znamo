@@ -25,6 +25,7 @@ const { keepCurrentVersion, manifestOf } = require('./drive-keeping.cjs')
 const { NoSymlinkLocaldrive, assertNoSymlinksOnDisk } = require('./drive-safety.cjs')
 const { limitConnections } = require('./connection-limit.cjs')
 const { createBoards } = require('./board-sync.cjs')
+const { createPause } = require('./pause.cjs')
 const { createSeederLink, seederTopic } = require('./seeder-link.cjs')
 const { createRequest } = require('./seeder-messages.cjs')
 const { DOWNLOAD_LIMITS, assertFreeSpace, blobSize, planDownload } = require('./download-limits.cjs')
@@ -151,6 +152,15 @@ async function start() {
   const limit = limitConnections({ isVetted: (publicKey) => allowlist.has(publicKey.toString('hex')) })
   const swarm = limit.attach(new Hyperswarm({ bootstrap, firewall: limit.firewall, keyPair: swarmKeyPair }))
   const pairing = new BlindPairing(swarm)
+  // The phone's app went to the background, or came back (pause.cjs). Bare
+  // sends these only when its host suspends it, which only the phone does.
+  const pause = createPause({
+    onError: (error) => console.error('[worker] pausing the network failed:', error?.stack ?? error),
+    resume: () => swarm.resume(),
+    suspend: () => swarm.suspend(),
+  })
+  Bare.on('suspend', () => pause.suspend())
+  Bare.on('resume', () => pause.resume())
   // Course boards (SLJ-149, board-sync.cjs): a channel of their own on every
   // connection, their messages in files next to the store.
   const boards = createBoards({
@@ -1989,7 +1999,10 @@ async function start() {
   // The stream to the app: Electron's main over the fd-3 pipe, or the phone
   // app over Bare Kit's IPC.
   const stream = typeof BareKit === 'undefined' ? new (require('bare-pipe'))(3) : BareKit.IPC
-  rpc = new RPC(stream, async (req) => {
+  // Through `pause.run`, so going to the background doesn't cut off a download.
+  rpc = new RPC(stream, (req) => pause.run(() => handleRequest(req)))
+
+  async function handleRequest(req) {
     // The publisher id while the identity is unlocked here, else ''. Main asks
     // it once at start to know the worker answers (scripts/check-packaged.mjs).
     if (req.command === CMD.GET_CREATOR_KEY) {
@@ -2435,7 +2448,7 @@ async function start() {
         req.reply(JSON.stringify({ error: error.message }))
       }
     }
-  })
+  }
 }
 
 start().catch((error) => {
