@@ -2444,6 +2444,47 @@
     "courseGroup": "Course"
   },
   "mobile": {
+    "onboarding": {
+      "step": "Step {{current}} of {{total}}",
+      "back": "Back",
+      "next": "Continue",
+      "welcomeTitle": "Welcome!",
+      "welcomeDescription": "Learn from courses your teacher shares with you.",
+      "welcomeForCourse": "Someone shared a course with you. It opens as soon as you're set up.",
+      "nameLabel": "Profile name",
+      "namePlaceholder": "Your name or a nickname",
+      "nameHint": "Only shown on this phone and never shared. A nickname works too.",
+      "nameTooLong": "At most {{max}} characters.",
+      "avatarTitle": "Which avatar do you prefer (optional)?",
+      "avatarDescription": "Without one, you get your initials. It's only shown on this phone.",
+      "useInitials": "Use initials",
+      "background": "Background color",
+      "colors": {
+        "apricot": "Apricot",
+        "cornflower": "Cornflower blue",
+        "paper": "Paper",
+        "sage": "Sage green"
+      },
+      "characters": {
+        "bun": "Hair bun",
+        "cat": "Cat",
+        "curls": "Curls",
+        "glasses": "Glasses",
+        "longHair": "Long hair",
+        "monster": "Monster",
+        "robot": "Robot"
+      },
+      "roleTitle": "Hi {{name}}, are you a student or a teacher?",
+      "student": "Student",
+      "studentDescription": "Take courses shared with you.",
+      "teacher": "Teacher",
+      "teacherDescription": "See your courses and tests the way your students do, and take courses too.",
+      "firstTitle": "Your first course",
+      "firstStudent": "Ask your teacher for its QR code or code.",
+      "firstTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code.",
+      "skip": "Skip, look around first",
+      "failed": "Your profile couldn't be saved: {{message}}"
+    },
     "tabs": {
       "learn": "Learn",
       "programs": "Programs",

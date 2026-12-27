@@ -7,7 +7,9 @@ import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { ActionCard, ActionCardContent, ActionCardDescription, ActionCardIcon, ActionCardTitle } from "@/components/ui/action-card";
 import { Alert, AlertContent, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Avatar, AvatarFigure, AvatarInitials } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,8 +21,11 @@ import { Input } from "@/components/ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Logo, Wordmark } from "@/components/ui/logo";
 import { Progress } from "@/components/ui/progress";
+import { RadioRow, RadioSwatch } from "@/components/ui/radio-swatch";
+import { SplitScreenContent, SplitScreenHeader, SplitScreenMedia } from "@/components/ui/split-screen";
 import { Text } from "@/components/ui/text";
 import { MarkableWord, PassageText, PassageUnit, WordPassage, WordTypeChip } from "@/components/ui/word-marks";
+import { AVATAR_COLORS, PERSONAS } from "@/lib/personas";
 import { space } from "@/theme/theme";
 
 // Every primitive in src/components/ui with its variants, to check them on a
@@ -28,6 +33,7 @@ import { space } from "@/theme/theme";
 // words aren't translated and it isn't part of the app's navigation.
 export function UiPreview() {
   const [picked, setPicked] = useState<string | null>("a");
+  const [color, setColor] = useState(AVATAR_COLORS[0].hex);
   return (
     <View style={{ gap: space[6] }}>
       <View style={{ gap: space[2] }}>
@@ -144,6 +150,50 @@ export function UiPreview() {
           </Item>
         </ItemGroup>
         <Input placeholder="Course code" autoCapitalize="none" autoCorrect={false} />
+      </View>
+
+      <View style={{ gap: space[3] }}>
+        <Text variant="eyebrow">Avatar · RadioSwatch · ActionCard</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+          <Avatar color={color} size="xl">
+            <AvatarFigure source={PERSONAS[1].image} />
+          </Avatar>
+          <Avatar color={color} size="lg">
+            <AvatarInitials color="#2f4438">AP</AvatarInitials>
+          </Avatar>
+          <Avatar color={color}>
+            <AvatarInitials color="#2f4438">AP</AvatarInitials>
+          </Avatar>
+        </View>
+        <RadioRow accessibilityLabel="Colour">
+          {AVATAR_COLORS.map(({ hex }) => (
+            <RadioSwatch accessibilityLabel={hex} checked={hex === color} color={hex} key={hex} onPress={() => setColor(hex)} />
+          ))}
+        </RadioRow>
+        <ActionCard onPress={() => {}}>
+          <ActionCardIcon color="apricot">
+            <Icon as={BookOpen} size="lg" />
+          </ActionCardIcon>
+          <ActionCardContent>
+            <ActionCardTitle>Student</ActionCardTitle>
+            <ActionCardDescription>Take courses shared with you.</ActionCardDescription>
+          </ActionCardContent>
+          <Icon as={ChevronRight} tone="muted" />
+        </ActionCard>
+      </View>
+
+      <View style={{ gap: space[3] }}>
+        <Text variant="eyebrow">SplitScreen’s parts</Text>
+        <View>
+          <SplitScreenMedia>
+            <Logo variant="shapes" />
+          </SplitScreenMedia>
+          <SplitScreenContent>
+            <SplitScreenHeader>
+              <Text variant="caption">Step 1 of 3</Text>
+            </SplitScreenHeader>
+          </SplitScreenContent>
+        </View>
       </View>
 
       <View>

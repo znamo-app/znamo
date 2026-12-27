@@ -15,6 +15,7 @@ import { ScreenHeader, ScreenHeaderContent, ScreenHeaderDescription, ScreenHeade
 import { Text } from "@/components/ui/text";
 import { Viewfinder } from "@/components/ui/viewfinder";
 import { shareCodeFromText } from "@znamo/course/app-links";
+import { useProfile } from "@/lib/profile";
 import { type FoundCourse as Found, importCourse, PeekError, peekCode } from "@/lib/worker";
 import { space } from "@/theme/theme";
 
@@ -33,8 +34,10 @@ type Step =
   | { kind: "problem"; code: string; message: string }
   | { kind: "importing"; code: string; found: Found };
 
-export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
+// `first`: the end of the first start, asking for a first course.
+export function ImportScreen({ first = false, initialCode = "" }: { first?: boolean; initialCode?: string }) {
   const { t } = useTranslation();
+  const role = useProfile()?.role;
   const [step, setStep] = useState<Step>({ kind: "scan" });
   const [pasted, setPasted] = useState("");
   const [caption, setCaption] = useState<string>(t("mobile.import.scanCaption"));
@@ -111,18 +114,27 @@ export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
 
   return (
     <Screen
+      footer={
+        first &&
+        step.kind === "scan" && (
+          <Button onPress={() => router.back()} size="lg" style={{ flex: 1 }} variant="secondary">
+            {t("mobile.onboarding.skip")}
+          </Button>
+        )
+      }
       header={
         <ScreenHeader>
           <ScreenHeaderLeave label={t("mobile.import.close")} onPress={() => router.back()} to="close" />
           <ScreenHeaderContent>
             <ScreenHeaderDescription>{t("mobile.import.subtitle")}</ScreenHeaderDescription>
-            <ScreenHeaderTitle>{t("mobile.import.title")}</ScreenHeaderTitle>
+            <ScreenHeaderTitle>{t(first ? "mobile.onboarding.firstTitle" : "mobile.import.title")}</ScreenHeaderTitle>
           </ScreenHeaderContent>
         </ScreenHeader>
       }
     >
       {step.kind === "scan" && (
         <>
+          {first && <Text tone="muted">{t(role === "teacher" ? "mobile.onboarding.firstTeacher" : "mobile.onboarding.firstStudent")}</Text>}
           <Camera caption={caption} onScanned={onScanned} />
           <Card>
             <Text tone="muted" variant="caption" weight="semibold">

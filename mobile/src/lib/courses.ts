@@ -18,7 +18,7 @@ import { resolveSharedTestForPlayer } from "@znamo/course/exercise-kinds/registr
 import type { Locale } from "@znamo/course/locale";
 
 import { phoneCourseFiles as files } from "./course-files";
-import { documentPath } from "./paths";
+import { profilePath } from "./profile";
 
 // The courses on the phone, read by @znamo/course's reader (SLJ-187), the same
 // code the desktop reads them with: which folder holds an imported course
@@ -42,7 +42,7 @@ export type Test = { title: string; test: CourseTest; courseTests: CourseTest[];
 type Localized = Partial<Record<Locale, { title?: string; description?: string } | undefined>>;
 
 function coursesRoot(): string {
-  return joinPath(documentPath(), "courses");
+  return profilePath("courses");
 }
 
 // The first of `locales` with a non-empty text, else `fallback`.

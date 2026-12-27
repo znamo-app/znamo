@@ -30,8 +30,9 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 - **Primitives first.** `src/components/ui/` holds the app's building blocks: Logo/Wordmark, Text,
   Icon, Button, Badge, Card, Item (rows), Alert, EmptyState, Progress, Input, ChoiceCard, Spinner,
   Picture, Viewfinder, the column-sum cells and boxes (ColumnCell, ColumnBox, ColumnRule), the
-  marked-word passage (WordPassage, MarkableWord, WordTypeChip), and the screen frame (Screen,
-  ScreenHeader, the tab bar's options). They're named and varied like the desktop's and shadcn's.
+  marked-word passage (WordPassage, MarkableWord, WordTypeChip), Avatar, RadioSwatch and RadioRing,
+  ActionCard, and the screen frames (Screen, ScreenHeader, the tab bar's options, and SplitScreen
+  for the first start). They're named and varied like the desktop's and shadcn's.
   The UI kit screen (`src/app/ui-kit.tsx`, from Learn's "UI kit" button in development builds)
   shows every one of them; add new ones there.
 - **Compose, don't configure.** As in shadcn, a component with several parts exports them
@@ -78,9 +79,19 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   `import/[code]` (a tapped `znamo://import/<code>` link, the code filled in, never imported by
   itself), `course/[courseId]`, `course/[courseId]/[sectionId]/[lessonId]` and
   `course/[courseId]/test/[sectionId]/[testId]` (a lesson's or a section's test) sit on
-  the root stack. Every screen draws its own header, so the navigators' headers are off.
+  the root stack. A new route on it needs a line in `src/app/_layout.tsx`, inside the guard that
+  keeps the app closed until there's a profile.
+- **The first start** (SLJ-272) is `onboarding/` (name, avatar, role; the answers are kept in
+  `src/lib/onboarding.tsx` and saved together at the last step), then `import/first`, a first
+  course to scan. Someone who came by a tapped course link gets that course instead. Every screen draws its own header, so the navigators' headers are off.
+- **Data belongs to the profile** (`src/lib/profile.ts`): one per phone, in
+  `profiles/<slug>-<16 characters>/` like the desktop's, with `profile.json` (`@znamo/profile`'s
+  format), `preferences.json` (the role), the courses and the P2P stores. Get a folder from
+  `profilePath(name)`, never from the documents folder. What versions before profiles kept there is
+  moved in when the profile opens.
 - Data comes from `src/lib`: `worker.ts` (the desktop's P2P worker through Bare Kit, started once
-  in the root layout) and `courses.ts` (imported courses read through @znamo/course's
+  in the root layout when there's a profile; Bare Kit pauses it while the app is in the background,
+  and the worker closes its connections for that time, `packages/p2p/src/pause.cjs`) and `courses.ts` (imported courses read through @znamo/course's
   shared course reader, over `course-files.ts`, the phone's CourseFiles). Tests run through
   `test-run.ts`: @znamo/course picks the questions and checks the answers, as on the desktop;
   `phoneCanShow` lists the question kinds the phone has an input for

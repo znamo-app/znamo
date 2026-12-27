@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { ImportButton } from "@/components/import-button";
+import { ProfileAvatar } from "@/components/profile-avatar";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState, EmptyStateActions, EmptyStateDescription, EmptyStateTitle } from "@/components/ui/empty-state";
@@ -17,12 +18,14 @@ import { ScreenHeader, ScreenHeaderActions, ScreenHeaderTitle } from "@/componen
 import { Text } from "@/components/ui/text";
 import { type CourseSummary, listCourses } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
+import { useProfile } from "@/lib/profile";
 import { space } from "@/theme/theme";
 
 // Learn: the courses on this phone. (The Continue card and the Downloading
 // group come with progress and background imports.)
 export default function LearnScreen() {
   const { t } = useTranslation();
+  const profile = useProfile();
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,6 +56,7 @@ export default function LearnScreen() {
               </Button>
             )}
             <ImportButton />
+            {profile && <ProfileAvatar profile={profile} />}
           </ScreenHeaderActions>
         </ScreenHeader>
       }

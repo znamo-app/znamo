@@ -2447,6 +2447,47 @@
     "courseGroup": "Kurs"
   },
   "mobile": {
+    "onboarding": {
+      "step": "Korak {{current}} od {{total}}",
+      "back": "Nazad",
+      "next": "Nastavi",
+      "welcomeTitle": "Dobrodošli!",
+      "welcomeDescription": "Uči iz kurseva koje nastavnik podeli sa tobom.",
+      "welcomeForCourse": "Neko je podelio kurs sa tobom. Otvoriće se čim završiš podešavanje.",
+      "nameLabel": "Ime profila",
+      "namePlaceholder": "Tvoje ime ili nadimak",
+      "nameHint": "Vidi se samo na ovom telefonu i nikad se ne deli. Može i nadimak.",
+      "nameTooLong": "Najviše {{max}} karaktera.",
+      "avatarTitle": "Koji avatar ti se najviše sviđa (opciono)?",
+      "avatarDescription": "Bez njega dobijaš svoje inicijale. Vidi se samo na ovom telefonu.",
+      "useInitials": "Koristi inicijale",
+      "background": "Boja pozadine",
+      "colors": {
+        "apricot": "Boja kajsije",
+        "cornflower": "Svetloplava",
+        "paper": "Boja papira",
+        "sage": "Svetlozelena"
+      },
+      "characters": {
+        "bun": "Punđa",
+        "cat": "Mačka",
+        "curls": "Kovrdže",
+        "glasses": "Naočare",
+        "longHair": "Duga kosa",
+        "monster": "Čudovište",
+        "robot": "Robot"
+      },
+      "roleTitle": "Zdravo {{name}}, da li si učenik ili nastavnik?",
+      "student": "Učenik",
+      "studentDescription": "Prati kurseve koji su podeljeni sa tobom.",
+      "teacher": "Nastavnik",
+      "teacherDescription": "Pogledaj svoje kurseve i testove onako kako ih vide tvoji učenici, a možeš i da pratiš kurseve.",
+      "firstTitle": "Tvoj prvi kurs",
+      "firstStudent": "Zatraži od nastavnika QR kod ili kod kursa.",
+      "firstTeacher": "Na računaru otvori objavljen kurs, izaberi „Podeli kurs“ i skeniraj njegov QR kod.",
+      "skip": "Preskoči, prvo da razgledam",
+      "failed": "Profil nije mogao da se sačuva: {{message}}"
+    },
     "tabs": {
       "learn": "Učenje",
       "programs": "Programi",
