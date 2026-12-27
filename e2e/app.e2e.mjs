@@ -268,7 +268,7 @@ describe('onboarding', () => {
     await waitForUrl(harness.page, '#/onboarding/role')
     expect(harness.page.url()).toContain('#/onboarding/role')
 
-    const teacherIdx = await findIndex(harness.page, (e) => e.text === 'Teacher')
+    const teacherIdx = await findIndex(harness.page, (e) => e.text.startsWith('Teacher'))
     expect(teacherIdx).toBeGreaterThanOrEqual(0)
     await clickIndex(harness.page, teacherIdx)
     await waitForUrl(harness.page, '#/onboarding', { shouldContain: false })

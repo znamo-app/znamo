@@ -39,12 +39,14 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const cardTitleVariants = cva(
-  "font-heading leading-snug font-medium group-data-[size=sm]/card:text-sm",
+  "font-heading leading-snug font-semibold group-data-[size=sm]/card:text-sm",
   {
     variants: {
       size: {
         default: "text-base",
-        lg: "text-xl font-semibold tracking-tight",
+        lg: "text-xl font-bold tracking-tight",
+        // A full screen's heading (onboarding, the profile picker).
+        xl: "text-3xl/tight font-extrabold tracking-tight text-balance md:text-4xl/tight",
       },
     },
     defaultVariants: {
@@ -53,18 +55,19 @@ const cardTitleVariants = cva(
   }
 )
 
+// A `div`; where it heads the page, pass the element: `render={<h1 />}`.
 function CardTitle({
   className,
+  render,
   size,
   ...props
-}: React.ComponentProps<"div"> & VariantProps<typeof cardTitleVariants>) {
-  return (
-    <div
-      data-slot="card-title"
-      className={cn(cardTitleVariants({ size }), className)}
-      {...props}
-    />
-  )
+}: useRender.ComponentProps<"div"> & VariantProps<typeof cardTitleVariants>) {
+  return useRender({
+    defaultTagName: "div",
+    render,
+    props: mergeProps<"div">({ className: cn(cardTitleVariants({ size }), className) }, props),
+    state: { slot: "card-title" },
+  })
 }
 
 // A card's title as a link whose hit area stretches over the whole card, like

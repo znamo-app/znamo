@@ -2198,7 +2198,7 @@ async function handleCourseAssetRequest(request: Request): Promise<Response> {
 // switch reloads it): the app frame's (`--sidebar` in src/index.css, as hex)
 // in the profile's theme, else the system's, as the window picks it
 // (src/lib/app-state.tsx). Electron's default is white, which flashed.
-const WINDOW_BACKGROUND = { dark: '#0c0a09', light: '#f3f1f1' } as const
+const WINDOW_BACKGROUND = { dark: '#141c17', light: '#f1ece2' } as const
 
 function windowTheme(): Theme {
   let theme: Theme | undefined

@@ -456,6 +456,8 @@
   "nameLabel": "Ime profila",
   "namePlaceholder": "Tvoje ime ili nadimak",
   "niceToMeetYou": "Drago mi je, {{name}}.",
+  "onboardingStep": "Korak {{current}} od {{total}}",
+  "personaHint": "Vidi se samo na ovom računaru. Kasnije možeš da ga promeniš u podešavanjima.",
   "personaTitle": "Koji avatar ti se više sviđa?",
   "personas": {
     "courseBoy": "Course boy",

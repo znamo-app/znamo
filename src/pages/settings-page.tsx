@@ -7,6 +7,7 @@ import { BoardNameSetting, BoardOwnLimitSetting, BoardsEnabledSetting } from "@/
 import { ShareActivitySetting } from "@/components/course-activity/share-activity-setting";
 import { PublisherIdentitySettings } from "@/components/identity/publisher-identity-settings";
 import { PageContent } from "@/components/page-content";
+import { PersonaAvatar } from "@/components/persona-avatar";
 import { ProfileNameSetting } from "@/components/profile/profile-name-setting";
 import { RemoveProfileSetting } from "@/components/profile/remove-profile-setting";
 import { MySeeders } from "@/components/seeders/my-seeders";
@@ -111,7 +112,7 @@ export const SettingsPage = () => {
               <FieldLabel htmlFor={`settings-avatar-${option.id}`} key={option.id}>
                 <Field orientation="horizontal">
                   <RadioGroupItem id={`settings-avatar-${option.id}`} value={option.id} />
-                  <img alt="" className="size-10 shrink-0 rounded-full" src={option.imageUrl} />
+                  <PersonaAvatar persona={option.id} />
                   <FieldTitle>{t(option.labelKey)}</FieldTitle>
                 </Field>
               </FieldLabel>

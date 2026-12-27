@@ -29,7 +29,7 @@ async function waitForActive(predicate) {
 
 async function createProfile(name) {
   const { page } = harness
-  await page.locator('[data-testid="create-profile"]').waitFor()
+  await page.locator('[data-testid="name-step"]').waitFor()
   await page.getByLabel('Profile name').fill(name)
   await page.getByRole('button', { name: 'Continue' }).click()
   await waitForActive((active) => active?.name === name)

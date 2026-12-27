@@ -25,6 +25,30 @@
   src: url("./assets/fonts/noto-color-emoji/Noto-COLRv1.ttf") format("truetype");
 }
 
+/* Headings (`font-heading`), the brand's font; the text stays Inter. The same
+   three files as the website's. See src/assets/fonts/manrope/README.md. */
+@font-face {
+  font-family: "Manrope";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./assets/fonts/manrope/manrope-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./assets/fonts/manrope/manrope-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Manrope";
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./assets/fonts/manrope/manrope-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
 :root {
   /* The bundled variable font registers as "Inter Variable", not "Inter" —
      naming only "Inter" silently fell back to Helvetica Neue app-wide. */
@@ -37,20 +61,20 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.147 0.004 49.3);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.147 0.004 49.3);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.147 0.004 49.3);
-  --primary: oklch(0.555 0.163 48.998);
-  --primary-foreground: oklch(0.987 0.022 95.277);
-  --secondary: oklch(0.967 0.002 48);
-  --secondary-foreground: oklch(0.214 0.009 43.1);
-  --muted: oklch(0.96 0.002 17.2);
-  --muted-foreground: oklch(0.547 0.021 43.1);
-  --accent: oklch(0.96 0.002 17.2);
-  --accent-foreground: oklch(0.214 0.009 43.1);
+  --background: #ffffff;
+  --foreground: #25352c;
+  --card: #ffffff;
+  --card-foreground: #25352c;
+  --popover: #ffffff;
+  --popover-foreground: #25352c;
+  --primary: #2f4438;
+  --primary-foreground: #f1ece2;
+  --secondary: #f1ece2;
+  --secondary-foreground: #2f4438;
+  --muted: #f7f4ed;
+  --muted-foreground: #55645a;
+  --accent: #eef1da;
+  --accent-foreground: #2f4438;
   --destructive: oklch(0.577 0.245 27.325);
   --success: oklch(0.596 0.145 163.225);
   --warning: oklch(0.666 0.179 58.318);
@@ -64,26 +88,40 @@
   --gold: oklch(0.666 0.179 58.318);
   --orange: oklch(0.646 0.222 41.116);
   --purple: oklch(0.558 0.218 302.3);
-  --info: oklch(0.588 0.158 241.966);
-  --border: oklch(0.922 0.005 34.3);
-  --input: oklch(0.922 0.005 34.3);
-  --ring: oklch(0.714 0.014 41.2);
-  --chart-1: oklch(0.868 0.007 39.5);
-  --chart-2: oklch(0.547 0.021 43.1);
-  --chart-3: oklch(0.438 0.017 39.3);
-  --chart-4: oklch(0.367 0.016 35.7);
-  --chart-5: oklch(0.268 0.011 36.5);
+  --info: #3d5a99;
+  --border: #e2dccf;
+  --input: #d3ccbc;
+  --ring: #3d5a99;
+  --chart-1: #ced99d;
+  --chart-2: #a0b4db;
+  --chart-3: #e5955a;
+  --chart-4: #5b7a68;
+  --chart-5: #2f4438;
   --radius: 0.625rem;
+  /* The brand's own colors (SLJ-266), the same in light and dark mode. Source:
+     znamo.app's src/styles/site.css. For decoration and as fills under dark
+     green text; sage, apricot and cornflower are too pale to be text on
+     white. The tokens above are what components normally use. */
+  --brand-forest: #2f4438;
+  --brand-paper: #f1ece2;
+  --brand-sage: #ced99d;
+  --brand-apricot: #e5955a;
+  --brand-cornflower: #a0b4db;
+  /* An answer the student picked, not yet checked. Apart from --primary because
+     in dark mode that is sage, too near the green of a right answer. */
+  --picked: var(--primary);
+  /* The lines of PaperBackdrop's squared paper. */
+  --paper-line: rgb(229 149 90 / 20%);
   /* The app frame. electron/main.ts (WINDOW_BACKGROUND) repeats it, light and
      dark, as hex: the window's color before the app draws. */
-  --sidebar: oklch(0.96 0.002 17.2);
-  --sidebar-foreground: oklch(0.147 0.004 49.3);
-  --sidebar-primary: oklch(0.666 0.179 58.318);
-  --sidebar-primary-foreground: oklch(0.987 0.022 95.277);
-  --sidebar-accent: oklch(0.922 0.005 34.3);
-  --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
-  --sidebar-border: oklch(0.922 0.005 34.3);
-  --sidebar-ring: oklch(0.714 0.014 41.2);
+  --sidebar: #f1ece2;
+  --sidebar-foreground: #25352c;
+  --sidebar-primary: #2f4438;
+  --sidebar-primary-foreground: #f1ece2;
+  --sidebar-accent: #e4ddce;
+  --sidebar-accent-foreground: #2f4438;
+  --sidebar-border: #e0d9ca;
+  --sidebar-ring: #3d5a99;
 }
 
 * {
@@ -399,7 +437,12 @@ button:disabled {
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
+  --font-heading: 'Manrope', var(--font-sans);
+  --color-brand-forest: var(--brand-forest);
+  --color-brand-paper: var(--brand-paper);
+  --color-brand-sage: var(--brand-sage);
+  --color-brand-apricot: var(--brand-apricot);
+  --color-brand-cornflower: var(--brand-cornflower);
   --font-sans: 'Inter Variable', sans-serif, 'Noto Color Emoji';
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace, 'Noto Color Emoji';
   --color-sidebar-ring: var(--sidebar-ring);
@@ -434,6 +477,7 @@ button:disabled {
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-picked: var(--picked);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
@@ -452,20 +496,20 @@ button:disabled {
 
 .dark {
   /* The page card is slightly lighter than the frame around it (--sidebar). */
-  --background: oklch(0.185 0.006 46);
-  --foreground: oklch(0.986 0.002 67.8);
-  --card: oklch(0.214 0.009 43.1);
-  --card-foreground: oklch(0.986 0.002 67.8);
-  --popover: oklch(0.214 0.009 43.1);
-  --popover-foreground: oklch(0.986 0.002 67.8);
-  --primary: oklch(0.473 0.137 46.201);
-  --primary-foreground: oklch(0.987 0.022 95.277);
-  --secondary: oklch(0.274 0.008 46);
-  --secondary-foreground: oklch(0.986 0.002 67.8);
-  --muted: oklch(0.268 0.011 36.5);
-  --muted-foreground: oklch(0.714 0.014 41.2);
-  --accent: oklch(0.268 0.011 36.5);
-  --accent-foreground: oklch(0.986 0.002 67.8);
+  --background: #1a241e;
+  --foreground: #f1ece2;
+  --card: #202c25;
+  --card-foreground: #f1ece2;
+  --popover: #24312a;
+  --popover-foreground: #f1ece2;
+  --primary: #ced99d;
+  --primary-foreground: #25352c;
+  --secondary: #2c3a32;
+  --secondary-foreground: #f1ece2;
+  --muted: #26332b;
+  --muted-foreground: #aebaaf;
+  --accent: #2f3f35;
+  --accent-foreground: #f1ece2;
   --destructive: oklch(0.704 0.191 22.216);
   --success: oklch(0.765 0.177 163.223);
   --warning: oklch(0.828 0.189 84.429);
@@ -474,59 +518,63 @@ button:disabled {
   --gold: oklch(0.769 0.188 70.08);
   --orange: oklch(0.705 0.213 47.604);
   --purple: oklch(0.714 0.203 305.504);
-  --info: oklch(0.746 0.16 232.661);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.547 0.021 43.1);
-  --chart-1: oklch(0.868 0.007 39.5);
-  --chart-2: oklch(0.547 0.021 43.1);
-  --chart-3: oklch(0.438 0.017 39.3);
-  --chart-4: oklch(0.367 0.016 35.7);
-  --chart-5: oklch(0.268 0.011 36.5);
-  --sidebar: oklch(0.147 0.004 49.3);
-  --sidebar-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-primary: oklch(0.769 0.188 70.08);
-  --sidebar-primary-foreground: oklch(0.279 0.077 45.635);
-  --sidebar-accent: oklch(0.268 0.011 36.5);
-  --sidebar-accent-foreground: oklch(0.986 0.002 67.8);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.547 0.021 43.1);
+  --info: #a0b4db;
+  --border: rgb(241 236 226 / 12%);
+  --input: rgb(241 236 226 / 18%);
+  --ring: #a0b4db;
+  --chart-1: #ced99d;
+  --chart-2: #a0b4db;
+  --chart-3: #e5955a;
+  --chart-4: #7f9b8b;
+  --chart-5: #4d6a5a;
+  --picked: var(--brand-apricot);
+  --paper-line: rgb(206 217 157 / 5.5%);
+  --sidebar: #141c17;
+  --sidebar-foreground: #f1ece2;
+  --sidebar-primary: #ced99d;
+  --sidebar-primary-foreground: #25352c;
+  --sidebar-accent: #26332b;
+  --sidebar-accent-foreground: #f1ece2;
+  --sidebar-border: rgb(241 236 226 / 12%);
+  --sidebar-ring: #a0b4db;
 }
 
 /* Printed output is paper, not a themed screen — force every themed token
-   back to its light-mode value regardless of the app's current theme, so
-   dark mode never prints pale (near-white) foreground text on white paper. */
+   to near-black text on white, whichever mode the app is in: dark mode's pale
+   text would vanish, and the light theme's green text would print as gray. */
 @media print {
+  :root,
   .dark {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.147 0.004 49.3);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.147 0.004 49.3);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.147 0.004 49.3);
-    --primary: oklch(0.555 0.163 48.998);
-    --primary-foreground: oklch(0.987 0.022 95.277);
-    --secondary: oklch(0.967 0.002 48);
-    --secondary-foreground: oklch(0.214 0.009 43.1);
-    --muted: oklch(0.96 0.002 17.2);
-    --muted-foreground: oklch(0.547 0.021 43.1);
-    --accent: oklch(0.96 0.002 17.2);
-    --accent-foreground: oklch(0.214 0.009 43.1);
+    --picked: var(--primary);
+    --background: #ffffff;
+    --foreground: #1c1917;
+    --card: #ffffff;
+    --card-foreground: #1c1917;
+    --popover: #ffffff;
+    --popover-foreground: #1c1917;
+    --primary: #2f4438;
+    --primary-foreground: #f1ece2;
+    --secondary: #f5f5f4;
+    --secondary-foreground: #1c1917;
+    --muted: #f5f5f4;
+    --muted-foreground: #57534e;
+    --accent: #f5f5f4;
+    --accent-foreground: #1c1917;
     --destructive: oklch(0.577 0.245 27.325);
     --success: oklch(0.596 0.145 163.225);
     --warning: oklch(0.666 0.179 58.318);
-    --info: oklch(0.588 0.158 241.966);
-    --border: oklch(0.922 0.005 34.3);
-    --input: oklch(0.922 0.005 34.3);
-    --ring: oklch(0.714 0.014 41.2);
-    --sidebar: oklch(0.96 0.002 17.2);
-    --sidebar-foreground: oklch(0.147 0.004 49.3);
-    --sidebar-primary: oklch(0.666 0.179 58.318);
-    --sidebar-primary-foreground: oklch(0.987 0.022 95.277);
-    --sidebar-accent: oklch(0.922 0.005 34.3);
-    --sidebar-accent-foreground: oklch(0.214 0.009 43.1);
-    --sidebar-border: oklch(0.922 0.005 34.3);
-    --sidebar-ring: oklch(0.714 0.014 41.2);
+    --info: #3d5a99;
+    --border: #e0dedb;
+    --input: #e0dedb;
+    --ring: #3d5a99;
+    --sidebar: #f1ece2;
+    --sidebar-foreground: #25352c;
+    --sidebar-primary: #2f4438;
+    --sidebar-primary-foreground: #f1ece2;
+    --sidebar-accent: #e4ddce;
+    --sidebar-accent-foreground: #2f4438;
+    --sidebar-border: #e0d9ca;
+    --sidebar-ring: #3d5a99;
   }
 }
 
@@ -562,6 +610,15 @@ button:disabled {
 }
 ::-webkit-scrollbar-thumb:active {
   background-color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+}
+
+/* Squared paper, 20px like the website's (`PaperBackdrop`). */
+@utility paper-grid {
+  background-image:
+    linear-gradient(var(--paper-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
+  background-position: -1px -1px;
+  background-size: 20px 20px;
 }
 
 @layer base {

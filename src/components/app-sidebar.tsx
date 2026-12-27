@@ -10,6 +10,7 @@ import { AppSidebarFavorites } from "@/components/app-sidebar-favorites";
 import { AppSidebarItem } from "@/components/app-sidebar-item";
 import { AppSidebarPublishers } from "@/components/app-sidebar-publishers";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { PersonaAvatar } from "@/components/persona-avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -20,7 +21,6 @@ import {
   SidebarMenu,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { getPersonaIconUrl } from "@/lib/personas";
 import type { UserRole } from "@/lib/preferences";
 import { useProfilesStateQuery } from "@/lib/profiles-queries";
 import { useAppState } from "@/lib/use-app-state";
@@ -86,7 +86,7 @@ function AppSidebar() {
           title={profiles?.active?.name}
           to="/"
         >
-          <img alt="" className="size-5 shrink-0 rounded-full" src={getPersonaIconUrl(persona)} />
+          <PersonaAvatar persona={persona} size="sm" />
           <span className="truncate">{profiles?.active?.name}</span>
         </Link>
         <div className="flex items-center gap-2">

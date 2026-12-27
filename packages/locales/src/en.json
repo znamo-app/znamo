@@ -456,6 +456,8 @@
   "nameLabel": "Profile name",
   "namePlaceholder": "Your name or a nickname",
   "niceToMeetYou": "Nice to meet you, {{name}}.",
+  "onboardingStep": "Step {{current}} of {{total}}",
+  "personaHint": "Only shown on this computer. You can change it later in Settings.",
   "personaTitle": "Which avatar do you prefer?",
   "personas": {
     "courseBoy": "Course boy",
