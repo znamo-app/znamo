@@ -26,13 +26,16 @@ export function useRegenerateMcpTokenMutation() {
   });
 }
 
-// An agent changed courses or programs: read them again, so the open page
-// (the course editor, My courses) shows it.
+// An agent changed courses or programs, or another maintainer's version of a
+// course arrived (SLJ-269): read them again, so the open page (the course
+// editor, My courses) shows it. Courses no page shows now are forgotten, so an
+// editor opened later starts from the new text, not from the one kept here.
 export function useRefreshOnAgentChanges() {
   const client = useQueryClient();
   useEffect(
     () =>
       window.mcp.onChanged(() => {
+        client.removeQueries({ queryKey: ["courses"], type: "inactive" });
         void client.invalidateQueries({ queryKey: ["courses"] });
         void client.invalidateQueries({ queryKey: ["programs"] });
       }),

@@ -1486,7 +1486,10 @@
       "banner": "Menja baner",
       "theme": "Menja boje",
       "none": "Ništa se u programu ne menja."
-    }
+    },
+    "behindTitle_course": "Na mreži je verzija druge osobe koja održava kurs",
+    "behindDescription_course": "Ova kopija je nastala od starije verzije, pa ne može da se objavi. Preuzmi najnoviju verziju pre nego što nastaviš.",
+    "takeLatestDescription_course": "Tvoje izmene i verzije koje nikad nisu bile na mreži biće izgubljene."
   },
   "publishers": {
     "title": "Izdavači",

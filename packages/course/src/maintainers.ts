@@ -25,9 +25,9 @@ export type MaintainersInfo = {
     hash: string
     version: string
   } | null
-  // A program's (SLJ-268): what's online now isn't what this copy was made
-  // from, and this copy has edits of its own. Publish waits until the latest
-  // is taken, which replaces the edits.
+  // What's online now isn't what this copy was made from. It isn't taken on
+  // its own: this copy has edits, or a course's editor is open (SLJ-268,
+  // SLJ-269). Publish waits until the latest is taken, which replaces them.
   isBehind: boolean
   // How many must approve a version.
   quorum: number

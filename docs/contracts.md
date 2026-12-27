@@ -561,6 +561,19 @@ the original owner as `publisher.id`. How it fits together:
 - **Publishing:** a Publish of a shared course is a proposal.
 - **One approval per spot:** an app never approves two versions for the same spot in
   the course's history (`approvedAt`).
+- **Each maintainer's own copy (SLJ-269):** a version someone else puts online replaces
+  the others' copies too: that version, `release.json` and the draft
+  (`electron/shared-course-copy.ts`).
+  - **Which version was made from which** is read from `changelog.json`, which is
+    cumulative: a version builds on the one online if it lists it (`version` and `cutAt`).
+    Numbers can't tell, since two maintainers can both commit a 0.3. So a new version must
+    always extend the changelog of the newest one here, and `cutAt` never changes.
+  - **Taken on its own** only if the copy has nothing that never went online and the
+    course's editor is closed (main looks for `#/drafts/<id>` in the window's address): an
+    open editor would save its older text over it. Otherwise it's marked `isBehind`, Publish
+    is refused (`BEHIND`), and `maintainers:take-latest` replaces it, edits included.
+  - **Versions made here that never went online** are removed when they're numbered like
+    the one online or higher; lower ones stay in the history.
 - **Programs too (SLJ-268):** a program (not a channel) can be maintained the same way,
   through the same worker operations and mailboxes. What differs:
   - **Marked `kind: "program"`** in the maintainers store's record, the owner's
@@ -1282,6 +1295,7 @@ besides IPC, and the same rules hold:
   the address or token format changes every entry there.
 - **After a write, main sends `mcp:changed`** and the window reads courses and programs
   again (`useRefreshOnAgentChanges`), so the open page shows the agent's work.
+  Also sent when another maintainer's version replaces a course here (SLJ-269).
 
 ## 12. The worker's RPC numbers are one file, shared by the worker and its hosts
 

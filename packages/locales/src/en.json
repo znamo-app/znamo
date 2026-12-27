@@ -1486,7 +1486,10 @@
       "banner": "Changes the banner",
       "theme": "Changes the colors",
       "none": "Nothing in the program changes."
-    }
+    },
+    "behindTitle_course": "Another maintainer's version is online",
+    "behindDescription_course": "This copy was made from an older one, so it can't be published. Take the latest version before you go on.",
+    "takeLatestDescription_course": "Edits and versions of yours that never went online will be lost."
   },
   "publishers": {
     "title": "Publishers",

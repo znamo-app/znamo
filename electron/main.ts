@@ -78,6 +78,7 @@ import { normalizePublisherName } from '@znamo/course/publishers'
 import type { CourseProgressState, RecordTestResultInput } from '@znamo/course/course-progress'
 import { createIdentityRestoreService, type IdentityRestoreState } from './identity-restore'
 import { createMaintainers, type MaintainersState } from './maintainers'
+import { readSharedCopyState, takeSharedVersion, versionBuildsOn } from './shared-course-copy'
 import { createPublisherIdentity, IDENTITY_FILE_NAME } from './publisher-identity'
 import { createProfile, listProfiles, removeProfile, updateProfile } from './profiles'
 import { getActiveProfile, getBaseDataDir, getProfileDataDir, initProfiles, setActiveProfile } from './profile-context'
@@ -462,6 +463,18 @@ function openProfileServices(dataDir: string) {
       await mkdir(target, { recursive: true })
       if (basePath) await linkTree(basePath, target)
       return target
+    },
+    courseCopy: {
+      // The editor's routes: #/drafts/<course>, and its previews below it.
+      isOpenInEditor: (courseId) => Boolean(win?.webContents.getURL().includes(`#/drafts/${courseId}`)),
+      state: readSharedCopyState,
+      take: async (input) => {
+        const taken = await takeSharedVersion(input)
+        // The window reads courses again, as after an agent's change.
+        if (taken) win?.webContents.send('mcp:changed')
+        return taken
+      },
+      versionBuildsOn,
     },
     createStagingPath: createRecoveryStagingPath,
     landCourse: async ({ courseId, kind, stagingPath, version }) => {
@@ -1675,9 +1688,9 @@ ipcMain.handle('maintainers:get', (_event, target: unknown) => {
 
 // SLJ-268: your copy of a program maintained with others becomes the one
 // online now; edits that aren't online are lost (the editor asks first).
-ipcMain.handle('maintainers:take-latest', async (_event, programId: unknown) => {
-  if (!isId(programId)) throw new Error('Invalid program id')
-  await profile.maintainers.takeLatest(programId)
+ipcMain.handle('maintainers:take-latest', async (_event, target: { courseId?: unknown; programId?: unknown }) => {
+  const { id, kind } = parseMaintained(target)
+  await profile.maintainers.takeLatest(id, kind)
 })
 
 ipcMain.handle('maintainers:list-approvals', () => profile.maintainers.listApprovals())
@@ -1775,6 +1788,8 @@ ipcMain.handle('courses:publish-version', async (_event, input: PublishCourseVer
   if (profile.publisherIdentity.isLocked()) {
     throw new Error('The publisher identity is locked: unlock it to publish')
   }
+  // Not a version made without what the other maintainers put online (SLJ-269).
+  await profile.maintainers.assertCanPublish(input.courseId, input.version)
   // "Show on my channel" (SLJ-31): as chosen, else on at a course's first publish.
   const isFirstPublish = !profile.courseSharingStore.get('published')[input.courseId]
   await publishLocalCourseVersion(input)

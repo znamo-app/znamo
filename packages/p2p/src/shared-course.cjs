@@ -425,6 +425,16 @@ async function readSharedManifest(readJson) {
   return null
 }
 
+// The versions a course went through, newest first, from its changelog.json:
+// how the maintainers' apps tell whether their own copy builds on the one
+// online (SLJ-269). Empty for a course without one.
+function versionHistory(changelog) {
+  if (!Array.isArray(changelog)) return []
+  return changelog
+    .filter((entry) => typeof entry?.version === 'string' && typeof entry.cutAt === 'string')
+    .map(({ cutAt, version }) => ({ cutAt, version }))
+}
+
 // Whether this store holds the proposal drive `proposalKey` (without
 // creating it, as opening it would).
 function hasProposal({ proposalKey, store }) {
@@ -491,5 +501,6 @@ module.exports = {
   sharedCourseKey,
   sharedCourseSpec,
   signRequest,
+  versionHistory,
   writeMovedNotice,
 }

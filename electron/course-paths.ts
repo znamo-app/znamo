@@ -2421,13 +2421,18 @@ export function revertLocalCourseDraftToVersion(input: RevertCourseDraftInput): 
 
 async function revertDraft(localCoursesRoot: string, input: RevertCourseDraftInput): Promise<void> {
   const courseRootPath = resolveCourseRootPath(localCoursesRoot, input.courseId);
-  const draftDirectoryPath = getDraftDirectoryPath(courseRootPath);
   const snapshotPath = path.join(courseRootPath, "versions", formatCourseVersion(parseCourseVersion(input.version)));
 
   if (!(await pathExists(snapshotPath))) {
     throw new Error(`Version "${input.version}" does not exist`);
   }
 
+  await replaceDraft(courseRootPath, snapshotPath);
+}
+
+// The draft becomes a copy of the version at `snapshotPath`.
+async function replaceDraft(courseRootPath: string, snapshotPath: string): Promise<void> {
+  const draftDirectoryPath = getDraftDirectoryPath(courseRootPath);
   const stagingDraftPath = path.join(
     courseRootPath,
     `.draft-staging-${process.pid}-${Date.now()}`,
@@ -2882,6 +2887,79 @@ export async function landRecoveredCourse(input: {
     await fs.rm(workPath, { force: true, recursive: true }).catch(() => {});
     await fs.rm(input.stagingPath, { force: true, recursive: true }).catch(() => {});
     throw error;
+  }
+}
+
+// The folder of a course of the teacher's own (it has a draft); null for an
+// imported one, or one not here.
+export async function resolveOwnCourseRoot(courseId: string): Promise<string | null> {
+  assertValidCourseId(courseId);
+  const courseRootPath = resolveCourseRootPath(await ensureLocalCoursesRoot(), courseId);
+
+  return (await pathExists(getDraftDirectoryPath(courseRootPath))) ? courseRootPath : null;
+}
+
+// Replaces a course of the teacher's own with a version another maintainer
+// put online (SLJ-269, electron/shared-course-copy.ts decides when): its
+// draft, that version and release.json; `versionsToRemove` picks which of the
+// versions here go. In the course's turn, so nothing edits it meanwhile, and
+// only if `shouldReplace` still says so there. The staging folder is consumed
+// either way.
+//
+// The draft goes first: a crash after it leaves a copy that still counts as
+// behind, with edits, never one that has the new version but an old draft
+// (whose next version would undo it).
+export async function replaceLocalCourseWithVersion(input: {
+  courseId: string;
+  shouldReplace: () => Promise<boolean>;
+  stagingPath: string;
+  version: string;
+  versionsToRemove: (versions: string[]) => string[];
+}): Promise<boolean> {
+  // It becomes a folder name: only a real version number.
+  parseCourseVersion(input.version);
+
+  try {
+    return await inCourseTurn(input.courseId, async (localCoursesRoot) => {
+      if (!(await input.shouldReplace())) return false;
+
+      const manifest = JSON.parse(await fs.readFile(path.join(input.stagingPath, "course.json"), "utf8"));
+      if (manifest.id !== input.courseId || manifest.version !== input.version) {
+        throw new Error("The downloaded course isn't the one expected");
+      }
+      // Belongs to the drive, never to a version (see landRecoveredCourse).
+      await fs.rm(path.join(input.stagingPath, "source.json"), { force: true });
+      await assertCoursePackageIsPublishable(input.stagingPath);
+
+      const courseRootPath = resolveCourseRootPath(localCoursesRoot, input.courseId);
+      const versionsPath = path.join(courseRootPath, "versions");
+      const versionPath = path.join(versionsPath, input.version);
+      const removed = input.versionsToRemove(await listKeptVersions(courseRootPath));
+
+      await replaceDraft(courseRootPath, input.stagingPath);
+      // Named like a retired draft, so the next start clears it after a crash.
+      const retire = async (version: string) => {
+        const retiredPath = path.join(courseRootPath, `.draft-retired-${version}-${Date.now()}`);
+        await fs.rename(path.join(versionsPath, version), retiredPath);
+        await fs.rm(retiredPath, { force: true, recursive: true }).catch(() => {});
+      };
+      if (removed.includes(input.version)) await retire(input.version);
+      await fs.rename(input.stagingPath, versionPath);
+
+      const { everPublishedVersions } = await readCourseReleaseState(courseRootPath);
+      await writeCourseReleaseState(courseRootPath, {
+        everPublishedVersions: [
+          ...everPublishedVersions.filter((version) => version !== input.version && !removed.includes(version)),
+          input.version,
+        ],
+        publishedAt: new Date().toISOString(),
+        publishedVersion: input.version,
+      });
+      for (const version of removed) if (version !== input.version) await retire(version);
+      return true;
+    });
+  } finally {
+    await fs.rm(input.stagingPath, { force: true, recursive: true }).catch(() => {});
   }
 }
 

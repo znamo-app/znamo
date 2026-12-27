@@ -432,7 +432,14 @@ type SharedCourseOps = {
   ]
   seedShared: [
     { spec: SharedCourseSpecInput },
-    { courseId: string | null; kind?: SharedKind | null; length: number; sharedKey: string; version: string | null },
+    {
+      courseId: string | null
+      history?: { cutAt: string; version: string }[] | null
+      kind?: SharedKind | null
+      length: number
+      sharedKey: string
+      version: string | null
+    },
   ]
   self: [{ publicId: string }, MaintainerSelf]
   sign: [{ request: string; spec: SharedCourseSpecInput }, { response: string }]

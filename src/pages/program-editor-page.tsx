@@ -211,7 +211,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
             <AlertDescription>{publishing.error.message}</AlertDescription>
           </Alert>
         )}
-        {maintainers?.isBehind && <TakeLatestNotice canTake={autosave.status === "saved"} programId={program.id} />}
+        {maintainers?.isBehind && <TakeLatestNotice canTake={autosave.status === "saved"} target={{ programId: program.id }} />}
         {/* The header as students see it: banner, and the logo over its edge. */}
         <div className="flex flex-col">
           <CoverBanner src={program.banner ? programAssetUrl(program.id, program.banner) : null} />

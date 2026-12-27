@@ -95,15 +95,22 @@ export function useRequestChangesMutation() {
   });
 }
 
-// SLJ-268: your copy of a program becomes the one online now. The program is
-// read again before its editor starts over from it (see ProgramEditorPage).
-const takeLatest = (programId: string) => window.maintainers.takeLatest(programId);
+// Your copy of a program (SLJ-268) or a course (SLJ-269) becomes the one online
+// now. The program is read again before its editor starts over from it (see
+// ProgramEditorPage). A course's data is dropped instead: its editors close
+// until it's read again, so none goes on with the text from before.
+const takeLatest = (target: MaintainedTarget) => window.maintainers.takeLatest(target);
 
 export function useTakeLatestMutation() {
-  return useMutation<void, Error, string>({
+  return useMutation<void, Error, MaintainedTarget>({
     mutationFn: takeLatest,
-    onSuccess: async (_result, programId) => {
-      await queryClient.refetchQueries({ queryKey: ["programs", "detail", programId] });
+    onSuccess: async (_result, target) => {
+      if ("courseId" in target) {
+        await queryClient.resetQueries({ queryKey: ["courses"] });
+        await refreshMaintainers();
+        return;
+      }
+      await queryClient.refetchQueries({ queryKey: ["programs", "detail", target.programId] });
       void queryClient.invalidateQueries({ queryKey: ["programs", "list"] });
       await refreshMaintainers();
     },

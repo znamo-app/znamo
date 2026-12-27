@@ -458,8 +458,8 @@ contextBridge.exposeInMainWorld('maintainers', {
     return ipcRenderer.invoke('maintainers:get', target) as Promise<MaintainersInfo | null>
   },
   // Your copy of a program becomes the one online now (SLJ-268).
-  takeLatest(programId: string) {
-    return ipcRenderer.invoke('maintainers:take-latest', programId) as Promise<void>
+  takeLatest(target: MaintainedTarget) {
+    return ipcRenderer.invoke('maintainers:take-latest', target) as Promise<void>
   },
   listApprovals() {
     return ipcRenderer.invoke('maintainers:list-approvals') as Promise<ApprovalsList>

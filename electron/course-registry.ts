@@ -646,7 +646,7 @@ async function computeCourseVersionBadge(courseRecord: CourseRecord): Promise<Co
 // Whether the draft's content equals a cut version's: the same files a cut
 // would copy (unreferenced assets are left out of versions, so they must not
 // count as a draft change either), and the same course.json content.
-async function isDraftSameAsVersion(
+export async function isDraftSameAsVersion(
   draftDirectoryPath: string,
   version: { directoryPath: string; fileHashes: Record<string, string> },
 ): Promise<boolean> {

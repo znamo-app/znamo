@@ -126,7 +126,7 @@ interface Window {
     proposeChange: (input: import('@znamo/course/maintainers').MaintainedTarget & { publisherIds: string[]; quorum: number }) => Promise<void>
     // A course's id, or a program (SLJ-268).
     get: (target: string | { programId: string }) => Promise<import('@znamo/course/maintainers').MaintainersInfo | null>
-    takeLatest: (programId: string) => Promise<void>
+    takeLatest: (target: import('@znamo/course/maintainers').MaintainedTarget) => Promise<void>
     listApprovals: () => Promise<import('@znamo/course/maintainers').ApprovalsList>
     review: (input: { hash: string; publicId: string }) => Promise<import('@znamo/course/maintainers').ProposalReview>
     approve: (input: { hash: string; publicId: string }) => Promise<void>
