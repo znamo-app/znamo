@@ -6,7 +6,7 @@ import { useAppState } from '@/lib/use-app-state'
 
 // The open profile's avatar, and saving a new one.
 export function useMyAvatar() {
-  const { avatarColor, persona, setAvatar } = useAppState()
+  const { avatarColor, persona, setAvatar, submittedName } = useAppState()
   const { data: profiles } = useProfilesStateQuery()
   const queryClient = useQueryClient()
   const picture = profiles?.active?.picture ?? null
@@ -21,5 +21,12 @@ export function useMyAvatar() {
     },
   })
 
-  return { avatar: { color: avatarColor, persona, picture } satisfies ProfileAvatar, saveAvatar }
+  const avatar: ProfileAvatar = {
+    color: avatarColor,
+    name: submittedName,
+    persona,
+    picture,
+    profileId: profiles?.active?.id ?? '',
+  }
+  return { avatar, saveAvatar }
 }

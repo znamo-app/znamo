@@ -8,8 +8,8 @@ import { FieldError, FieldTitle } from '@/components/ui/field'
 import { RadioCard, RadioCardButton } from '@/components/ui/radio-card'
 import { RadioGroup } from '@/components/ui/radio-group'
 import { CustomColorSwatch, RadioSwatch } from '@/components/ui/radio-swatch'
-import { PICTURE_TYPES, prepareAvatarPicture, type ProfileAvatar } from '@/lib/avatar'
-import { AVATAR_COLORS, getPersona, PERSONAS } from '@/lib/personas'
+import { defaultAvatarColor, PICTURE_TYPES, prepareAvatarPicture, type ProfileAvatar } from '@/lib/avatar'
+import { AVATAR_COLORS, PERSONAS } from '@/lib/personas'
 import type { Persona } from '@/lib/preferences'
 
 type AvatarPickerProps = {
@@ -23,13 +23,14 @@ type AvatarPickerProps = {
 }
 
 // Picking a profile's avatar: a character and the color behind it, or the
-// person's own picture.
+// person's own picture. With none of them picked it's the name's initials.
 export function AvatarPicker({ className, onChange, personas = PERSONAS, value, ...props }: AvatarPickerProps) {
   const { t } = useTranslation()
   const fileInput = useRef<HTMLInputElement>(null)
   const [isUnreadable, setIsUnreadable] = useState(false)
+  const showsInitials = value.persona === null || value.persona === 'initials'
   const showsPicture = value.persona === 'picture'
-  const color = value.color ?? getPersona(value.persona).color
+  const color = value.color ?? defaultAvatarColor(value)
   const isCustomColor = !AVATAR_COLORS.some((option) => option.hex === color)
 
   async function handleFile(event: ChangeEvent<HTMLInputElement>) {
@@ -57,12 +58,12 @@ export function AvatarPicker({ className, onChange, personas = PERSONAS, value, 
       >
         {personas.map((option) => (
           <RadioCard aria-label={t(option.labelKey)} key={option.id} value={option.id}>
-            <PersonaAvatar color={value.color} persona={option.id} size="fill" />
+            <PersonaAvatar avatar={{ ...value, persona: option.id }} size="fill" />
           </RadioCard>
         ))}
         {value.picture ? (
           <RadioCard aria-label={t('avatarPicker.yourPicture')} value="picture">
-            <PersonaAvatar persona="picture" picture={value.picture} size="fill" />
+            <PersonaAvatar avatar={{ ...value, persona: 'picture' }} size="fill" />
           </RadioCard>
         ) : (
           <RadioCardButton
@@ -86,14 +87,14 @@ export function AvatarPicker({ className, onChange, personas = PERSONAS, value, 
       />
       {isUnreadable && <FieldError>{t('avatarPicker.unreadable')}</FieldError>}
       {/* As tall either way, so nothing moves when the choice changes. */}
-      <div className="flex min-h-17 flex-col gap-2">
+      <div className="flex min-h-17 items-end justify-between gap-3">
         {showsPicture ? (
           <Button className="self-start" onClick={() => fileInput.current?.click()} type="button" variant="outline">
             <ImageUp aria-hidden="true" />
             {t('avatarPicker.changePicture')}
           </Button>
         ) : (
-          <>
+          <div className="flex flex-col gap-2">
             <FieldTitle>{t('avatarPicker.background')}</FieldTitle>
             <div className="flex flex-wrap gap-1">
               <RadioGroup
@@ -114,7 +115,17 @@ export function AvatarPicker({ className, onChange, personas = PERSONAS, value, 
                 value={color}
               />
             </div>
-          </>
+          </div>
+        )}
+        {!showsInitials && (
+          <Button
+            className={showsPicture ? 'self-start' : undefined}
+            onClick={() => onChange({ ...value, persona: 'initials' })}
+            type="button"
+            variant="ghost"
+          >
+            {t('avatarPicker.useInitials')}
+          </Button>
         )}
       </div>
     </div>

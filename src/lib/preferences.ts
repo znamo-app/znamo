@@ -14,9 +14,9 @@ export type Category =
 
 export type UserRole = 'student' | 'teacher'
 
-// One of the characters, or the person's own picture (`avatar.webp` in the
-// profile's folder).
-export type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat' | 'picture'
+// One of the characters, the person's own picture (`avatar.webp` in the
+// profile's folder), or the initials of the profile's name.
+export type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat' | 'picture' | 'initials'
 
 export type Theme = 'light' | 'dark'
 

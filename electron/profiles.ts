@@ -23,7 +23,7 @@ import {
   type ProfileSummary,
 } from '../src/lib/profiles'
 
-const PERSONAS: readonly Persona[] = ['course-boy', 'course-girl', 'course-bot', 'course-monster', 'course-curls', 'course-buns', 'course-cat', 'picture']
+const PERSONAS: readonly Persona[] = ['course-boy', 'course-girl', 'course-bot', 'course-monster', 'course-curls', 'course-buns', 'course-cat', 'picture', 'initials']
 const MAX_CREATE_ATTEMPTS = 5
 // The person's own picture, made small by the window before it gets here.
 const PICTURE_FILE = 'avatar.webp'

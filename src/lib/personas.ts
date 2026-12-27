@@ -13,6 +13,8 @@ const APRICOT = '#e5955a'
 const CORNFLOWER = '#a0b4db'
 const PAPER = '#f1ece2'
 const SAGE = '#ced99d'
+// Forest, for letters on them.
+export const INK = '#2f4438'
 
 // The colors offered behind a character, before "any other color".
 export const AVATAR_COLORS = [
@@ -27,23 +29,17 @@ export const AVATAR_COLORS = [
 // they keep the names of the first set of drawings.
 type PersonaOption = { color: string; id: Persona; imageUrl: string; labelKey: string }
 
-const DEFAULT_PERSONA: PersonaOption = {
-  color: SAGE,
-  id: 'course-boy',
-  imageUrl: glassesUrl,
-  labelKey: 'personas.glasses',
-}
-
 export const PERSONAS: PersonaOption[] = [
   { color: PAPER, id: 'course-monster', imageUrl: monsterUrl, labelKey: 'personas.monster' },
   { color: APRICOT, id: 'course-bot', imageUrl: robotUrl, labelKey: 'personas.robot' },
   { color: CORNFLOWER, id: 'course-girl', imageUrl: bunUrl, labelKey: 'personas.bun' },
-  DEFAULT_PERSONA,
+  { color: SAGE, id: 'course-boy', imageUrl: glassesUrl, labelKey: 'personas.glasses' },
   { color: APRICOT, id: 'course-curls', imageUrl: curlsUrl, labelKey: 'personas.curls' },
   { color: SAGE, id: 'course-buns', imageUrl: bunsUrl, labelKey: 'personas.longHair' },
   { color: CORNFLOWER, id: 'course-cat', imageUrl: catUrl, labelKey: 'personas.cat' },
 ]
 
-export function getPersona(persona: Persona | null | undefined): PersonaOption {
-  return PERSONAS.find((option) => option.id === persona) ?? DEFAULT_PERSONA
+// Undefined for the initials, the person's own picture and none picked yet.
+export function getCharacter(persona: Persona | null | undefined): PersonaOption | undefined {
+  return PERSONAS.find((option) => option.id === persona)
 }

@@ -88,7 +88,7 @@ function AppSidebar() {
           title={profiles?.active?.name}
           to="/"
         >
-          <PersonaAvatar {...avatar} size="sm" />
+          <PersonaAvatar avatar={avatar} size="sm" />
           <span className="truncate">{profiles?.active?.name}</span>
         </Link>
         <div className="flex items-center gap-2">

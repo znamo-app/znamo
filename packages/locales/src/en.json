@@ -468,10 +468,11 @@
       "sage": "Sage green"
     },
     "unreadable": "This picture can't be opened. Try a PNG, JPEG or WebP file.",
+    "useInitials": "Use initials",
     "yourPicture": "Your picture"
   },
-  "personaHint": "Choose a character or add your own picture. It's only shown on this computer, and you can change it later in Settings.",
-  "personaTitle": "Which avatar do you prefer?",
+  "personaHint": "Choose a character, add your own picture, or go on with your initials. It's only shown on this computer, and you can change it later in Settings.",
+  "personaTitle": "Which avatar do you prefer (optional)?",
   "personas": {
     "bun": "Hair bun",
     "cat": "Cat",

@@ -65,9 +65,13 @@ function ProfilePicker({ onCreate }: { onCreate: () => void }) {
               </span>
             ) : (
               <PersonaAvatar
-                color={profile.avatarColor}
-                persona={profile.persona}
-                picture={profile.picture}
+                avatar={{
+                  color: profile.avatarColor,
+                  name: profile.name,
+                  persona: profile.persona,
+                  picture: profile.picture,
+                  profileId: profile.id,
+                }}
                 size="lg"
               />
             )}

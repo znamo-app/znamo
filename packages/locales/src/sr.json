@@ -468,10 +468,11 @@
       "sage": "Svetlozelena"
     },
     "unreadable": "Ova slika ne može da se otvori. Probaj PNG, JPEG ili WebP fajl.",
+    "useInitials": "Koristi inicijale",
     "yourPicture": "Tvoja slika"
   },
-  "personaHint": "Izaberi lik ili dodaj svoju sliku. Vidi se samo na ovom računaru, a kasnije možeš da promeniš izbor u podešavanjima.",
-  "personaTitle": "Koji avatar ti se više sviđa?",
+  "personaHint": "Izaberi lik, dodaj svoju sliku ili nastavi sa svojim inicijalima. Vidi se samo na ovom računaru, a kasnije možeš da promeniš izbor u podešavanjima.",
+  "personaTitle": "Koji avatar ti se najviše sviđa (opciono)?",
   "personas": {
     "bun": "Punđa",
     "cat": "Mačka",

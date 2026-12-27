@@ -27,7 +27,7 @@ The app wears Znamo's brand (SLJ-266): green, paper and three light accents, Man
 - **`font-heading`** comes with the components that hold a title (`CardTitle`, `DialogTitle`, …). `CardTitle` is a `div`: where it heads the page, pass `render={<h1 />}`.
 - **Full-screen moments** (onboarding, the profile picker) are built from `PaperBackdrop`, `SplitCard`, `Logo` and `CardTitle size="xl"`. The squared paper stays off working screens, where its lines compete with the content.
 - **A choice as a card:** `ActionCard` is one button that takes you on; `RadioCard`, in a `RadioGroup`, picks one of several to confirm. A student's answers are `ChoiceCard`s.
-- **A person's picture** is an `Avatar` with an `AvatarFigure`; for a profile's avatar (character, color or own picture) use `PersonaAvatar`, and `AvatarPicker` to choose it.
+- **A person's picture** is an `Avatar` with an `AvatarFigure`; for a profile's avatar (character, own picture or initials) use `PersonaAvatar`, and `AvatarPicker` to choose it.
 
 ## Page structure
 

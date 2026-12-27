@@ -52,7 +52,7 @@ export const RolePage = () => {
   return (
     <OnboardingStep
       description={t('roleSubtitle')}
-      media={<PersonaAvatar {...avatar} size="xl" />}
+      media={<PersonaAvatar avatar={avatar} size="xl" />}
       onBack={() => navigate('/onboarding/persona')}
       step={3}
       title={t('roleTitle', { name: submittedName })}

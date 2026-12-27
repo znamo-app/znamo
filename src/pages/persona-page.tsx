@@ -32,14 +32,15 @@ export const PersonaPage = () => {
   const [personaOptions] = useState(() => shuffle(PERSONAS))
   // Saved on Continue; until then only what was changed here.
   const [changed, setChanged] = useState<ProfileAvatar | null>(null)
-  const selected = changed ?? { ...avatar, persona: avatar.persona ?? personaOptions[0].id }
+  const selected = changed ?? avatar
 
   if (!submittedName) {
     return <Navigate replace to="/onboarding" />
   }
 
   function handleContinue() {
-    saveAvatar(selected, { onSuccess: () => navigate('/onboarding/role') })
+    // Optional: none picked means the initials.
+    saveAvatar({ ...selected, persona: selected.persona ?? 'initials' }, { onSuccess: () => navigate('/onboarding/role') })
   }
 
   return (
@@ -51,7 +52,7 @@ export const PersonaPage = () => {
       }
       media={
         <>
-          <PersonaAvatar {...selected} size="xl" />
+          <PersonaAvatar avatar={selected} size="xl" />
           <span className="max-w-full truncate">{submittedName}</span>
         </>
       }

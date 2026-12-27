@@ -65,4 +65,17 @@ function AvatarPicture({ alt = "", className, ...props }: React.ComponentProps<"
   return <img alt={alt} data-slot="avatar-picture" className={cn("size-full object-cover", className)} {...props} />
 }
 
-export { Avatar, AvatarFigure, AvatarPicture }
+// One or two letters instead of a picture, sized to the circle.
+function AvatarInitials({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span aria-hidden="true" className="@container flex size-full items-center justify-center">
+      <span
+        data-slot="avatar-initials"
+        className={cn("font-heading text-[40cqw]/none font-bold", className)}
+        {...props}
+      />
+    </span>
+  )
+}
+
+export { Avatar, AvatarFigure, AvatarInitials, AvatarPicture }
