@@ -1564,6 +1564,8 @@ describe('punctuation', () => {
     await page.keyboard.type(':')
     await gaps.nth(2).click()
     await page.getByRole('menuitem', { name: 'Add „' }).click()
+    // The menu fades out: with the next one open too, each mark is there twice.
+    await expect.poll(() => page.getByRole('menuitem').count()).toBe(0)
     await gaps.nth(3).focus()
     await page.keyboard.type('.')
     await gaps.nth(3).click()
