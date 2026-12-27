@@ -60,4 +60,9 @@ function AvatarFigure({ alt = "", className, ...props }: React.ComponentProps<"i
   )
 }
 
-export { Avatar, AvatarFigure }
+// A photo or drawing that fills the whole circle.
+function AvatarPicture({ alt = "", className, ...props }: React.ComponentProps<"img">) {
+  return <img alt={alt} data-slot="avatar-picture" className={cn("size-full object-cover", className)} {...props} />
+}
+
+export { Avatar, AvatarFigure, AvatarPicture }

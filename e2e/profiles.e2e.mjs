@@ -76,6 +76,25 @@ describe('profiles', () => {
     expect(lastUsedId()).toBe(ana)
   })
 
+  it('takes an own picture as the avatar, and a background color for a character', async () => {
+    const { page } = harness
+    await page.locator('[data-testid="avatar-picture-input"]').setInputFiles('public/icon.png')
+    await page.getByRole('radio', { name: 'Your picture' }).waitFor()
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await waitFor(page, () => location.hash.includes('/onboarding/role'))
+    expect(profileFile(ana).persona).toBe('picture')
+    const saved = fs.readFileSync(path.join(USER_DATA, 'profiles', ana, 'avatar.webp'))
+    expect(saved.toString('latin1', 8, 12)).toBe('WEBP')
+
+    // Still there to go back to once a character is picked.
+    await page.getByRole('button', { name: 'Back' }).click()
+    await page.getByRole('radio', { name: 'Cat' }).click()
+    await page.getByRole('radio', { name: 'Apricot' }).click()
+    expect(await page.getByRole('radio', { name: 'Your picture' }).count()).toBe(1)
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect.poll(() => profileFile(ana)).toMatchObject({ avatarColor: '#e5955a', persona: 'course-cat' })
+  })
+
   it("keeps the profile's persona and courses in its folder", async () => {
     const { page } = harness
     await finishOnboarding('course-girl')

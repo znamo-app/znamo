@@ -12,6 +12,7 @@ import {
   ActionCardTitle,
 } from '@/components/ui/action-card'
 import { useAppState } from '@/lib/use-app-state'
+import { useMyAvatar } from '@/lib/use-my-avatar'
 import type { UserRole } from '@/lib/preferences'
 
 const roleOptions: { color: string; descriptionKey: string; icon: LucideIcon; role: UserRole }[] = [
@@ -32,6 +33,7 @@ const roleOptions: { color: string; descriptionKey: string; icon: LucideIcon; ro
 export const RolePage = () => {
   const navigate = useNavigate()
   const { persona, setRole, submittedName } = useAppState()
+  const { avatar } = useMyAvatar()
   const { t } = useTranslation()
 
   if (!submittedName) {
@@ -50,7 +52,7 @@ export const RolePage = () => {
   return (
     <OnboardingStep
       description={t('roleSubtitle')}
-      media={<PersonaAvatar persona={persona} size="xl" />}
+      media={<PersonaAvatar {...avatar} size="xl" />}
       onBack={() => navigate('/onboarding/persona')}
       step={3}
       title={t('roleTitle', { name: submittedName })}

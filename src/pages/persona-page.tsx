@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
+import { AvatarPicker } from '@/components/avatar-picker'
 import { OnboardingStep } from '@/components/onboarding/onboarding-step'
 import { PersonaAvatar } from '@/components/persona-avatar'
 import { Button } from '@/components/ui/button'
-import { RadioCard } from '@/components/ui/radio-card'
-import { RadioGroup } from '@/components/ui/radio-group'
+import type { ProfileAvatar } from '@/lib/avatar'
 import { getPersona, PERSONAS } from '@/lib/personas'
 import { useAppState } from '@/lib/use-app-state'
-import type { Persona } from '@/lib/preferences'
+import { useMyAvatar } from '@/lib/use-my-avatar'
 
 function shuffle<T>(items: T[]): T[] {
   const shuffled = [...items]
@@ -24,20 +24,22 @@ function shuffle<T>(items: T[]): T[] {
 
 export const PersonaPage = () => {
   const navigate = useNavigate()
-  const { persona, setPersona, submittedName } = useAppState()
+  const { submittedName } = useAppState()
+  const { avatar, saveAvatar } = useMyAvatar()
   const { t } = useTranslation()
   // Randomized once per visit, not on every re-render, so picking one
   // doesn't reshuffle the options out from under the user.
   const [personaOptions] = useState(() => shuffle(PERSONAS))
-  const [selected, setSelected] = useState<Persona>(persona ?? personaOptions[0].id)
+  // Saved on Continue; until then only what was changed here.
+  const [changed, setChanged] = useState<ProfileAvatar | null>(null)
+  const selected = changed ?? { ...avatar, persona: avatar.persona ?? personaOptions[0].id }
 
   if (!submittedName) {
     return <Navigate replace to="/onboarding" />
   }
 
   function handleContinue() {
-    setPersona(selected)
-    navigate('/onboarding/role')
+    saveAvatar(selected, { onSuccess: () => navigate('/onboarding/role') })
   }
 
   return (
@@ -49,29 +51,16 @@ export const PersonaPage = () => {
       }
       media={
         <>
-          <PersonaAvatar persona={selected} size="xl" />
-          {t(getPersona(selected).labelKey)}
+          <PersonaAvatar {...selected} size="xl" />
+          {t(selected.persona === 'picture' ? 'avatarPicker.yourPicture' : getPersona(selected.persona).labelKey)}
         </>
       }
       onBack={() => navigate('/onboarding')}
       step={2}
+      description={t('personaHint')}
       title={t('personaTitle')}
     >
-      <div className="flex flex-col gap-3">
-        <RadioGroup
-          aria-label={t('personaTitle')}
-          className="grid grid-cols-4"
-          onValueChange={(value) => setSelected(value as Persona)}
-          value={selected}
-        >
-          {personaOptions.map((option) => (
-            <RadioCard aria-label={t(option.labelKey)} key={option.id} value={option.id}>
-              <PersonaAvatar persona={option.id} size="fill" />
-            </RadioCard>
-          ))}
-        </RadioGroup>
-        <p className="text-sm text-muted-foreground">{t('personaHint')}</p>
-      </div>
+      <AvatarPicker aria-label={t('personaTitle')} onChange={setChanged} personas={personaOptions} value={selected} />
     </OnboardingStep>
   )
 }

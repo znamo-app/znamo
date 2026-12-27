@@ -22,6 +22,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import type { UserRole } from "@/lib/preferences";
+import { useMyAvatar } from "@/lib/use-my-avatar";
 import { useProfilesStateQuery } from "@/lib/profiles-queries";
 import { useAppState } from "@/lib/use-app-state";
 
@@ -69,7 +70,8 @@ function AppSidebar() {
   useEffect(() => {
     setOpenMobile(false);
   }, [location.pathname, setOpenMobile]);
-  const { locale, persona, role, setLocale } = useAppState();
+  const { avatar } = useMyAvatar();
+  const { locale, role, setLocale } = useAppState();
   const { data: profiles } = useProfilesStateQuery();
   const visibleGroups = sidebarGroups.filter(
     (group) => !group.roles || (role !== null && group.roles.includes(role)),
@@ -86,7 +88,7 @@ function AppSidebar() {
           title={profiles?.active?.name}
           to="/"
         >
-          <PersonaAvatar persona={persona} size="sm" />
+          <PersonaAvatar {...avatar} size="sm" />
           <span className="truncate">{profiles?.active?.name}</span>
         </Link>
         <div className="flex items-center gap-2">

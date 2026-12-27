@@ -457,7 +457,20 @@
   "namePlaceholder": "Tvoje ime ili nadimak",
   "niceToMeetYou": "Drago mi je, {{name}}.",
   "onboardingStep": "Korak {{current}} od {{total}}",
-  "personaHint": "Vidi se samo na ovom računaru. Kasnije možeš da ga promeniš u podešavanjima.",
+  "avatarPicker": {
+    "addPicture": "Dodaj svoju sliku",
+    "background": "Boja pozadine",
+    "changePicture": "Izaberi drugu sliku",
+    "colors": {
+      "apricot": "Boja kajsije",
+      "cornflower": "Svetloplava",
+      "paper": "Boja papira",
+      "sage": "Svetlozelena"
+    },
+    "unreadable": "Ova slika ne može da se otvori. Probaj PNG, JPEG ili WebP fajl.",
+    "yourPicture": "Tvoja slika"
+  },
+  "personaHint": "Izaberi lik ili dodaj svoju sliku. Vidi se samo na ovom računaru, a kasnije možeš da promeniš izbor u podešavanjima.",
   "personaTitle": "Koji avatar ti se više sviđa?",
   "personas": {
     "bun": "Punđa",

@@ -1,21 +1,28 @@
 import type { ComponentProps } from 'react'
 
-import { Avatar, AvatarFigure } from '@/components/ui/avatar'
+import { Avatar, AvatarFigure, AvatarPicture } from '@/components/ui/avatar'
+import type { ProfileAvatar } from '@/lib/avatar'
 import { getPersona } from '@/lib/personas'
-import type { Persona } from '@/lib/preferences'
 
-type PersonaAvatarProps = Pick<ComponentProps<typeof Avatar>, 'className' | 'size'> & {
-  // None yet (a profile still in onboarding): the default character.
-  persona: Persona | null | undefined
-}
+type PersonaAvatarProps = Pick<ComponentProps<typeof Avatar>, 'className' | 'size'> &
+  // No persona yet (a profile still in onboarding): the default character.
+  Partial<ProfileAvatar>
 
-// A profile's character on its own color, wherever the app shows one.
-export function PersonaAvatar({ persona, ...props }: PersonaAvatarProps) {
-  const { color, imageUrl } = getPersona(persona)
+// A profile's avatar, wherever the app shows one: its character on the color
+// picked for it, or the person's own picture.
+export function PersonaAvatar({ color, persona, picture, ...props }: PersonaAvatarProps) {
+  if (persona === 'picture' && picture) {
+    return (
+      <Avatar {...props}>
+        <AvatarPicture src={picture} />
+      </Avatar>
+    )
+  }
 
+  const character = getPersona(persona)
   return (
-    <Avatar color={color} {...props}>
-      <AvatarFigure src={imageUrl} />
+    <Avatar color={color ?? character.color} {...props}>
+      <AvatarFigure src={character.imageUrl} />
     </Avatar>
   )
 }

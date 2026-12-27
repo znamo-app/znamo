@@ -21,4 +21,20 @@ function RadioCard({ className, ...props }: RadioPrimitive.Root.Props) {
   )
 }
 
-export { RadioCard }
+// Beside the options, one that isn't there yet, e.g. a picture to add: a
+// button the size of a `RadioCard`.
+function RadioCardButton({ className, type = "button", ...props }: React.ComponentProps<"button">) {
+  return (
+    <button
+      data-slot="radio-card-button"
+      className={cn(
+        "flex aspect-square min-w-0 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-input p-1.5 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-6",
+        className
+      )}
+      type={type}
+      {...props}
+    />
+  )
+}
+
+export { RadioCard, RadioCardButton }

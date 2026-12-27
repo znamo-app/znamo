@@ -64,7 +64,12 @@ function ProfilePicker({ onCreate }: { onCreate: () => void }) {
                 <Spinner aria-hidden="true" className="size-8" />
               </span>
             ) : (
-              <PersonaAvatar persona={profile.persona} size="lg" />
+              <PersonaAvatar
+                color={profile.avatarColor}
+                persona={profile.persona}
+                picture={profile.picture}
+                size="lg"
+              />
             )}
             <ActionCardTitle>{profile.name}</ActionCardTitle>
           </ActionCard>

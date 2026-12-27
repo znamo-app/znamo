@@ -457,7 +457,20 @@
   "namePlaceholder": "Your name or a nickname",
   "niceToMeetYou": "Nice to meet you, {{name}}.",
   "onboardingStep": "Step {{current}} of {{total}}",
-  "personaHint": "Only shown on this computer. You can change it later in Settings.",
+  "avatarPicker": {
+    "addPicture": "Add your picture",
+    "background": "Background color",
+    "changePicture": "Choose another picture",
+    "colors": {
+      "apricot": "Apricot",
+      "cornflower": "Cornflower blue",
+      "paper": "Paper",
+      "sage": "Sage green"
+    },
+    "unreadable": "This picture can't be opened. Try a PNG, JPEG or WebP file.",
+    "yourPicture": "Your picture"
+  },
+  "personaHint": "Choose a character or add your own picture. It's only shown on this computer, and you can change it later in Settings.",
   "personaTitle": "Which avatar do you prefer?",
   "personas": {
     "bun": "Hair bun",

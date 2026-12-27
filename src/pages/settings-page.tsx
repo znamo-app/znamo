@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import { AgentsSettings } from "@/components/agents/agents-settings";
 import { BackgroundSettings } from "@/components/background/background-settings";
 import { BoardNameSetting, BoardOwnLimitSetting, BoardsEnabledSetting } from "@/components/course-board/board-settings";
+import { AvatarPicker } from "@/components/avatar-picker";
 import { ShareActivitySetting } from "@/components/course-activity/share-activity-setting";
 import { PublisherIdentitySettings } from "@/components/identity/publisher-identity-settings";
 import { PageContent } from "@/components/page-content";
-import { PersonaAvatar } from "@/components/persona-avatar";
 import { ProfileNameSetting } from "@/components/profile/profile-name-setting";
 import { RemoveProfileSetting } from "@/components/profile/remove-profile-setting";
 import { MySeeders } from "@/components/seeders/my-seeders";
@@ -26,12 +26,12 @@ import {
 } from "@/components/ui/select";
 import { SettingsSection } from "@/components/ui/settings-section";
 import { usePreviousVersionsToKeep } from "@/lib/previous-versions-queries";
-import { PERSONAS } from "@/lib/personas";
-import type { Persona, Theme, UserRole } from "@/lib/preferences";
+import type { Theme, UserRole } from "@/lib/preferences";
 import { useProgramThemesPreference } from "@/lib/program-themes-preference";
 import { useShowBundledCourses } from "@/lib/show-bundled-courses-queries";
 import { useStartTestsInteractivePreference } from "@/lib/start-tests-interactive-preference";
 import { useAppState } from "@/lib/use-app-state";
+import { useMyAvatar } from "@/lib/use-my-avatar";
 
 const roleOptions: UserRole[] = ["student", "teacher"];
 const themeOptions: Theme[] = ["light", "dark"];
@@ -46,7 +46,8 @@ const previousVersionsOptions = Array.from({ length: 11 }, (_, count) => count);
 // of its settings.
 export const SettingsPage = () => {
   const { t } = useTranslation();
-  const { persona, role, setPersona, setRole, setTheme, theme } = useAppState();
+  const { avatar, saveAvatar } = useMyAvatar();
+  const { role, setRole, setTheme, theme } = useAppState();
   const [showBundledCourses, setShowBundledCourses] = useShowBundledCourses();
   const [useProgramThemes, setUseProgramThemes] = useProgramThemesPreference();
   const { setStartInteractive, startInteractive } = useStartTestsInteractivePreference();
@@ -102,22 +103,12 @@ export const SettingsPage = () => {
       <SettingsSection data-testid="interface-settings" title={t("settings.interface.title")}>
         <Field>
           <FieldTitle>{t("settings.interface.avatar")}</FieldTitle>
-          <RadioGroup
+          <AvatarPicker
             aria-label={t("settings.interface.avatar")}
-            className="grid sm:grid-cols-2"
-            onValueChange={(value) => setPersona(value as Persona)}
-            value={persona ?? undefined}
-          >
-            {PERSONAS.map((option) => (
-              <FieldLabel htmlFor={`settings-avatar-${option.id}`} key={option.id}>
-                <Field orientation="horizontal">
-                  <RadioGroupItem id={`settings-avatar-${option.id}`} value={option.id} />
-                  <PersonaAvatar persona={option.id} />
-                  <FieldTitle>{t(option.labelKey)}</FieldTitle>
-                </Field>
-              </FieldLabel>
-            ))}
-          </RadioGroup>
+            className="grid grid-cols-4 sm:grid-cols-8"
+            onChange={(next) => saveAvatar(next)}
+            value={avatar}
+          />
         </Field>
         <Field>
           <FieldTitle>{t("settings.interface.theme")}</FieldTitle>
