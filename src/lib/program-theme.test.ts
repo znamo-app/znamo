@@ -19,10 +19,12 @@ describe("program themes", () => {
     expect(resolved.variables["--background"]).toBe("#0b0f0c")
     expect(resolved.variables["--primary-foreground"]).toBe("#000000")
     expect(resolved.variables["--cover-color"]).toBe("#22c55e")
+    // A picked answer wears the program's main color, not the app's own.
+    expect(resolved.variables["--picked"]).toBe("#22c55e")
     for (const [name, color] of Object.entries(resolved.variables)) {
       expect(color, name).toMatch(/^#[0-9a-f]{6}$/)
     }
-    expect(Object.keys(resolved.variables)).toHaveLength(26)
+    expect(Object.keys(resolved.variables)).toHaveLength(27)
   })
 
   it("keeps the teacher's colors where they read", () => {
