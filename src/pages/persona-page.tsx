@@ -7,7 +7,7 @@ import { OnboardingStep } from '@/components/onboarding/onboarding-step'
 import { PersonaAvatar } from '@/components/persona-avatar'
 import { Button } from '@/components/ui/button'
 import type { ProfileAvatar } from '@/lib/avatar'
-import { getPersona, PERSONAS } from '@/lib/personas'
+import { PERSONAS } from '@/lib/personas'
 import { useAppState } from '@/lib/use-app-state'
 import { useMyAvatar } from '@/lib/use-my-avatar'
 
@@ -52,7 +52,7 @@ export const PersonaPage = () => {
       media={
         <>
           <PersonaAvatar {...selected} size="xl" />
-          {t(selected.persona === 'picture' ? 'avatarPicker.yourPicture' : getPersona(selected.persona).labelKey)}
+          <span className="max-w-full truncate">{submittedName}</span>
         </>
       }
       onBack={() => navigate('/onboarding')}
