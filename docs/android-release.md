@@ -34,11 +34,37 @@ keep it to yourself: `chmod 600 ~/.gradle/gradle.properties`.
 Back up `android-release.jks` and the password in two places, such as a password manager and
 an offline drive. Never commit either.
 
-## Each release
+## Versions
 
-1. In `mobile/app.json`, raise `android.versionCode` by one (Android refuses to install a
-   lower number over a higher one) and, for people to read, `version`.
-2. `JAVA_HOME` (JDK 17) and `ANDROID_HOME` must be set. Then:
+The phone app has the desktop app's version, from the root `package.json`, which releases
+set. `mobile/app.config.js` also works out Android's `versionCode` from it (0.3.0 → 3000),
+because Android refuses to install a lower number over a higher one. Don't set either by hand.
+
+## Releases on GitHub
+
+The `android` job in `.github/workflows/release.yml` builds the APK for every release and
+attaches it to the draft release, beside the desktop installers. If it fails, the desktop
+release still goes out without the APK; "Re-run failed jobs" adds it later.
+
+It needs four repository secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| -- | -- |
+| `ANDROID_KEYSTORE_BASE64` | The key file as text: `base64 -i ~/.znamo/android-release.jks \| pbcopy` |
+| `ANDROID_STORE_PASSWORD` | The password |
+| `ANDROID_KEY_ALIAS` | `znamo` |
+| `ANDROID_KEY_PASSWORD` | The same password |
+
+Only a release from `main` gets the key. "Run workflow" on the Actions tab tests the job on
+any branch, with a throwaway key, and keeps no APK.
+
+Whoever can push to this repository could misuse the key, so keep write access to few people,
+each with two-factor authentication on their GitHub account. On `main`, block force pushes and
+deletion, but don't require pull requests: the release job pushes its version commit there.
+
+## Building on your computer
+
+1. `JAVA_HOME` (JDK 17) and `ANDROID_HOME` must be set. Then:
 
    ```sh
    npm ci                       # at the repo root: the worker's modules
@@ -46,7 +72,7 @@ an offline drive. Never commit either.
    npm run build:apk
    ```
 
-3. The app is `mobile/dist/Znamo-Android-<version>-<versionCode>.apk`. Install it on a real
+2. The app is `mobile/dist/Znamo-Android-<version>.apk`. Install it on a real
    phone and import a course before sharing it. A development build of Znamo on that phone
    must be uninstalled first, because it's signed with another key.
 

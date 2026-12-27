@@ -50,6 +50,10 @@ one. Day-to-day work goes to `develop` (checked in CI, never released); merging 
 into `main` is what releases, so commit to `develop`, not `main`, and after a release bring
 the release commit back with `git merge main` on `develop`.
 
+The Android app (`mobile/`) is built and signed in the same workflow and attached as an APK,
+with the desktop app's version; its key comes from repository secrets
+([docs/android-release.md](docs/android-release.md:1)).
+
 Versions are automatic: every push to `main` is checked, and one that holds a `feat`
 or `fix` is released by semantic-release (`.releaserc.json`), which sets the version in
 `package.json`, writes `CHANGELOG.md`, commits `chore(release): x.y.z`, tags `vx.y.z` and
