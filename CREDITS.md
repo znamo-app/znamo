@@ -27,8 +27,7 @@ a fixed commit, so anyone can check or regenerate them.
 
 ## Images
 
-The course characters (`src/assets/course-boy-icon.png`, `course-girl-icon.png`,
-`course-bot-icon.png`, `course-monster-icon.png`) and Znamo's icon
+The avatars (`src/assets/avatars/`) and Znamo's icon
 (`mobile/assets/`, and the desktop window's `public/icon.png` and
 `public/favicon.png`, made from it) were generated with ChatGPT (OpenAI). They're part of Znamo
 and shared under the same licence as the rest of it.

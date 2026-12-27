@@ -255,12 +255,12 @@ describe('onboarding', () => {
     // Selecting a persona's radio reveals its avatar image before the user
     // continues — each `RadioGroupItem` carries an `aria-label` since the
     // radio itself has no text content.
-    const courseBotRadioIdx = await findIndex(
+    const robotRadioIdx = await findIndex(
       harness.page,
-      (e) => e.role === 'radio' && e.ariaLabel === 'Course bot',
+      (e) => e.role === 'radio' && e.ariaLabel === 'Robot',
     )
-    expect(courseBotRadioIdx).toBeGreaterThanOrEqual(0)
-    await clickIndex(harness.page, courseBotRadioIdx)
+    expect(robotRadioIdx).toBeGreaterThanOrEqual(0)
+    await clickIndex(harness.page, robotRadioIdx)
 
     const personaContinueIdx = await findIndex(harness.page, (e) => e.text === 'Continue')
     expect(personaContinueIdx).toBeGreaterThanOrEqual(0)

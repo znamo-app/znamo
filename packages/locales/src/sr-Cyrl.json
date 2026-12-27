@@ -460,10 +460,11 @@
   "personaHint": "Види се само на овом рачунару. Касније можеш да га промениш у подешавањима.",
   "personaTitle": "Који аватар ти се више свиђа?",
   "personas": {
-    "courseBoy": "Course boy",
-    "courseGirl": "Course girl",
-    "courseBot": "Course bot",
-    "courseMonster": "Course monster"
+    "bun": "Пунђа",
+    "curls": "Коврџе",
+    "glasses": "Наочаре",
+    "monster": "Чудовиште",
+    "robot": "Робот"
   },
   "roleSubtitle": "Изабери путању која најбоље одговара начину на који желиш сада да користиш Знамо.",
   "roleTitle": "Здраво {{name}}, да ли си ученик или наставник?",

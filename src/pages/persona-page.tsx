@@ -60,7 +60,7 @@ export const PersonaPage = () => {
       <div className="flex flex-col gap-3">
         <RadioGroup
           aria-label={t('personaTitle')}
-          className="grid grid-cols-4"
+          className="grid grid-cols-5"
           onValueChange={(value) => setSelected(value as Persona)}
           value={selected}
         >
