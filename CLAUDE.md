@@ -114,6 +114,8 @@ display was already off when the run started.
   conventions. Design system first, composition over monoliths.
 - [docs/persistence-notes.md](docs/persistence-notes.md:1) — read when making decisions
   about draft storage, publishing, local state, or sharing architecture.
+- [docs/android-release.md](docs/android-release.md:1) — read before building or sharing an
+  Android release: its signing key, version numbers and `npm run build:apk` (in `mobile/`).
 - [docs/pear-integration-notes.md](docs/pear-integration-notes.md:1) — the planned
   peer-to-peer work. Phases 0–9 are built: `electron/bare-worker.ts` +
   `packages/p2p/src/main.cjs` spawn a Bare worker over `bare-rpc`, mirror a course's *published
