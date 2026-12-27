@@ -10,7 +10,8 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { RegisterTitleBarSidebarToggle } from "@/components/app-title-bar/register-title-bar-sidebar-toggle";
 import { CourseInfoCard } from "@/components/course-details/course-info-panel";
 import { VersionsPanel } from "@/components/course-details/versions-panel";
-import { MaintainersPanel } from "@/components/maintainers/maintainers-panel";
+import { CourseMaintainersPanel } from "@/components/maintainers/maintainers-panel";
+import { TakeLatestNotice } from "@/components/maintainers/take-latest-notice";
 import { CourseStructurePrototype } from "@/components/course-structure-prototype/course-structure-prototype";
 import {
   courseRootId,
@@ -41,6 +42,7 @@ import { LayoutActionBarStartContext } from "@/lib/use-layout-action-bar-start";
 import { LayoutActionsInToolbarContext } from "@/lib/use-layout-actions-in-toolbar";
 import { CourseViewTabs } from "@/components/course-board/course-view-tabs";
 import { useCourseBoardQuery } from "@/lib/board-queries";
+import { useMaintainersQuery } from "@/lib/maintainers-queries";
 import { useCourseActivityQuery } from "@/lib/activity-queries";
 import { CourseViewContext, courseViewFromState, type CourseView } from "@/lib/course-view";
 import { boardIfOn } from "@znamo/course/course-board";
@@ -154,6 +156,7 @@ const CourseLayoutForCourse = ({ courseId }: { courseId: string | undefined }) =
     if (!selection.keepPanelOpen) setIsExplorerDrawerOpen(false);
   }, []);
   const courseDetailsQuery = useCourseDetailsQuery(courseId, locale);
+  const { data: maintainers } = useMaintainersQuery(courseId);
   // Course metadata now hydrates directly from the course-details query —
   // there is no aggregate draft snapshot to reconcile it against. Each
   // consuming editor (the course-root branch in `DraftDetailPage`) seeds its
@@ -259,7 +262,7 @@ const CourseLayoutForCourse = ({ courseId }: { courseId: string | undefined }) =
               <div className="p-2">
                 <PanelCardGroup>
                   <VersionsPanel courseId={courseId ?? ""} variant="section" />
-                  <MaintainersPanel courseId={courseId ?? ""} variant="section" />
+                  <CourseMaintainersPanel courseId={courseId ?? ""} variant="section" />
                   {courseDetails && <CourseInfoCard course={courseDetails} variant="section" />}
                 </PanelCardGroup>
               </div>
@@ -325,6 +328,14 @@ const CourseLayoutForCourse = ({ courseId }: { courseId: string | undefined }) =
         <PagePanel immersive={isImmersive}>
           {explorer.portal}
           <div className="flex min-h-0 flex-1 flex-col">
+            {courseId && maintainers?.isBehind && (
+              <div className="p-2">
+                <TakeLatestNotice
+                  canTake={!isSavingAnyEntity && (forwardedAutosave.status ?? "saved") === "saved"}
+                  target={{ courseId }}
+                />
+              </div>
+            )}
             <Outlet
               context={
                 {

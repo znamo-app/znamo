@@ -120,11 +120,13 @@ interface Window {
     ) => Promise<void>
   }
   maintainers: {
-    invite: (input: { courseId: string; publisherId: string }) => Promise<{ code: string }>
+    invite: (input: import('@znamo/course/maintainers').MaintainedTarget & { publisherId: string }) => Promise<{ code: string }>
     accept: (code: string) => Promise<{ publicId: string }>
-    startSharing: (input: { courseId: string; quorum: number }) => Promise<void>
-    proposeChange: (input: { courseId: string; publisherIds: string[]; quorum: number }) => Promise<void>
-    get: (courseId: string) => Promise<import('@znamo/course/maintainers').MaintainersInfo | null>
+    startSharing: (input: import('@znamo/course/maintainers').MaintainedTarget & { quorum: number }) => Promise<void>
+    proposeChange: (input: import('@znamo/course/maintainers').MaintainedTarget & { publisherIds: string[]; quorum: number }) => Promise<void>
+    // A course's id, or a program (SLJ-268).
+    get: (target: string | { programId: string }) => Promise<import('@znamo/course/maintainers').MaintainersInfo | null>
+    takeLatest: (target: import('@znamo/course/maintainers').MaintainedTarget) => Promise<void>
     listApprovals: () => Promise<import('@znamo/course/maintainers').ApprovalsList>
     review: (input: { hash: string; publicId: string }) => Promise<import('@znamo/course/maintainers').ProposalReview>
     approve: (input: { hash: string; publicId: string }) => Promise<void>
@@ -152,7 +154,7 @@ interface Window {
     update: (manifest: import('@znamo/course/program-package').ProgramManifest) => Promise<void>
     uploadImage: (programId: string) => Promise<{ filename: string } | null>
     remove: (programId: string) => Promise<void>
-    publish: (programId: string) => Promise<{ code: string }>
+    publish: (programId: string) => Promise<import('@znamo/course/program-package').PublishProgramResult>
     getSharing: (programId: string) => Promise<import('@znamo/course/program-package').ProgramSharingInfo>
     markSeen: (programId: string) => Promise<void>
     peekCourse: (code: string) => Promise<import('@znamo/course/program-package').PeekCourseResult>

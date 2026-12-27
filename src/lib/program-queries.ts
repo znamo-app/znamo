@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
 import type { Locale } from "@/lib/i18n";
-import type { PeekCourseResult, ProgramManifest, ProgramSharingInfo, ProgramSummary } from "@znamo/course/program-package";
+import type { PeekCourseResult, ProgramManifest, ProgramSharingInfo, ProgramSummary, PublishProgramResult } from "@znamo/course/program-package";
 import { queryClient } from "@/lib/query-client";
 
 // Programs (SLJ-32): the list, one program, and the curator's edits.
@@ -74,9 +74,14 @@ export function useProgramSharingQuery(programId: string | undefined, { watchPee
 const publishProgram = (programId: string) => window.programs.publish(programId);
 
 export function usePublishProgramMutation() {
-  return useMutation<{ code: string }, Error, string>({
+  return useMutation<PublishProgramResult, Error, string>({
     mutationFn: publishProgram,
-    onSuccess: (_result, programId) => queryClient.invalidateQueries({ queryKey: ["programs", "sharing", programId] }),
+    // The maintainers too: a change to a shared one now waits for approval.
+    onSettled: (_result, _error, programId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["programs", "sharing", programId] }),
+        queryClient.invalidateQueries({ queryKey: ["maintainers"] }),
+      ]),
   });
 }
 

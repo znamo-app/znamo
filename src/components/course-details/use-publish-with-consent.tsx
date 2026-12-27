@@ -25,6 +25,9 @@ import { fetchIdentityStatus } from "@/lib/publisher-identity-queries";
 // after it says that, with the course's (shared) code.
 export function usePublishWithConsent(courseId: string): {
   dialogs: ReactNode;
+  // Another maintainer's version is online that this copy doesn't have
+  // (SLJ-269): nothing to publish until it's taken (TakeLatestNotice).
+  isBehind: boolean;
   // Publish asks the other maintainers for approval.
   isShared: boolean;
   publishMutation: ReturnType<typeof usePublishCourseVersionMutation>;
@@ -103,5 +106,5 @@ export function usePublishWithConsent(courseId: string): {
     </>
   );
 
-  return { dialogs, isShared, publishMutation, requestPublish: setConfirmVersion };
+  return { dialogs, isBehind: maintainers?.isBehind ?? false, isShared, publishMutation, requestPublish: setConfirmVersion };
 }

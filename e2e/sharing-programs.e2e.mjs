@@ -100,7 +100,7 @@ describe('programs online', () => {
     await expect.poll(() => page.url()).toContain(`#/courses/${first.courseId}`)
 
     // Its code never changes, and differs from its courses'.
-    expect(await page.evaluate((id) => window.programs.publish(id), programId)).toEqual({ code: programCode })
+    expect(await page.evaluate((id) => window.programs.publish(id), programId)).toEqual({ approval: null, code: programCode })
     expect(programCode).not.toBe(first.code)
     await expect.poll(statusOnMyPrograms, { timeout: 15_000 }).toBe('published')
   })
@@ -199,7 +199,7 @@ describe('programs online', () => {
       ...program,
       courses: [...program.courses, entry(third)],
     })
-    expect(await curator.evaluate((id) => window.programs.publish(id), programId)).toEqual({ code: programCode })
+    expect(await curator.evaluate((id) => window.programs.publish(id), programId)).toEqual({ approval: null, code: programCode })
     // Publishing filled in the code of the course published since it was added.
     const published = await curator.evaluate((id) => window.programs.get(id), programId)
     expect(published.courses[1].code).toBe(second.code)

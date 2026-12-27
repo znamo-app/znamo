@@ -3,11 +3,11 @@ import type { ChannelForCourse } from '@znamo/course/channels'
 import type { BoardCursor, BoardMessage, BoardModerationChanges, BoardSettings, CourseBoard } from '@znamo/course/course-board'
 import type { ActivitySettings, ActivitySummary, CourseActivity } from '@znamo/course/course-activity'
 import type { CourseProgressState, CourseSpree, RecordTestResultInput } from '@znamo/course/course-progress'
-import type { ApprovalsList, MaintainersInfo, ProposalReview } from '@znamo/course/maintainers'
+import type { ApprovalsList, MaintainedTarget, MaintainersInfo, ProposalReview } from '@znamo/course/maintainers'
 import type { McpStatus } from '../src/lib/mcp'
 import type { KeptOnlineBy, SeederInfo } from '../src/lib/seeders'
 import type { PublisherEntry } from '@znamo/course/publishers'
-import type { PeekCourseResult, ProgramManifest, ProgramSharingInfo, ProgramSummary } from '@znamo/course/program-package'
+import type { PeekCourseResult, ProgramManifest, ProgramSharingInfo, ProgramSummary, PublishProgramResult } from '@znamo/course/program-package'
 import type { ProfileRemovalSummary, ProfilesState, RemoveProfileResult } from '../src/lib/profiles'
 import type {
   ChooseIdentityFileResult,
@@ -212,7 +212,7 @@ contextBridge.exposeInMainWorld('programs', {
     return ipcRenderer.invoke('programs:remove', programId) as Promise<void>
   },
   publish(programId: string) {
-    return ipcRenderer.invoke('programs:publish', programId) as Promise<{ code: string }>
+    return ipcRenderer.invoke('programs:publish', programId) as Promise<PublishProgramResult>
   },
   getSharing(programId: string) {
     return ipcRenderer.invoke('programs:get-sharing', programId) as Promise<ProgramSharingInfo>
@@ -441,20 +441,25 @@ contextBridge.exposeInMainWorld('publishers', {
 
 contextBridge.exposeInMainWorld('maintainers', {
   // `publisherId`: the one person the invite is for (SLJ-67).
-  invite(input: { courseId: string; publisherId: string }) {
+  invite(input: MaintainedTarget & { publisherId: string }) {
     return ipcRenderer.invoke('maintainers:invite', input) as Promise<{ code: string }>
   },
   accept(code: string) {
     return ipcRenderer.invoke('maintainers:accept', code) as Promise<{ publicId: string }>
   },
-  startSharing(input: { courseId: string; quorum: number }) {
+  startSharing(input: MaintainedTarget & { quorum: number }) {
     return ipcRenderer.invoke('maintainers:start-sharing', input) as Promise<void>
   },
-  proposeChange(input: { courseId: string; publisherIds: string[]; quorum: number }) {
+  proposeChange(input: MaintainedTarget & { publisherIds: string[]; quorum: number }) {
     return ipcRenderer.invoke('maintainers:propose-change', input) as Promise<void>
   },
-  get(courseId: string) {
-    return ipcRenderer.invoke('maintainers:get', courseId) as Promise<MaintainersInfo | null>
+  // A course's id, or a program (SLJ-268).
+  get(target: string | { programId: string }) {
+    return ipcRenderer.invoke('maintainers:get', target) as Promise<MaintainersInfo | null>
+  },
+  // Your copy of a program becomes the one online now (SLJ-268).
+  takeLatest(target: MaintainedTarget) {
+    return ipcRenderer.invoke('maintainers:take-latest', target) as Promise<void>
   },
   listApprovals() {
     return ipcRenderer.invoke('maintainers:list-approvals') as Promise<ApprovalsList>

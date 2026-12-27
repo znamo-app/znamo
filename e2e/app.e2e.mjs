@@ -193,6 +193,7 @@ describe('launch', () => {
       'requestChanges',
       'review',
       'startSharing',
+      'takeLatest',
       'withdraw',
     ])
     expect(surface.preferences).toEqual(['get', 'resetOnboarding', 'set'])
@@ -628,6 +629,40 @@ describe('page breadcrumbs', () => {
     )
     await waitForUrl(harness.page, '#/my-courses')
     expect(harness.page.url()).toContain('#/my-courses')
+  })
+
+  it("shows a page's whole name when there's room for it", async () => {
+    const { page } = harness
+    const back = await page.evaluate(() => location.hash)
+    await page.evaluate(() => (location.hash = '#/approvals'))
+    const label = page.locator('[data-slot="breadcrumb-page"] > span')
+    await label.filter({ hasText: 'Approvals' }).waitFor()
+    expect(await label.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+
+    // Without room, the earlier names give way first and nothing overflows.
+    const widths = await page.evaluate(() => {
+      const list = document.querySelector('[data-slot="breadcrumb-list"]')
+      const current = list.lastElementChild
+      const earlier = current.cloneNode(true)
+      earlier.className = current.className.replace(/max-w-\S+/, 'shrink-[999]')
+      list.prepend(earlier)
+      for (const item of [earlier, current]) item.querySelector('span > span').textContent = 'A very long name '.repeat(30)
+      const start = list.closest('[data-slot="page-toolbar-start"]')
+      const result = {
+        current: current.clientWidth,
+        earlier: earlier.clientWidth,
+        overflow: start.scrollWidth - start.clientWidth,
+        toolbar: list.closest('[data-slot="page-toolbar"]').clientWidth,
+      }
+      earlier.remove()
+      return result
+    })
+    expect(widths.overflow).toBe(0)
+    expect(widths.earlier).toBeGreaterThan(50)
+    expect(widths.current).toBeGreaterThan(widths.toolbar * 0.5)
+    expect(widths.current).toBeLessThanOrEqual(widths.toolbar * 0.6)
+    await page.evaluate((hash) => (location.hash = hash), back)
+    await page.waitForFunction((hash) => location.hash === hash, back)
   })
 
   it('puts page actions and the explorer toggle in the breadcrumb row, with no second row', async () => {
@@ -3633,13 +3668,13 @@ describe('programs', () => {
       location.hash = '#/my-programs'
     })
     await page.click('[data-testid="new-program"]')
-    await page.fill('#new-program-title', 'E2E Cypherpunks')
+    await page.fill('#new-program-title', 'E2E Geography')
     await page.click('[data-testid="create-program"]')
     // In the app's language (an earlier test may have left it in Serbian).
     await page.locator('[data-testid^="program-title-"]').waitFor({ timeout: 15_000 })
     const programId = page.url().split('/my-programs/')[1]
 
-    await page.locator('[id^="program-description-"]').fill('From the mailing list to Bitcoin.')
+    await page.locator('[id^="program-description-"]').fill('From rivers to mountains.')
     await page.click('[data-testid="program-pick-logo"]')
     await page.click('[data-testid="program-add-course"]')
     await page.getByRole('option', { name: 'E2E Classical ciphers' }).click()
@@ -3652,14 +3687,14 @@ describe('programs', () => {
         const program = readProgram()
         return program && [program.locales[program.defaultLocale].description, Boolean(program.logo), program.courses.map((course) => course.courseId)]
       }, { timeout: 15_000 })
-      .toEqual(['From the mailing list to Bitcoin.', true, [courseId]])
+      .toEqual(['From rivers to mountains.', true, [courseId]])
     expect(readProgram().courses[0].snapshot.locales.en.title).toBe('E2E Classical ciphers')
     expect(fs.existsSync(path.join(DATA_DIR, 'programs', programId, 'assets', readProgram().logo))).toBe(true)
 
     // Preview: the program's page, as students will see it.
     await page.click('[data-testid="program-preview"]')
     await page.locator('[data-testid="program-page"]').waitFor({ timeout: 15_000 })
-    expect((await page.locator('[data-testid="program-title"]').innerText()).trim()).toBe('E2E Cypherpunks')
+    expect((await page.locator('[data-testid="program-title"]').innerText()).trim()).toBe('E2E Geography')
     const logo = page.locator('[data-testid="program-page"] [data-slot="cover-logo"] img')
     await expect.poll(() => logo.evaluate((image) => image.naturalWidth), { timeout: 15_000 }).toBe(1)
     // Back from the preview to the editor.

@@ -7,6 +7,8 @@ import { AppStatusBarEnd } from "@/components/app-frame/app-status-bar-end";
 import { ChannelContentsEditor } from "@/components/channels/channel-contents-editor";
 import { LocalesTabs } from "@/components/locales-tabs";
 import { Page } from "@/components/page/page";
+import { MaintainersPanel } from "@/components/maintainers/maintainers-panel";
+import { TakeLatestNotice } from "@/components/maintainers/take-latest-notice";
 import { ProgramCoursesEditor } from "@/components/programs/program-courses-editor";
 import { ProgramCodeDialog } from "@/components/programs/program-code";
 import { ProgramThemeEditor } from "@/components/programs/program-theme-editor";
@@ -26,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { locales as appLocales, type Locale } from "@/lib/i18n";
 import { getLocaleFlag } from "@/lib/locale-flags";
 import type { ProgramManifest } from "@znamo/course/program-package";
+import { useMaintainersQuery } from "@/lib/maintainers-queries";
 import {
   programAssetUrl,
   useProgramQuery,
@@ -43,8 +46,17 @@ import { useEntityAutosave } from "@/lib/use-entity-autosave";
 // ticked, and never removed.
 export function ProgramEditorPage() {
   const { programId } = useParams();
-  const { data: program, error } = useProgramQuery(programId);
+  const { data: program, error, refetch } = useProgramQuery(programId);
+  const { data: maintainers } = useMaintainersQuery(programId ? { programId } : undefined);
   const { t } = useTranslation();
+  // Another maintainer's change was taken here (SLJ-268), and `program` was
+  // read before it: read again, so nobody edits the older one.
+  const takenVersion = maintainers?.takenVersion ?? null;
+  const isOutdated = Boolean(program && takenVersion && Date.parse(program.updatedAt) < Date.parse(takenVersion));
+
+  useEffect(() => {
+    if (isOutdated) void refetch();
+  }, [isOutdated, refetch]);
 
   if (error) {
     return (
@@ -53,10 +65,11 @@ export function ProgramEditorPage() {
       </Page>
     );
   }
-  if (!program) return null;
+  if (!program || maintainers === undefined || isOutdated) return null;
 
-  // Remounted per program, so its state starts from that program.
-  return <ProgramEditor initial={program} key={program.id} />;
+  // Remounted per program, so its state starts from that program; and when
+  // another maintainer's change is taken, to start from that.
+  return <ProgramEditor initial={program} key={`${program.id}:${takenVersion ?? ""}`} />;
 }
 
 export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
@@ -74,6 +87,9 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
   const update = (change: Partial<ProgramManifest>) => setProgram((current) => ({ ...current, ...change }));
   const { data: sharing } = useProgramSharingQuery(program.id);
   const publishing = usePublishProgram(program.id);
+  const { data: maintainers } = useMaintainersQuery(program.kind === "channel" ? undefined : { programId: program.id });
+  const isShared = Boolean(maintainers?.sharedKey) && !maintainers?.removed;
+  const publishLabel = isShared ? t("maintainers.askApprovalShort") : t("programSharing.publish");
   const [isSharing, setIsSharing] = useState(false);
   // Publish goes out once the latest edit is saved, so what goes online is
   // what's on screen.
@@ -149,10 +165,10 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
             disabled={isPublishRequested || publishing.isPublishing}
             onClick={handlePublish}
             size="sm"
-            title={t("programSharing.publishHint")}
+            title={isShared ? publishLabel : t("programSharing.publishHint")}
           >
             <Globe aria-hidden="true" />
-            <ButtonLabel>{t("programSharing.publish")}</ButtonLabel>
+            <ButtonLabel>{publishLabel}</ButtonLabel>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -195,6 +211,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
             <AlertDescription>{publishing.error.message}</AlertDescription>
           </Alert>
         )}
+        {maintainers?.isBehind && <TakeLatestNotice canTake={autosave.status === "saved"} target={{ programId: program.id }} />}
         {/* The header as students see it: banner, and the logo over its edge. */}
         <div className="flex flex-col">
           <CoverBanner src={program.banner ? programAssetUrl(program.id, program.banner) : null} />
@@ -296,6 +313,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
             onChange={(courses) => update({ courses })}
           />
         )}
+        {!isChannel && <MaintainersPanel isPublished={Boolean(sharing?.code)} target={{ programId: program.id }} />}
       </div>
 
       <AppStatusBarEnd>

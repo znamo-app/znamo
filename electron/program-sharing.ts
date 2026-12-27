@@ -7,16 +7,25 @@ import type { ProgramSharingInfo } from '@znamo/course/program-package'
 //   code at every start;
 // - imported programs: followed by their code, and replaced with the
 //   publisher's latest on their own whenever it changes (no versions to keep
-//   or offer: a program is just its latest list).
+//   or offer: a program is just its latest list). One whose drive says it
+//   moved (SLJ-268: it became a program maintained by several people, or its
+//   maintainers changed) is followed to its new code.
 
 export type ProgramSharingState = {
   // `seenCourseIds`: the program's courses the student has already seen (on
   // its page, or when it was imported); any other is shown as new.
-  followed: Record<string, { driveKey: string; followedSince: string; publisherId: string; seenCourseIds?: string[] }>
+  // `previousDriveKeys`: codes it had before it moved, still shared so others
+  // who were offline find the notice there.
+  followed: Record<
+    string,
+    { driveKey: string; followedSince: string; previousDriveKeys?: string[]; publisherId: string; seenCourseIds?: string[] }
+  >
   nextPublicIndex?: number
   // This profile's own channel (SLJ-31), once it has one.
   ownChannelId?: string
-  published: Record<string, { code?: string; publicId?: string; publicIndex: number; publishedAt?: string }>
+  // `publicIndex` is unset for a program this teacher maintains but someone
+  // else published first (SLJ-268).
+  published: Record<string, { code?: string; publicId?: string; publicIndex?: number; publishedAt?: string }>
 }
 
 export type ProgramSharingStore = {
@@ -25,6 +34,8 @@ export type ProgramSharingStore = {
 }
 
 export type ProgramSharingWorker = {
+  // Where the program's drive says it continues, if it moved.
+  checkUpdate(driveKey: string): Promise<{ movedTo?: string | null }>
   followCourse(driveKey: string): Promise<void>
   getPeers(target: { courseId: string } | { driveKey: string }): Promise<number | null>
   publishProgram(programId: string, programPath: string, publicIndex: number): Promise<{ driveKey: string; publicId: string }>
@@ -33,6 +44,9 @@ export type ProgramSharingWorker = {
 }
 
 export type ProgramSharingDeps = {
+  // A program maintained by several people (SLJ-268): electron/maintainers.ts
+  // shares it, from its own drive.
+  isShared(programId: string): boolean
   now?: () => Date
   // Before publishing: the program's folder as it should go online (images
   // it no longer uses removed). Returns its path.
@@ -48,12 +62,60 @@ export type ProgramSharingDeps = {
 // Programs share the worker's published drives with courses under this prefix.
 export const PROGRAM_ENTRY_PREFIX = "program:"
 
+// How many moves one look follows: a bound on a chain of notices read from
+// the network.
+const MAX_MOVES = 10
+
 export function createProgramSharing(deps: ProgramSharingDeps) {
   const now = deps.now ?? (() => new Date())
   const applying = new Map<string, Promise<void>>()
+  // Changed again while its update was being applied: look once more after.
+  const changedMeanwhile = new Set<string>()
 
   function update(change: (state: ProgramSharingState) => ProgramSharingState) {
     deps.store.write(change(deps.store.read()))
+  }
+
+  // Follows the program to where its drive says it continues, if it moved.
+  // Returns the code to take its latest from.
+  async function followMoves(programId: string): Promise<string | null> {
+    for (let moves = 0; ; moves += 1) {
+      const followed = deps.store.read().followed[programId]
+      if (!followed) return null
+      const { movedTo } = await deps.worker.checkUpdate(followed.driveKey)
+      const known = [followed.driveKey, ...(followed.previousDriveKeys ?? [])]
+      if (!movedTo || known.includes(movedTo) || moves >= MAX_MOVES) return followed.driveKey
+      await deps.worker.followCourse(movedTo)
+      update((state) => {
+        const current = state.followed[programId]
+        if (!current) return state
+        return {
+          ...state,
+          followed: { ...state.followed, [programId]: { ...current, driveKey: movedTo, previousDriveKeys: known } },
+        }
+      })
+    }
+  }
+
+  // Takes the publisher's latest, one update at a time per program.
+  function takeLatest(programId: string) {
+    if (applying.has(programId)) {
+      changedMeanwhile.add(programId)
+      return
+    }
+    const run = (async () => {
+      do {
+        changedMeanwhile.delete(programId)
+        const driveKey = await followMoves(programId)
+        if (driveKey) await deps.applyUpdate(programId, driveKey)
+      } while (changedMeanwhile.has(programId))
+    })()
+      .catch((error) => console.error(`[program-sharing] updating ${programId} failed:`, error))
+      .finally(() => {
+        applying.delete(programId)
+        if (changedMeanwhile.delete(programId)) takeLatest(programId)
+      })
+    applying.set(programId, run)
   }
 
   // The program's number among this publisher's programs: given at its first
@@ -96,7 +158,7 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
       const code = followed?.driveKey ?? published?.code ?? null
       const peers = code
         ? await deps.worker
-            .getPeers(followed ? { driveKey: followed.driveKey } : { courseId: PROGRAM_ENTRY_PREFIX + programId })
+            .getPeers(followed || deps.isShared(programId) ? { driveKey: code } : { courseId: PROGRAM_ENTRY_PREFIX + programId })
             .catch(() => null)
         : null
       return {
@@ -114,7 +176,7 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
       const state = deps.store.read()
       await Promise.all([
         ...Object.entries(state.published)
-          .filter(([, entry]) => entry.code)
+          .filter(([programId, entry]) => entry.code && !deps.isShared(programId))
           .map(([programId, entry]) =>
             deps.worker.seedProgram(programId, entry.code!).catch((error) => {
               console.error(`[program-sharing] sharing ${programId} failed:`, error)
@@ -124,6 +186,13 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
           deps.worker.followCourse(entry.driveKey).catch((error) => {
             console.error(`[program-sharing] following ${programId} failed:`, error)
           }),
+        ),
+        ...Object.entries(state.followed).flatMap(([programId, entry]) =>
+          (entry.previousDriveKeys ?? []).map((previous) =>
+            deps.worker.followCourse(previous).catch((error) => {
+              console.error(`[program-sharing] sharing the old code of ${programId} failed:`, error)
+            }),
+          ),
         ),
       ])
     },
@@ -137,9 +206,19 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
         nextPublicIndex: Math.max(state.nextPublicIndex ?? 0, publicIndex + 1),
         published: { ...state.published, [programId]: { code: driveKey, publicId, publicIndex } },
       }))
+      if (deps.isShared(programId)) return
       void deps.worker.seedProgram(programId, driveKey).catch((error) => {
         console.error(`[program-sharing] sharing ${programId} failed:`, error)
       })
+    },
+
+    // A program maintained by several people (SLJ-268) is online at `code`: its
+    // code from now on, on every maintainer's device.
+    adoptShared(programId: string, code: string) {
+      update((state) => ({
+        ...state,
+        published: { ...state.published, [programId]: { ...state.published[programId], code, publishedAt: now().toISOString() } },
+      }))
     },
 
     // Whether any program is online with this profile's identity.
@@ -185,25 +264,20 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
     },
 
     // A followed drive changed: if it's an imported program's, take the
-    // publisher's latest. One update at a time per program.
+    // publisher's latest.
     onDriveChanged(driveKey: string): void {
       const entry = Object.entries(deps.store.read().followed).find(([, followed]) => followed.driveKey === driveKey)
       if (!entry) return
-      const [programId] = entry
-      if (applying.has(programId)) return
-
-      const run = deps
-        .applyUpdate(programId, driveKey)
-        .catch((error) => console.error(`[program-sharing] updating ${programId} failed:`, error))
-        .finally(() => applying.delete(programId))
-      applying.set(programId, run)
+      takeLatest(entry[0])
     },
 
     // The program was removed from this device: stop sharing or following it.
     async forget(programId: string): Promise<void> {
       const state = deps.store.read()
       const followed = state.followed[programId]
-      if (followed) await deps.worker.stopSharing({ driveKey: followed.driveKey }).catch(() => {})
+      for (const driveKey of followed ? [followed.driveKey, ...(followed.previousDriveKeys ?? [])] : []) {
+        await deps.worker.stopSharing({ driveKey }).catch(() => {})
+      }
       if (state.published[programId]?.code) {
         await deps.worker.stopSharing({ courseId: PROGRAM_ENTRY_PREFIX + programId }).catch(() => {})
       }
@@ -212,7 +286,9 @@ export function createProgramSharing(deps: ProgramSharingDeps) {
         delete followedNext[programId]
         // A published program's number stays taken (its code stays unique).
         const publishedNext = { ...current.published }
-        if (publishedNext[programId]) publishedNext[programId] = { publicIndex: publishedNext[programId].publicIndex }
+        const publicIndex = publishedNext[programId]?.publicIndex
+        delete publishedNext[programId]
+        if (publicIndex !== undefined) publishedNext[programId] = { publicIndex }
         return { ...current, followed: followedNext, published: publishedNext }
       })
     },

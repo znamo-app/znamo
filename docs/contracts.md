@@ -438,6 +438,20 @@ a published version and an in-progress draft. Writers resolve it via
 `getDraftDirectoryPath()`; the draft manifest carries `status: "draft"` and every mutation
 rejects if the manifest says otherwise.
 
+**Every edit of a draft goes through `editDraft`** (or `editDraftSection`, for one inside a
+section) in `course-paths.ts`. It runs a course's edits one at a time, since the editor
+saves several things at once (a test's questions and its title) and each save reads files
+and writes them back; it checks the draft status and moves `updatedAt`. Cutting, reverting,
+publishing and removing a course take the same turn (`inCourseTurn`). A writer that goes
+around it can undo another save, silently. An edit never calls another edit of the same
+course, nor waits for a dialog: everything behind it would wait too.
+
+**Section, lesson and section test ids become file names**, so the path helpers
+(`resolveSectionDirectoryPath`, `resolveLessonFilePath`, `resolveLessonTestFilePath`,
+`resolveSectionTestFilePath`) refuse any id that doesn't match the patterns in
+[packages/course/src/course-order.ts](../packages/course/src/course-order.ts:1). Build
+these paths with them, never by joining an id from an input.
+
 Per [docs/persistence-notes.md](persistence-notes.md:1) this format is also the future
 sharing/publishing unit, so drafts and published courses use the same package shape.
 Changing it is a migration, not a refactor: existing course directories in users'
@@ -453,7 +467,7 @@ files but never into the teacher's `versions/<v>/`, so a version's hashes in
 `version-meta.json` stay valid. An imported course therefore has one at its root. Import
 refuses a course without one, or one whose `driveKey` isn't the code actually used
 (`packages/p2p/src/course-source.cjs`). That proves consistency, not authorship: `publisher.id`
-is a claim until SLJ-18 signs versions, so the app never shows it as verified.
+is proven only by the version's signature (next paragraph).
 `publisher.name` (optional) is the teacher's Publisher name from Settings, written by the
 worker at every publish when they have one; also a claim, so the app always shows it with
 the Publisher ID ("Ana (4y9dgb89…)"), and a name the student gave them in Publishers
@@ -466,6 +480,25 @@ the other maintainers (`CourseSummary.publishedBy`, `publishersFromSource`). Whe
 course comes from *on this device* (the code used at import) is app state, kept in the
 main-process-only `course-sharing.json` electron-store file, never re-read from
 `source.json` (see `electron/course-sharing.ts`).
+
+**Signed versions (SLJ-18).** At every publish the worker adds two fields to a course's
+`source.json`: `versionMetaHash` (`"sha256:<hex>"`, the hash of `version-meta.json`, which
+holds every other file's) and `signature` (hex), made with the publishing identity over the
+drive's key, the Publisher ID and that hash (`packages/p2p/src/version-record.cjs`; the
+signed bytes and their `matko-version-record/1` context never change, contract 14). The
+drive's key is in it so that a record copied into another drive proves nothing there.
+- **Import and update** check the signature, then every file, before main or the worker
+  changes anything in the folder (landing an import rewrites `course.json`'s `status`). A
+  mismatch, or a missing or extra file, is refused (`COURSE_ALTERED`).
+- **No signature is allowed**, and shown as "Not confirmed": courses published before this,
+  courses with several maintainers (one person's signature doesn't show the others agreed),
+  and versions whose files don't match their own hashes, which publish unsigned with a
+  warning in the log. An unsigned update to a confirmed course is accepted too: only the
+  publisher's identity can write to that drive.
+- **A signature for another version** ("incomplete") means a new one is still being
+  published, since its files arrive before its signature: an update waits for it.
+- `publisherConfirmed` in `course-sharing.json` records the result for the drive followed; a
+  course that moves has to be confirmed again. Programs and channels aren't signed.
 
 **"This course moved" (SLJ-11).** A course's drive can say where it continues:
 `source.json` gains `"movedTo": { "driveKey": "<z32>" }`, written into the *old* drive
@@ -528,6 +561,38 @@ the original owner as `publisher.id`. How it fits together:
 - **Publishing:** a Publish of a shared course is a proposal.
 - **One approval per spot:** an app never approves two versions for the same spot in
   the course's history (`approvedAt`).
+- **Each maintainer's own copy (SLJ-269):** a version someone else puts online replaces
+  the others' copies too: that version, `release.json` and the draft
+  (`electron/shared-course-copy.ts`).
+  - **Which version was made from which** is read from `changelog.json`, which is
+    cumulative: a version builds on the one online if it lists it (`version` and `cutAt`).
+    Numbers can't tell, since two maintainers can both commit a 0.3. So a new version must
+    always extend the changelog of the newest one here, and `cutAt` never changes.
+  - **Taken on its own** only if the copy has nothing that never went online and the
+    course's editor is closed (main looks for `#/drafts/<id>` in the window's address): an
+    open editor would save its older text over it. Otherwise it's marked `isBehind`, Publish
+    is refused (`BEHIND`), and `maintainers:take-latest` replaces it, edits included.
+  - **Versions made here that never went online** are removed when they're numbered like
+    the one online or higher; lower ones stay in the history.
+- **Programs too (SLJ-268):** a program (not a channel) can be maintained the same way,
+  through the same worker operations and mailboxes. What differs:
+  - **Marked `kind: "program"`** in the maintainers store's record, the owner's
+    `/members.json` and the worker ops' arguments; missing means a course. The drive holds
+    `/program.json` instead of `/course.json`, and its `source.json` says `kind: "program"`.
+    `program.json` itself doesn't change.
+  - **Its version is `updatedAt`.** Every save must make it later than the last
+    (`nextUpdatedAt` in `electron/program-paths.ts`), since it tells copies apart.
+  - **Each maintainer has one copy, no versions.** When another's change goes online, a
+    copy without unpublished edits takes it on its own. With edits, it's kept and marked
+    `isBehind`, and Publish is refused (`BEHIND`) until `maintainers:take-latest` replaces
+    it. `takenVersion` is the last version taken: `programs:update` refuses a save from an
+    editor that read an older one.
+  - **Reviews** compare the two `program.json` files on the reviewer's device
+    (`packages/course/src/program-changes.ts`), and refuse one that isn't a readable program
+    with the same id.
+  - **`program-sharing.ts` doesn't seed a shared program** (its `isShared`): the drive is
+    already open in the worker through the maintainers service, and opening it twice hangs.
+    A maintainer's entry in `published` can have no `publicIndex` (not their number).
 
 **Updates skip files the installed version already has.** The worker compares the
 drive's `version-meta.json` file hashes with the installed version's
@@ -732,7 +797,10 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
   were added) into the program's own drive, with a `source.json` of `kind: "program"`.
   Its code comes from the publishing identity and the program's own number
   (`publicProgramId`, namespace `program-<publicId>`; `nextPublicIndex` in the
-  `program-sharing` store, separate from courses', never reused), so it never changes.
+  `program-sharing` store, separate from courses', never reused), so it never changes,
+  except when the program becomes one maintained by several people or its maintainers
+  change (contract 5, SLJ-268): the old drive then says `movedTo`, like a course's, and
+  students' apps follow it (`previousDriveKeys` keeps the old codes shared).
   `electron/program-sharing.ts` reshares published programs and follows imported ones at
   every start. A program's code goes in the same Import box as a course's: the worker
   tells them apart by `/program.json` in the drive and lands it under `programs/`. An
@@ -745,7 +813,7 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
 - **Restoring (phase 3).** "Restore from a file…" finds your programs too, on their own
   numbers, once the courses' search is done (`identity-restore.ts`). Each lands as your own
   program without the drive's `source.json` (`landRestoredProgram`) and is shared again by
-  its code.
+  its code. One that moved to a shared code is landed from there, with its maintainers.
 - **Channels (SLJ-31)** are programs marked `"kind": "channel"`, with `programs` (the
   programs shown on it: `{ code, programId, snapshot: { locales } }`) beside `courses`.
   Never listed as programs (My programs, Home's Programs); shown at `/channels/<id>`, and
@@ -1227,6 +1295,7 @@ besides IPC, and the same rules hold:
   the address or token format changes every entry there.
 - **After a write, main sends `mcp:changed`** and the window reads courses and programs
   again (`useRefreshOnAgentChanges`), so the open page shows the agent's work.
+  Also sent when another maintainer's version replaces a course here (SLJ-269).
 
 ## 12. The worker's RPC numbers are one file, shared by the worker and its hosts
 
@@ -1297,8 +1366,8 @@ names the P2P code puts on the network, because those names are part of what is 
   maintainers.
 - The Protomux protocols and signing contexts: `matko-board/1`, `matko-board-channel`,
   `matko-board-message/1`, `matko-board-moderation/1`, `matko-activity-event/1`,
-  `matko-maintainer-join`, `matko-seeder/1`, `matko-seeder-topic/1` and
-  `matko-seeder-request/1`. Older apps and seeders only understand these.
+  `matko-maintainer-join`, `matko-seeder/1`, `matko-seeder-topic/1`,
+  `matko-seeder-request/1` and `matko-version-record/1`. Older apps and seeders only understand these.
 
 Each one carries a "permanent network name" comment. A later rename leaves them alone too;
 a new version of a protocol gets a new name (`matko-board/2`, as contract 13 says for the

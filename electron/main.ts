@@ -16,6 +16,7 @@ import {
   findProgram,
   followCourse,
   getPeers,
+  getPublishSteps,
   getTransfer,
   importCourse,
   boardOp,
@@ -53,11 +54,13 @@ import { summarizeCourseProgress } from '@znamo/course/course-progress'
 import {
   applyProgramUpdate,
   createProgram,
-  listPrograms,
-  readImportedProgramPublisherName,
+  getProgramPath,
   landRestoredProgram,
+  listPrograms,
+  ownProgramOnDevice,
   prepareProgramForPublish,
   programOnDevice,
+  readImportedProgramPublishers,
   readProgram,
   removeProgram,
   resolveProgramAsset,
@@ -75,6 +78,7 @@ import { normalizePublisherName } from '@znamo/course/publishers'
 import type { CourseProgressState, RecordTestResultInput } from '@znamo/course/course-progress'
 import { createIdentityRestoreService, type IdentityRestoreState } from './identity-restore'
 import { createMaintainers, type MaintainersState } from './maintainers'
+import { readSharedCopyState, takeSharedVersion, versionBuildsOn } from './shared-course-copy'
 import { createPublisherIdentity, IDENTITY_FILE_NAME } from './publisher-identity'
 import { createProfile, listProfiles, removeProfile, updateProfile } from './profiles'
 import { getActiveProfile, getBaseDataDir, getProfileDataDir, initProfiles, setActiveProfile } from './profile-context'
@@ -126,6 +130,7 @@ import {
   uploadCourseAssetFromBytes,
   uploadLocalCourseAsset,
 } from './course-paths'
+import type { SharedKind } from '@znamo/course/maintainers'
 import { assetMimeTypesByExtension, resolveAssetFilename } from '@znamo/course/course-asset-id'
 import { createCourseId, isValidCourseId } from '@znamo/course/course-id'
 import { DEFAULT_HOME_VIEW, parseCourseListView, type CourseListView } from '../src/lib/course-list-view'
@@ -378,15 +383,18 @@ function openProfileServices(dataDir: string) {
     defaults: { followed: {}, published: {} },
     name: 'program-sharing',
   })
+  // One of your programs made ready to go online. Returns its folder.
+  const prepareOwnProgram = async (programId: string) =>
+    prepareProgramForPublish(programId, (courseId) => courseSharing.getInfo(courseId).code, {
+      isOwn: (courseId) => Boolean(courseSharingStore.get('published')[courseId]),
+      publisherId: publisherIdentity.publisherId(),
+      publisherName: await ownPublisherName(),
+    })
   const programSharing = createProgramSharing({
     applyUpdate: (programId, driveKey) =>
       applyProgramUpdate(programId, (stagingPath) => whileOpen(downloadUpdate)(driveKey, stagingPath)),
-    prepareForPublish: async (programId) =>
-      prepareProgramForPublish(programId, (courseId) => courseSharing.getInfo(courseId).code, {
-        isOwn: (courseId) => Boolean(courseSharingStore.get('published')[courseId]),
-        publisherId: publisherIdentity.publisherId(),
-        publisherName: await ownPublisherName(),
-      }),
+    isShared: (programId) => maintainers.isShared(programId, 'program'),
+    prepareForPublish: prepareOwnProgram,
     store: {
       read: () => programSharingStore.store,
       write: (state) => {
@@ -394,6 +402,7 @@ function openProfileServices(dataDir: string) {
       },
     },
     worker: {
+      checkUpdate: whileOpen(checkUpdate),
       followCourse: whileOpen(followCourse),
       getPeers: whileOpen(getPeers),
       publishProgram: whileOpen(async (programId: string, programPath: string, publicIndex: number) =>
@@ -443,8 +452,10 @@ function openProfileServices(dataDir: string) {
   })
   const maintainers = createMaintainers({
     ownPublisherName,
-    courseOnDevice: async (courseId) =>
-      (await listCourses(await ensureLocalCoursesRoot())).some((candidate) => candidate.id === courseId),
+    courseOnDevice: async (courseId, kind) =>
+      kind === 'program'
+        ? ownProgramOnDevice(courseId)
+        : (await listCourses(await ensureLocalCoursesRoot())).some((candidate) => candidate.id === courseId),
     createPreviewPath: async (hash, basePath) => {
       const root = path.join(previewsRoot, hash)
       await rm(root, { force: true, recursive: true })
@@ -453,12 +464,54 @@ function openProfileServices(dataDir: string) {
       if (basePath) await linkTree(basePath, target)
       return target
     },
+    courseCopy: {
+      // The editor's routes: #/drafts/<course>, and its previews below it.
+      isOpenInEditor: (courseId) => Boolean(win?.webContents.getURL().includes(`#/drafts/${courseId}`)),
+      state: readSharedCopyState,
+      take: async (input) => {
+        const taken = await takeSharedVersion(input)
+        // The window reads courses again, as after an agent's change.
+        if (taken) win?.webContents.send('mcp:changed')
+        return taken
+      },
+      versionBuildsOn,
+    },
     createStagingPath: createRecoveryStagingPath,
-    landCourse: landRecoveredCourse,
+    landCourse: async ({ courseId, kind, stagingPath, version }) => {
+      if (kind === 'course') return landRecoveredCourse({ courseId, stagingPath, version })
+      // It may be here as an imported one: no longer followed, now yours.
+      if (programSharingStore.get('followed')[courseId]) await programSharing.forget(courseId)
+      return landRestoredProgram({ programId: courseId, stagingPath })
+    },
     // Shared from the shared course from now on (see publishCourse below).
-    onShared: (courseId) => courseSharing.onPublished(courseId),
+    onShared: (courseId, kind) => {
+      if (kind === 'course') {
+        courseSharing.onPublished(courseId)
+        return
+      }
+      const code = maintainers.getInfo(courseId, 'program')?.sharedKey
+      if (!code) return
+      programSharing.adoptShared(courseId, code)
+      void seeders?.keepEverywhere(code, 'program')
+    },
+    replaceProgram: ({ download, expectedVersion, programId }) =>
+      applyProgramUpdate(programId, download, { expectedVersion }),
     op: whileOpen(sharedCourseOp) as typeof sharedCourseOp,
-    publishedCourse: async (courseId) => {
+    publishedCourse: async (courseId, kind, { forPublish = false } = {}) => {
+      if (kind === 'program') {
+        const versionPath = forPublish ? await prepareOwnProgram(courseId) : getProgramPath(courseId)
+        const program = await readProgram(courseId)
+        // A channel stays its owner's alone (SLJ-268).
+        if (program.kind === 'channel') throw new Error("A channel can't be maintained with others")
+        const published = programSharingStore.get('published')[courseId]
+        return {
+          code: published?.code ?? null,
+          publicId: published?.publicId ?? null,
+          title: localizeProgram(program, program.defaultLocale).title,
+          version: program.updatedAt,
+          versionPath,
+        }
+      }
       const entry = courseSharingStore.get('published')[courseId]
       const versionPath = await getPublishedCoursePackagePath(courseId)
       const manifest = versionPath
@@ -478,7 +531,9 @@ function openProfileServices(dataDir: string) {
       }
     },
     removeStaging: (stagingPath) => rm(stagingPath, { force: true, recursive: true }),
-    seedOldCode: whileOpen(seedCourse),
+    seedOldCode: whileOpen((courseId: string, code: string, kind: SharedKind) =>
+      kind === 'program' ? seedProgram(courseId, code) : seedCourse(courseId, code),
+    ),
     store: {
       read: () => maintainersStore.store,
       write: (state) => {
@@ -605,6 +660,12 @@ function openProfileServices(dataDir: string) {
       courseSharing.onPublished(courseId)
     },
     landProgram: landRestoredProgram,
+    // A program that became one maintained by several people (SLJ-268).
+    landSharedProgram: async ({ oldCode, publicId, publicIndex, sharedKey }) => {
+      const landed = await maintainers.restoreSharedCourse({ kind: 'program', oldCode, publicId, sharedKey })
+      programSharing.adoptRestored({ driveKey: landed.sharedKey, programId: landed.courseId, publicId, publicIndex })
+      return { programId: landed.courseId, title: landed.title }
+    },
     onProgramFound: (program) => programSharing.adoptRestored(program),
     programOnDevice,
     readFile: (filePath) => readFile(filePath, 'utf8'),
@@ -660,15 +721,24 @@ function openProfileServices(dataDir: string) {
       }
       for (const [programId, followed] of followedPrograms) {
         const program = programs.find((candidate) => candidate.id === programId)
+        const source = { id: programId, kind: 'program' as const, title: program?.title ?? programId }
+        const publishers = await readImportedProgramPublishers(programId)
         known.push({
           channel: program?.kind === 'channel' ? { code: followed.driveKey, programId } : null,
-          name: await readImportedProgramPublisherName(programId),
+          name: publishers.find((publisher) => publisher.publisherId === followed.publisherId)?.name ?? null,
           publisherId: followed.publisherId,
-          source: { id: programId, kind: 'program', title: program?.title ?? programId },
+          source,
         })
+        // The other maintainers of one maintained together (SLJ-268).
+        for (const publisher of publishers) {
+          if (publisher.publisherId === followed.publisherId) continue
+          known.push({ channel: null, name: publisher.name, publisherId: publisher.publisherId, source })
+        }
       }
       for (const member of maintainers.knownPublishers()) {
-        const title = courseTitle(member.courseId) ?? member.title ?? member.publicId
+        const here =
+          member.kind === 'program' ? programs.find((program) => program.id === member.courseId)?.title : courseTitle(member.courseId)
+        const title = here ?? member.title ?? member.publicId
         known.push({ publisherId: member.publisherId, source: { id: member.publicId, kind: 'maintainer', title } })
       }
       return known
@@ -1371,6 +1441,10 @@ ipcMain.handle('programs:create', (_event, input: { locale?: unknown; title?: un
 
 ipcMain.handle('programs:update', (_event, manifest: unknown) => {
   if (!isProgramManifest(manifest)) throw new Error('Program data is invalid')
+  // An editor still open from before another maintainer's change was taken.
+  if (profile.maintainers.isStaleProgram(manifest.id, manifest.updatedAt)) {
+    throw new Error('Another maintainer changed this program meanwhile. Open it again to edit the latest version.')
+  }
   return updateProgram(manifest)
 })
 
@@ -1422,6 +1496,11 @@ ipcMain.handle('programs:publish', async (_event, programId: unknown) => {
     throw new Error('The publisher identity is locked: unlock it to publish')
   }
   await readProgram(programId)
+  // One maintained by several people (SLJ-268): the change is proposed.
+  if (profile.maintainers.isShared(programId, 'program')) {
+    const { code, quorum } = await profile.maintainers.publishProgram(programId)
+    return { approval: quorum === null ? null : { quorum }, code }
+  }
   const result = await profile.programSharing.publish(programId)
   const isChannel = programId === profile.programSharingStore.get('ownChannelId')
   // The teacher's seeders keep it too (SLJ-188).
@@ -1429,7 +1508,7 @@ ipcMain.handle('programs:publish', async (_event, programId: unknown) => {
   // Your channel (SLJ-31): your courses carry its name, so they go online
   // again with the new one.
   if (isChannel) profile.courseSharing.onConsentGiven()
-  return result
+  return { ...result, approval: null }
 })
 
 ipcMain.handle('programs:get-sharing', async (_event, programId: unknown) => {
@@ -1558,11 +1637,19 @@ ipcMain.handle('progress:clear-course', (_event, courseId: unknown) => {
 const isPublicId = (value: unknown): value is string => typeof value === 'string' && /^[a-z2-7]{16}$/.test(value)
 const isHash = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value)
 
-ipcMain.handle('maintainers:invite', (_event, input: { courseId?: unknown; publisherId?: unknown }) => {
-  if (!isId(input?.courseId) || typeof input.publisherId !== 'string' || !/^[a-z0-9]{52,64}$/i.test(input.publisherId.trim())) {
+// What a maintainers call is about: `{ courseId }` or `{ programId }` (SLJ-268).
+function parseMaintained(input: { courseId?: unknown; programId?: unknown } | null | undefined): { id: string; kind: SharedKind } {
+  if (isId(input?.courseId) && input?.programId === undefined) return { id: input!.courseId as string, kind: 'course' }
+  if (isId(input?.programId) && input?.courseId === undefined) return { id: input!.programId as string, kind: 'program' }
+  throw new Error('Invalid course or program id')
+}
+
+ipcMain.handle('maintainers:invite', (_event, input: { courseId?: unknown; programId?: unknown; publisherId?: unknown }) => {
+  const { id, kind } = parseMaintained(input)
+  if (typeof input.publisherId !== 'string' || !/^[a-z0-9]{52,64}$/i.test(input.publisherId.trim())) {
     throw new Error('Invalid invite')
   }
-  return profile.maintainers.invite(input.courseId, input.publisherId.trim())
+  return profile.maintainers.invite(id, input.publisherId.trim(), kind)
 })
 
 ipcMain.handle('maintainers:accept', (_event, code: unknown) => {
@@ -1570,18 +1657,19 @@ ipcMain.handle('maintainers:accept', (_event, code: unknown) => {
   return profile.maintainers.accept(code)
 })
 
-ipcMain.handle('maintainers:start-sharing', async (_event, input: { courseId?: unknown; quorum?: unknown }) => {
-  if (!isId(input?.courseId) || typeof input.quorum !== 'number') throw new Error('Invalid request')
-  await profile.maintainers.startSharing(input.courseId, input.quorum)
+ipcMain.handle('maintainers:start-sharing', async (_event, input: { courseId?: unknown; programId?: unknown; quorum?: unknown }) => {
+  const { id, kind } = parseMaintained(input)
+  if (typeof input.quorum !== 'number') throw new Error('Invalid request')
+  await profile.maintainers.startSharing(id, input.quorum, kind)
 })
 
 // SLJ-70: changes who maintains a shared course, or the rule (another move).
 ipcMain.handle(
   'maintainers:propose-change',
-  async (_event, input: { courseId?: unknown; publisherIds?: unknown; quorum?: unknown }) => {
+  async (_event, input: { courseId?: unknown; programId?: unknown; publisherIds?: unknown; quorum?: unknown }) => {
+    const { id, kind } = parseMaintained(input)
     const ids = input?.publisherIds
     if (
-      !isId(input?.courseId) ||
       typeof input.quorum !== 'number' ||
       !Array.isArray(ids) ||
       ids.length > 50 ||
@@ -1589,13 +1677,20 @@ ipcMain.handle(
     ) {
       throw new Error('Invalid request')
     }
-    await profile.maintainers.proposeChange(input.courseId, { publisherIds: ids as string[], quorum: input.quorum })
+    await profile.maintainers.proposeChange(id, { publisherIds: ids as string[], quorum: input.quorum }, kind)
   },
 )
 
-ipcMain.handle('maintainers:get', (_event, courseId: unknown) => {
-  if (!isId(courseId)) throw new Error('Invalid course id')
-  return profile.maintainers.getInfo(courseId)
+ipcMain.handle('maintainers:get', (_event, target: unknown) => {
+  const { id, kind } = parseMaintained(typeof target === 'string' ? { courseId: target } : (target as { programId?: unknown }))
+  return profile.maintainers.getInfo(id, kind)
+})
+
+// SLJ-268: your copy of a program maintained with others becomes the one
+// online now; edits that aren't online are lost (the editor asks first).
+ipcMain.handle('maintainers:take-latest', async (_event, target: { courseId?: unknown; programId?: unknown }) => {
+  const { id, kind } = parseMaintained(target)
+  await profile.maintainers.takeLatest(id, kind)
 })
 
 ipcMain.handle('maintainers:list-approvals', () => profile.maintainers.listApprovals())
@@ -1693,6 +1788,8 @@ ipcMain.handle('courses:publish-version', async (_event, input: PublishCourseVer
   if (profile.publisherIdentity.isLocked()) {
     throw new Error('The publisher identity is locked: unlock it to publish')
   }
+  // Not a version made without what the other maintainers put online (SLJ-269).
+  await profile.maintainers.assertCanPublish(input.courseId, input.version)
   // "Show on my channel" (SLJ-31): as chosen, else on at a course's first publish.
   const isFirstPublish = !profile.courseSharingStore.get('published')[input.courseId]
   await publishLocalCourseVersion(input)
@@ -1819,6 +1916,7 @@ ipcMain.handle('sharing:get-course-sharing', async (_event, courseId: string) =>
   return {
     ...profile.courseSharing.getInfo(courseId),
     peers: await profile.courseSharing.getPeers(courseId),
+    publishSteps: await getPublishSteps(courseId),
     versions: await profile.courseSharing.getVersions(courseId),
   } satisfies CourseSharingInfo
 })

@@ -19,10 +19,23 @@
 //   history (the shared course's length it builds on): with more than half
 //   needed, that's what keeps two versions from both being approved.
 //
+// A program is maintained the same way (SLJ-268, `kind: 'program'`; `courseId`
+// is then the program's id), with three differences:
+// - it has no versions: `updatedAt` of its program.json tells its revisions
+//   apart, and stands wherever a course has its version;
+// - only an explicit Publish proposes (`publishProgram`), never a start;
+// - once someone else's change is online, each maintainer's own copy takes it
+//   (`syncProgram`), unless it has edits that aren't online: those are kept,
+//   and Publish waits until the maintainer takes the latest (`takeLatest`), so
+//   nobody undoes a change they haven't seen.
+//
 // No Electron dependency: unit-tested in maintainers.test.ts.
 
 import type { CourseChangelogEntry } from '@znamo/course/course-package'
-import type { ApprovalGroup, ApprovalItem } from '@znamo/course/maintainers'
+import type { ApprovalGroup, ApprovalItem, MaintainersInfo, ProposalReview, SharedKind } from '@znamo/course/maintainers'
+import { describeProgramChanges } from '@znamo/course/program-changes'
+import type { SharedCopyState, VersionHistory } from './shared-course-copy'
+import { isProgramManifest, type ProgramManifest } from '@znamo/course/program-package'
 import { compareCourseVersions, isCourseVersion, parseCourseVersion } from '@znamo/course/course-versioning'
 import { normalizePublisherName } from '@znamo/course/publishers'
 import type { MaintainerSelf, MailboxContents, ProposalChange, SharedCourseSpecInput } from './bare-worker'
@@ -94,6 +107,17 @@ export type SharedCourseRecord = {
   // The course's own id on this device: the owner's from the start, an
   // invited maintainer's once the shared course has landed here.
   courseId: string | null
+  // Unset for a course.
+  kind?: 'program'
+  // A program's: the revision this device's copy was last the same as (what
+  // it published, or took); the one online as last seen; and the last one
+  // taken from the others.
+  baseVersion?: string
+  onlineVersion?: string
+  takenVersion?: string
+  // A course's (SLJ-269): someone else's version is online that this copy
+  // doesn't have, as last checked (`syncCourse`).
+  behind?: boolean
   // Proposals this maintainer answered (approved, or asked to change), by
   // request hash: they no longer wait for us.
   answered: string[]
@@ -148,12 +172,12 @@ type Ops = {
     { sharedKey: string },
   ]
   createInvite: [{ invitee: string; publicId: string }, { code: string }]
-  downloadShared: [{ spec: SharedCourseSpecInput; stagingPath: string }, { courseId: string; version: string }]
+  downloadShared: [{ spec: SharedCourseSpecInput; stagingPath: string }, { courseId: string; kind?: SharedKind; version: string }]
   downloadProposal: [{ length: number; proposalKey: string; stagingPath: string }, { courseId: string; version: string }]
   dropProposal: [{ proposalKey: string }, unknown]
   openProposal: [{ proposalKey: string }, { opened: boolean }]
   followMailbox: [{ key: string }, unknown]
-  moveNotice: [{ courseId: string; publicId: string; sharedKey: string }, unknown]
+  moveNotice: [{ courseId: string; kind?: SharedKind; publicId: string; sharedKey: string }, unknown]
   propose: [
     { index: number; source: unknown; spec: SharedCourseSpecInput; versionPath: string },
     { hash: string; length: number; proposalKey: string; request: string; sharedLength: number },
@@ -162,15 +186,29 @@ type Ops = {
   proposalState: [{ request: string; spec: SharedCourseSpecInput }, { state: 'online' | 'replaced' | 'waiting' }]
   readSharedSource: [
     { sharedKey: string },
-    { courseId: string | null; movedTo: string | null; source: unknown; title: string | null; version: string | null },
+    { courseId: string | null; kind?: SharedKind | null; movedTo: string | null; source: unknown; title: string | null; version: string | null },
   ]
   review: [
     { proposalKey: string; request: string; spec: SharedCourseSpecInput },
-    { changelog: unknown[]; changes: ProposalChange[]; length: number; sharedLength: number },
+    {
+      changelog: unknown[]
+      changes: ProposalChange[]
+      length: number
+      programs?: { after: unknown; before: unknown } | null
+      sharedLength: number
+    },
   ]
   seedShared: [
     { spec: SharedCourseSpecInput },
-    { courseId: string | null; length: number; sharedKey: string; version: string | null },
+    {
+      courseId: string | null
+      // A course's versions, newest first (SLJ-269); null: couldn't be read now.
+      history?: VersionHistory | null
+      kind?: SharedKind | null
+      length: number
+      sharedKey: string
+      version: string | null
+    },
   ]
   self: [{ publicId: string }, MaintainerSelf]
   sign: [{ request: string; spec: SharedCourseSpecInput }, { response: string }]
@@ -181,7 +219,9 @@ export type MaintainersDeps = {
   op: Op
   // The course's published state as a teacher's course: its public id once
   // it's online, its published version and that version's folder.
-  publishedCourse(courseId: string): Promise<{
+  // For a program: its folder as it is here, and its `updatedAt` as the
+  // version; `forPublish`: made ready to go online first.
+  publishedCourse(courseId: string, kind: SharedKind, options?: { forPublish?: boolean }): Promise<{
     code: string | null
     publicId: string | null
     title?: string
@@ -190,14 +230,31 @@ export type MaintainersDeps = {
   }>
   // Keeps the course's old drive shared (the owner's): students still on
   // the old code find the "moved" notice there.
-  seedOldCode(courseId: string, code: string): Promise<void>
+  seedOldCode(courseId: string, code: string, kind: SharedKind): Promise<void>
   // Lands a shared course here as this maintainer's own (editable) course.
-  landCourse(input: { courseId: string; stagingPath: string; version: string }): Promise<unknown>
-  courseOnDevice(courseId: string): Promise<boolean>
+  landCourse(input: { courseId: string; kind: SharedKind; stagingPath: string; version: string }): Promise<unknown>
+  courseOnDevice(courseId: string, kind: SharedKind): Promise<boolean>
+  // Replaces this device's copy of a program with what `download` puts in the
+  // folder it's given. Refused if the copy isn't at `expectedVersion` any more
+  // (edited meanwhile); null: whatever it is.
+  replaceProgram(input: {
+    download: (stagingPath: string) => Promise<unknown>
+    expectedVersion: string | null
+    programId: string
+  }): Promise<void>
+  // This device's own copy of a course next to what's online (SLJ-269,
+  // electron/shared-course-copy.ts).
+  courseCopy: {
+    // Its editor is open: its content mustn't change under it.
+    isOpenInEditor(courseId: string): boolean
+    state(courseId: string, online: VersionHistory): Promise<SharedCopyState | null>
+    take(input: { courseId: string; keepEdits: boolean; online: VersionHistory; stagingPath: string }): Promise<boolean>
+    versionBuildsOn(courseId: string, version: string, online: VersionHistory): Promise<boolean>
+  }
   createStagingPath(): Promise<string>
   removeStaging(stagingPath: string): Promise<void>
   // The course is online at `sharedKey` now: share it from there.
-  onShared(courseId: string): void
+  onShared(courseId: string, kind: SharedKind): void
   setInterval?: (callback: () => void, delayMs: number) => { cancel(): void }
   // "Preview as student" (SLJ-67): an empty folder for a proposal's files,
   // holding a hardlinked copy of `basePath` (the version this device has)
@@ -267,8 +324,8 @@ export function createMaintainers(deps: MaintainersDeps) {
     deps.store.write({ ...state, courses: { ...state.courses, [record.publicId]: record } })
   }
 
-  function recordFor(courseId: string): SharedCourseRecord | null {
-    return Object.values(records()).find((record) => record.courseId === courseId) ?? null
+  function recordFor(courseId: string, kind: SharedKind = 'course'): SharedCourseRecord | null {
+    return Object.values(records()).find((record) => record.courseId === courseId && kindOf(record) === kind) ?? null
   }
 
   function specOf(record: SharedCourseRecord): SharedCourseSpecInput {
@@ -295,6 +352,7 @@ export function createMaintainers(deps: MaintainersDeps) {
       publicId: record.publicId,
       value: {
         generation: record.generation ?? 0,
+        ...(record.kind ? { kind: record.kind } : {}),
         members: record.members,
         pending: record.pending ?? [],
         publicId: record.publicId,
@@ -335,7 +393,7 @@ export function createMaintainers(deps: MaintainersDeps) {
   // else has approved it (`withdrawOwn`).
   async function propose(record: SharedCourseRecord, { first }: { first: boolean }) {
     if (!record.courseId) throw new MaintainersError('NOT_HERE', 'This course is not on this device yet')
-    const published = await deps.publishedCourse(record.courseId)
+    const published = await deps.publishedCourse(record.courseId, kindOf(record), { forPublish: true })
     if (!published.versionPath || !published.version) {
       throw new MaintainersError('NOT_PUBLISHED', 'Publish a version first')
     }
@@ -511,6 +569,8 @@ export function createMaintainers(deps: MaintainersDeps) {
         if (record.removed) return
       } else if (members && members.generation >= (record.generation ?? 0)) {
         record = { ...record, generation: members.generation, members: members.members, quorum: members.quorum }
+        // What was joined: the owner says so, before it lands.
+        if (members.kind && !record.courseId) record = { ...record, kind: members.kind }
         save(record)
       }
     }
@@ -636,7 +696,7 @@ export function createMaintainers(deps: MaintainersDeps) {
     record = await clearDecided(record)
 
     if (record.role === 'owner' && record.sharedKey && record.oldCode && record.courseId) {
-      await deps.seedOldCode(record.courseId, record.oldCode).catch(() => {})
+      await deps.seedOldCode(record.courseId, record.oldCode, kindOf(record)).catch(() => {})
     }
     // Earlier generations' shared courses stay shared, for their notices.
     for (const earlier of record.previous ?? []) {
@@ -651,11 +711,84 @@ export function createMaintainers(deps: MaintainersDeps) {
       if (record.sharedCourseKey !== seeded.sharedKey || movedOnline) {
         record = { ...record, sharedCourseKey: seeded.sharedKey, sharedKey: seeded.version ? seeded.sharedKey : record.sharedKey }
         save(record)
-        if (movedOnline && record.courseId) deps.onShared(record.courseId)
+        if (movedOnline && record.courseId) deps.onShared(record.courseId, kindOf(record))
       }
       if (seeded.courseId && seeded.version && !record.courseId) {
-        await land(record, seeded.courseId)
+        await land(record, seeded.courseId, seeded.kind ?? kindOf(record))
       }
+      if (seeded.version && kindOf(record) === 'program') await syncProgram(publicId, seeded.version)
+      if (seeded.version && kindOf(record) === 'course') await syncCourse(publicId, historyOf(seeded))
+    }
+  }
+
+  // The history of the version online, or null when it isn't known (not read
+  // yet, or a course from before versions had one): then only version numbers
+  // tell what's newer, as before.
+  function historyOf(seeded: { history?: VersionHistory | null; version: string | null }): VersionHistory | null {
+    return seeded.history?.length && seeded.history[0].version === seeded.version ? seeded.history : null
+  }
+
+  // This device's own copy of a course takes the version someone else put
+  // online (SLJ-269), unless it has edits or versions that never went online,
+  // or its editor is open: then it's marked behind, and the maintainer takes
+  // it when they choose (`takeLatest`).
+  async function syncCourse(publicId: string, online: VersionHistory | null) {
+    const { courseId } = records()[publicId]
+    if (!courseId || !online) return
+    let state = await deps.courseCopy.state(courseId, online)
+    if (state === 'older' && !deps.courseCopy.isOpenInEditor(courseId) && (await takeCourse(publicId, online, true))) {
+      state = 'latest'
+    }
+    markBehind(publicId, state === 'older' || state === 'edited')
+  }
+
+  function markBehind(publicId: string, behind: boolean) {
+    const record = records()[publicId]
+    if (Boolean(record.behind) !== behind) save({ ...record, behind })
+  }
+
+  async function takeCourse(publicId: string, online: VersionHistory, keepEdits: boolean): Promise<boolean> {
+    const record = records()[publicId]
+    const stagingPath = await deps.createStagingPath()
+    try {
+      await deps.op('downloadShared', { spec: specOf(record), stagingPath })
+      return await deps.courseCopy.take({ courseId: record.courseId!, keepEdits, online, stagingPath })
+    } finally {
+      await deps.removeStaging(stagingPath).catch(() => {})
+    }
+  }
+
+  // Whether this device's copy of the program has edits that aren't online.
+  async function hasEdits(record: SharedCourseRecord, onlineVersion: string): Promise<boolean> {
+    const { version } = await deps.publishedCourse(record.courseId!, 'program')
+    return version !== null && version !== record.baseVersion && version !== onlineVersion
+  }
+
+  // The program online is at `onlineVersion`: this device's copy takes it if
+  // it's someone else's change and there's nothing here to lose.
+  async function syncProgram(publicId: string, onlineVersion: string) {
+    const record = records()[publicId]
+    if (!record.courseId) return
+    if (record.onlineVersion !== onlineVersion) save({ ...record, onlineVersion })
+    if (record.baseVersion === onlineVersion || !(await deps.courseOnDevice(record.courseId, 'program'))) return
+    const { version } = await deps.publishedCourse(record.courseId, 'program')
+    if (version === onlineVersion) save({ ...records()[publicId], baseVersion: onlineVersion })
+    else if (version === record.baseVersion) await takeOnline(publicId, version ?? null)
+  }
+
+  async function takeOnline(publicId: string, expectedVersion: string | null) {
+    const record = records()[publicId]
+    const taken: { version?: string } = {}
+    await deps.replaceProgram({
+      download: async (stagingPath) => {
+        taken.version = (await deps.op('downloadShared', { spec: specOf(record), stagingPath })).version
+      },
+      expectedVersion,
+      programId: record.courseId!,
+    })
+    const { version } = taken
+    if (version) {
+      save({ ...records()[publicId], baseVersion: version, onlineVersion: version, takenVersion: version })
     }
   }
 
@@ -729,7 +862,7 @@ export function createMaintainers(deps: MaintainersDeps) {
     }
     save(moved)
     await writeMembers(moved)
-    if (moved.courseId) deps.onShared(moved.courseId)
+    if (moved.courseId) deps.onShared(moved.courseId, kindOf(moved))
   }
 
   async function commit(record: SharedCourseRecord, responses: string[]) {
@@ -742,27 +875,47 @@ export function createMaintainers(deps: MaintainersDeps) {
       spec: specOf(record),
     })
     if (proposal.first && record.role === 'owner' && record.courseId) {
-      await deps.op('moveNotice', { courseId: record.courseId, publicId: record.publicId, sharedKey })
+      await deps.op('moveNotice', {
+        courseId: record.courseId,
+        kind: kindOf(record),
+        publicId: record.publicId,
+        sharedKey,
+      })
     }
     await deps.op('dropProposal', { proposalKey: proposal.proposalKey }).catch(() => {})
     const proposals = { ...(record.proposals ?? {}) }
     const entry = proposals[proposal.hash]
     if (entry) proposals[proposal.hash] = { ...entry, decidedAt: now(), state: 'online' }
-    save({ ...record, proposal: null, proposals, sharedKey })
-    if (record.courseId) deps.onShared(record.courseId)
+    save({
+      ...record,
+      // A program's copy here is what went online (or that with later edits).
+      ...(record.kind ? { baseVersion: proposal.version, onlineVersion: proposal.version } : {}),
+      proposal: null,
+      proposals,
+      sharedKey,
+    })
+    if (record.courseId) deps.onShared(record.courseId, kindOf(record))
   }
 
-  async function land(record: SharedCourseRecord, courseId: string) {
-    if (await deps.courseOnDevice(courseId)) {
+  async function land(landing: SharedCourseRecord, courseId: string, kind: SharedKind) {
+    const record: SharedCourseRecord = { ...landing, kind: kind === 'program' ? 'program' : undefined }
+    if (await deps.courseOnDevice(courseId, kind)) {
       save({ ...record, courseId })
+      // A course here already is shared by its own start; a program isn't.
+      if (kind === 'program' && record.sharedKey) deps.onShared(courseId, kind)
       return
     }
     const stagingPath = await deps.createStagingPath()
     try {
       const downloaded = await deps.op('downloadShared', { spec: specOf(record), stagingPath })
-      await deps.landCourse({ courseId: downloaded.courseId, stagingPath, version: downloaded.version })
-      save({ ...records()[record.publicId], courseId: downloaded.courseId })
-      deps.onShared(downloaded.courseId)
+      if ((downloaded.kind ?? kind) !== kind) throw new MaintainersError('WRONG_KIND', "What's shared isn't what was expected")
+      await deps.landCourse({ courseId: downloaded.courseId, kind, stagingPath, version: downloaded.version })
+      save({
+        ...records()[record.publicId],
+        ...(kind === 'program' ? { baseVersion: downloaded.version, kind, onlineVersion: downloaded.version } : {}),
+        courseId: downloaded.courseId,
+      })
+      deps.onShared(downloaded.courseId, kind)
     } finally {
       await deps.removeStaging(stagingPath).catch(() => {})
     }
@@ -850,9 +1003,11 @@ export function createMaintainers(deps: MaintainersDeps) {
     // The owner: a code that lets one person join as a maintainer: the
     // publisher `invitee` (their publisher id), who proves it when joining
     // (SLJ-67). The rule (how many must approve) is chosen when sharing starts.
-    async invite(courseId: string, invitee: string): Promise<{ code: string }> {
-      const published = await deps.publishedCourse(courseId)
-      if (!published.publicId) throw new MaintainersError('NOT_PUBLISHED', 'Publish the course before inviting maintainers')
+    async invite(courseId: string, invitee: string, kind: SharedKind = 'course'): Promise<{ code: string }> {
+      // A maintainer's: shared by its owner, whatever number it has there.
+      if (recordFor(courseId, kind)?.role === 'maintainer') throw new MaintainersError('NOT_OWNER', `Only the ${kind}'s owner invites`)
+      const published = await deps.publishedCourse(courseId, kind)
+      if (!published.publicId) throw new MaintainersError('NOT_PUBLISHED', `Publish the ${kind} before inviting maintainers`)
       const publicId = published.publicId
       return serial(publicId, async () => {
         const existing = records()[publicId]
@@ -867,6 +1022,7 @@ export function createMaintainers(deps: MaintainersDeps) {
             approvedAt: {},
             changesRequested: {},
             courseId,
+            ...(kind === 'program' ? { kind } : {}),
             proposals: {},
             members: [self],
             nextProposalIndex: 0,
@@ -936,11 +1092,11 @@ export function createMaintainers(deps: MaintainersDeps) {
 
     // The owner: proposes the course's current version as the shared
     // course's first, under the rule (`quorum`: how many must approve).
-    async startSharing(courseId: string, quorum: number): Promise<SharedProposal> {
-      const found = recordFor(courseId)
+    async startSharing(courseId: string, quorum: number, kind: SharedKind = 'course'): Promise<SharedProposal> {
+      const found = recordFor(courseId, kind)
       if (!found || found.role !== 'owner') throw new MaintainersError('NOT_OWNER', 'Invite maintainers first')
       if (found.members.length < 2) throw new MaintainersError('NO_MAINTAINERS', 'Nobody has joined yet')
-      if (found.sharedKey) throw new MaintainersError('ALREADY_SHARED', 'This course is shared already')
+      if (found.sharedKey) throw new MaintainersError('ALREADY_SHARED', `This ${kind} is shared already`)
       assertRule(quorum, found.members.length)
       return serial(found.publicId, async () => {
         const record = { ...records()[found.publicId], quorum }
@@ -959,7 +1115,7 @@ export function createMaintainers(deps: MaintainersDeps) {
       return serial(record.publicId, async () => {
         const current = records()[record.publicId]
         const seeded = await deps.op('seedShared', { spec: specOf(current) })
-        const published = await deps.publishedCourse(courseId)
+        const published = await deps.publishedCourse(courseId, 'course')
         const isNewer =
           published.version &&
           (!seeded.version ||
@@ -970,11 +1126,75 @@ export function createMaintainers(deps: MaintainersDeps) {
           (entry) => entry.mine && entry.state === 'withdrawn' && entry.version === published.version,
         )
         // A change of maintainers waiting (SLJ-70) goes first.
-        if (canPropose && isNewer && !withdrawn && !current.proposal?.change && current.proposal?.version !== published.version) {
+        // Never one made without the version online (SLJ-269): approved, it
+        // would undo it. `assertCanPublish` says so at Publish.
+        const online = historyOf(seeded)
+        const buildsOnLatest =
+          !online || !published.version || (await deps.courseCopy.versionBuildsOn(courseId, published.version, online))
+        if (canPropose && isNewer && buildsOnLatest && !withdrawn && !current.proposal?.change && current.proposal?.version !== published.version) {
           await propose(current, { first: false })
         }
         return seeded.sharedKey
       })
+    },
+
+    // Before a Publish of a shared course's version: refused (BEHIND) when
+    // someone else's version went online that it wasn't made from (SLJ-269).
+    async assertCanPublish(courseId: string, version: string): Promise<void> {
+      const found = recordFor(courseId)
+      if (!found?.sharedKey || found.removed) return
+      await serial(found.publicId, async () => {
+        const online = historyOf(await deps.op('seedShared', { spec: specOf(records()[found.publicId]) }))
+        if (!online || (await deps.courseCopy.versionBuildsOn(courseId, version, online))) return
+        markBehind(found.publicId, true)
+        throw new MaintainersError('BEHIND', "Another maintainer's version is online. Take the latest version, then make your changes again.")
+      })
+    },
+
+    // A Publish of a shared program (SLJ-268): proposes this device's copy.
+    // `quorum`: how many must approve it; null when there was nothing to
+    // propose. Refused (BEHIND) when someone else's change went online that
+    // this copy, edited since, doesn't have.
+    async publishProgram(programId: string): Promise<{ code: string; quorum: number | null }> {
+      const found = recordFor(programId, 'program')
+      if (!found?.sharedKey || found.removed) throw new MaintainersError('NOT_SHARED', 'This program is not shared')
+      return serial(found.publicId, async () => {
+        const { sharedKey, version } = await deps.op('seedShared', { spec: specOf(records()[found.publicId]) })
+        if (version) await syncProgram(found.publicId, version)
+        const record = records()[found.publicId]
+        if (version && record.baseVersion !== version) {
+          throw new MaintainersError('BEHIND', "Another maintainer's change is online. Take the latest version, then make your changes again.")
+        }
+        const published = await deps.publishedCourse(programId, 'program')
+        if (published.version === record.baseVersion) return { code: sharedKey, quorum: null }
+        if (record.proposal && !record.proposal.change && record.proposal.version === published.version) {
+          return { code: sharedKey, quorum: record.quorum }
+        }
+        await propose(record, { first: false })
+        return { code: sharedKey, quorum: record.quorum }
+      })
+    },
+
+    // This device's copy of a shared program or course replaced with what's
+    // online, its own edits included (the maintainer asked for it).
+    async takeLatest(id: string, kind: SharedKind = 'course'): Promise<void> {
+      const found = recordFor(id, kind)
+      if (!found?.sharedKey || found.removed) throw new MaintainersError('NOT_SHARED', `This ${kind} is not shared`)
+      await serial(found.publicId, async () => {
+        if (kind === 'program') return takeOnline(found.publicId, null)
+        const online = historyOf(await deps.op('seedShared', { spec: specOf(records()[found.publicId]) }))
+        if (!online) throw new MaintainersError('NOT_READ', "The latest version can't be read right now. Try again when another maintainer is online.")
+        await takeCourse(found.publicId, online, false)
+        markBehind(found.publicId, false)
+      })
+    },
+
+    // Whether a program.json last changed at `updatedAt` is from before the
+    // others' latest change was taken here: an editor left open must not save
+    // it over that.
+    isStaleProgram(programId: string, updatedAt: string): boolean {
+      const taken = recordFor(programId, 'program')?.takenVersion
+      return taken !== undefined && Date.parse(updatedAt) < Date.parse(taken)
     },
 
     // The owner: changes who maintains the course, or the rule (SLJ-70).
@@ -983,10 +1203,10 @@ export function createMaintainers(deps: MaintainersDeps) {
     // shared course (a new code; students follow on their own), once the
     // current maintainers approve under the current rule and the new ones
     // under the new rule. The course's content stays as it is online.
-    async proposeChange(courseId: string, input: { publisherIds: string[]; quorum: number }): Promise<SharedProposal> {
-      const found = recordFor(courseId)
+    async proposeChange(courseId: string, input: { publisherIds: string[]; quorum: number }, kind: SharedKind = 'course'): Promise<SharedProposal> {
+      const found = recordFor(courseId, kind)
       if (!found || found.role !== 'owner' || found.removed) {
-        throw new MaintainersError('NOT_OWNER', 'Only the course owner changes its maintainers')
+        throw new MaintainersError('NOT_OWNER', `Only the ${kind}'s owner changes its maintainers`)
       }
       if (!found.sharedKey) throw new MaintainersError('NOT_SHARED', 'This course is not shared yet')
       return serial(found.publicId, async () => {
@@ -1008,7 +1228,7 @@ export function createMaintainers(deps: MaintainersDeps) {
           throw new MaintainersError('UNKNOWN_MAINTAINER', 'Only maintainers and people who joined with an invite can be chosen')
         }
         if (members.length < 2) {
-          throw new MaintainersError('NO_MAINTAINERS', 'A course maintained together needs at least two maintainers')
+          throw new MaintainersError('NO_MAINTAINERS', 'Maintaining it together needs at least two maintainers')
         }
         assertRule(input.quorum, members.length)
         const same =
@@ -1022,9 +1242,17 @@ export function createMaintainers(deps: MaintainersDeps) {
         const spec = specOf(record)
         const generation = record.generation ?? 0
         const seeded = await deps.op('seedShared', { spec })
-        const published = await deps.publishedCourse(courseId)
+        const published = await deps.publishedCourse(courseId, kind)
+        if (kind === 'program' && seeded.version && (await hasEdits(record, seeded.version))) {
+          throw new MaintainersError('NOT_LATEST', "This program has changes that aren't online yet. Publish them first, or take the latest version.")
+        }
         if (!published.versionPath || !seeded.version || published.version !== seeded.version) {
           throw new MaintainersError('NOT_LATEST', "The version online isn't the one published here yet. Change the maintainers once it is.")
+        }
+        // The same number isn't enough: both may have made one (SLJ-269).
+        const online = kind === 'course' ? historyOf(seeded) : null
+        if (online && !(await deps.courseCopy.versionBuildsOn(courseId, published.version, online))) {
+          throw new MaintainersError('NOT_LATEST', "Another maintainer's version is online. Take the latest version first.")
         }
         if (record.approvedAt[spotKey(generation, seeded.length)]) {
           throw new MaintainersError('ALREADY_APPROVED', "You approved another version for this point in the course's history.")
@@ -1111,7 +1339,7 @@ export function createMaintainers(deps: MaintainersDeps) {
     // moved to a shared one. Takes up maintaining it again from what the
     // shared course says (its maintainers, with their mailboxes, and the
     // rule), and lands its latest version here.
-    async restoreSharedCourse(input: { oldCode: string; publicId: string; sharedKey: string }): Promise<{
+    async restoreSharedCourse(input: { kind?: SharedKind; oldCode: string; publicId: string; sharedKey: string }): Promise<{
       courseId: string
       // The latest shared course's key: the course's code now.
       sharedKey: string
@@ -1134,11 +1362,13 @@ export function createMaintainers(deps: MaintainersDeps) {
         if (!parsed || !shared.courseId) throw new MaintainersError('NOT_SHARED', "This shared course can't be read")
         const self = await deps.op('self', { publicId: input.publicId })
         const role = parsed.ownerPublisherId === self.publisherId ? 'owner' : 'maintainer'
+        const kind = input.kind ?? 'course'
         const record: SharedCourseRecord = {
           answered: [],
           approvedAt: {},
           changesRequested: {},
           courseId: null,
+          ...(kind === 'program' ? { kind } : {}),
           proposals: {},
           generation: parsed.generation,
           members: parsed.members,
@@ -1158,15 +1388,16 @@ export function createMaintainers(deps: MaintainersDeps) {
         // (continued from its history, never forked: maintainers.cjs), for
         // maintainers who join again from a new computer.
         if (role === 'owner') await writeMembers(record)
-        await land(record, shared.courseId)
+        await land(record, shared.courseId, kind)
+        if (kind === 'program' && shared.version) await syncProgram(input.publicId, shared.version)
         return { courseId: shared.courseId, sharedKey, title: shared.title ?? '' }
       })
     },
 
     // Removed from its maintainers (SLJ-70), the course is this device's
     // own again.
-    isShared(courseId: string): boolean {
-      const record = recordFor(courseId)
+    isShared(courseId: string, kind: SharedKind = 'course'): boolean {
+      const record = recordFor(courseId, kind)
       return Boolean(record?.sharedKey) && !record?.removed
     },
 
@@ -1206,13 +1437,14 @@ export function createMaintainers(deps: MaintainersDeps) {
     // Who this profile maintains courses with (Publishers, SLJ-108): every
     // other maintainer and joined person of each course it still maintains,
     // with the course's id on this device (when it's here) and title.
-    knownPublishers(): { courseId: string | null; publicId: string; publisherId: string; title: string | null }[] {
+    knownPublishers(): { courseId: string | null; kind: SharedKind; publicId: string; publisherId: string; title: string | null }[] {
       return Object.values(records())
         .filter((record) => !record.removed)
         .flatMap((record) => {
           const title = record.proposal?.title ?? Object.values(record.proposals ?? {}).find((entry) => entry.title)?.title ?? null
           return [...record.members, ...(record.pending ?? [])].map((member) => ({
             courseId: record.courseId,
+            kind: kindOf(record),
             publicId: record.publicId,
             publisherId: member.publisherId,
             title,
@@ -1221,8 +1453,8 @@ export function createMaintainers(deps: MaintainersDeps) {
     },
 
     // What the course's maintainer panel shows.
-    getInfo(courseId: string) {
-      const record = recordFor(courseId)
+    getInfo(courseId: string, kind: SharedKind = 'course'): MaintainersInfo | null {
+      const record = recordFor(courseId, kind)
       if (!record) return null
       const change = record.proposal?.change
       return {
@@ -1240,10 +1472,16 @@ export function createMaintainers(deps: MaintainersDeps) {
               version: record.proposal.version,
             }
           : null,
+        isBehind:
+          !record.removed &&
+          (kindOf(record) === 'course'
+            ? Boolean(record.behind)
+            : record.onlineVersion !== undefined && record.onlineVersion !== record.baseVersion),
         quorum: record.quorum,
         removed: Boolean(record.removed),
         role: record.role,
         sharedKey: record.sharedKey,
+        takenVersion: record.takenVersion ?? null,
       }
     },
 
@@ -1261,6 +1499,7 @@ export function createMaintainers(deps: MaintainersDeps) {
           from: entry.from,
           group: groupOf(record, entry),
           hash: entry.hash,
+          kind: kindOf(record),
           mine: entry.mine,
           // Who hasn't approved yet, while it waits.
           missing:
@@ -1285,17 +1524,18 @@ export function createMaintainers(deps: MaintainersDeps) {
     async review(
       publicId: string,
       hash: string,
-    ): Promise<{ changes: ProposalChange[]; releaseNotes: CourseChangelogEntry[]; version: string }> {
+    ): Promise<ProposalReview> {
       const record = records()[publicId]
       const item = reviewable(record, hash)
       const spec = specOf(record)
-      const { changelog, changes } = await deps.op('review', { proposalKey: item.proposalKey, request: item.request, spec })
+      const { changelog, changes, programs } = await deps.op('review', { proposalKey: item.proposalKey, request: item.request, spec })
       const { version: onlineVersion } = await deps.op('seedShared', { spec })
       // The version's bookkeeping (its file hashes, its release notes'
       // history) isn't something to review.
       const content = changes.filter((change) => !BOOKKEEPING_FILES.has(change.path))
       return {
         changes: content,
+        programChanges: kindOf(record) === 'program' ? programChangesOf(record, programs) : null,
         releaseNotes: notesSince(Array.isArray(changelog) ? changelog : [], onlineVersion, item.version),
         version: item.version,
       }
@@ -1305,10 +1545,11 @@ export function createMaintainers(deps: MaintainersDeps) {
     // device, in a folder of their own. Returns where, and its course id.
     async preview(publicId: string, hash: string): Promise<{ courseId: string; path: string; version: string }> {
       const record = records()[publicId]
+      if (record?.kind === 'program') throw new MaintainersError('NO_PREVIEW', "A program's change can't be previewed")
       const item = reviewable(record, hash)
       const spec = specOf(record)
       const { length } = await deps.op('review', { proposalKey: item.proposalKey, request: item.request, spec })
-      const base = record.courseId ? (await deps.publishedCourse(record.courseId)).versionPath : null
+      const base = record.courseId ? (await deps.publishedCourse(record.courseId, 'course')).versionPath : null
       const stagingPath = await deps.createPreviewPath(hash, base)
       const downloaded = await deps.op('downloadProposal', { length, proposalKey: item.proposalKey, stagingPath })
       return { courseId: downloaded.courseId, path: stagingPath, version: downloaded.version }
@@ -1351,16 +1592,18 @@ export function createMaintainers(deps: MaintainersDeps) {
         const value: { generation: number; response?: string; responseNext?: string; spot?: number } = { generation }
         const approvedAt = { ...record.approvedAt }
         if (!change || inCurrent) {
-          const { changes, sharedLength } = await deps
+          const { changes, programs, sharedLength } = await deps
             .op('review', { proposalKey: item.proposalKey, request: item.request, spec })
             .catch((error) => {
               // Another version took its spot meanwhile.
               if ((error as { code?: unknown })?.code === 'NOT_LATEST' || /latest version/.test(String(error))) markReplaced(record, hash)
               throw error
             })
+          // Only a program students' apps can read, and still this one.
+          if (kindOf(record) === 'program') programChangesOf(record, programs)
           // The moved notice changes nothing else in the course.
           if (change && changes.some((entry) => !BOOKKEEPING_FILES.has(entry.path))) {
-            throw new MaintainersError('CHANGE_MISMATCH', 'This change of maintainers also changes the course')
+            throw new MaintainersError('CHANGE_MISMATCH', `This change of maintainers also changes the ${kindOf(record)}`)
           }
           const spot = spotKey(generation, sharedLength)
           const earlier = approvedAt[spot]
@@ -1426,6 +1669,22 @@ export function createMaintainers(deps: MaintainersDeps) {
       })
     },
   }
+}
+
+function kindOf(record: Pick<SharedCourseRecord, 'kind'>): SharedKind {
+  return record.kind ?? 'course'
+}
+
+// What a proposed change of a program does. The proposer's file is remote
+// data: refused if it isn't a program, or is another one than this.
+function programChangesOf(record: SharedCourseRecord, programs: { after: unknown; before: unknown } | null | undefined) {
+  const isProgram = (value: unknown): value is ProgramManifest => isProgramManifest(value) && value.kind !== 'channel'
+  const after = programs?.after
+  const before = programs?.before ?? null
+  const isThisOne =
+    isProgram(after) && (!record.courseId || after.id === record.courseId) && (!isProgram(before) || before.id === after.id)
+  if (!isThisOne) throw new MaintainersError('DAMAGED', "The proposed program can't be read")
+  return describeProgramChanges(isProgram(before) ? before : null, after)
 }
 
 const BOOKKEEPING_FILES = new Set(['/version-meta.json', '/changelog.json'])
@@ -1541,13 +1800,16 @@ function parseGeneration(value: unknown): number | null {
   return Number.isInteger(value) && (value as number) >= 0 ? (value as number) : null
 }
 
-function parseMembers(value: unknown, publicId: string): { generation: number; members: Member[]; quorum: number } | null {
-  const data = value as { generation?: unknown; members?: unknown; publicId?: unknown; quorum?: unknown } | null
+function parseMembers(
+  value: unknown,
+  publicId: string,
+): { generation: number; kind?: 'program'; members: Member[]; quorum: number } | null {
+  const data = value as { generation?: unknown; kind?: unknown; members?: unknown; publicId?: unknown; quorum?: unknown } | null
   if (!data || data.publicId !== publicId || typeof data.quorum !== 'number') return null
   const members = parseMemberList(data.members)
   const generation = parseGeneration(data.generation)
   if (!members || members.length === 0 || generation === null) return null
-  return { generation, members, quorum: data.quorum }
+  return { generation, ...(data.kind === 'program' ? { kind: data.kind } : {}), members, quorum: data.quorum }
 }
 
 // A change's description in a proposal (SLJ-70), checked: remote data.

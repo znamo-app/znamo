@@ -25,7 +25,8 @@ import { getProfileDataDir } from './profile-context'
 import { getPublishedCoursePackagePath } from './course-paths'
 import { isValidCourseId } from '@znamo/course/course-id'
 import type { RemoteCourseVersion } from './course-sharing'
-import type { TransferInfo } from '@znamo/course/sharing'
+import type { SharedKind } from '@znamo/course/maintainers'
+import type { TransferInfo, TransferStep } from '@znamo/course/sharing'
 import type { ActivityPayload, ActivityWorkerTotals } from '@znamo/course/course-activity'
 import type { BoardCursor, BoardModeration, BoardModerationChanges, BoardWorkerMessage, BoardWorkerPage } from '@znamo/course/course-board'
 
@@ -132,7 +133,18 @@ export async function publishCourse(
     coursePath,
     publicIndex,
     publisherName,
+    transferId: publishTransferId(courseId),
   })
+}
+
+// A Publish's steps are polled like a download's (getTransfer).
+function publishTransferId(courseId: string): string {
+  return `publish-${courseId}`
+}
+
+// The steps of the course's Publish that's running or just finished, else null.
+export async function getPublishSteps(courseId: string): Promise<TransferStep[] | null> {
+  return (await getTransfer(publishTransferId(courseId)).catch(() => null))?.steps ?? null
 }
 
 export type ImportedCourseSource = {
@@ -144,7 +156,9 @@ export type ImportedCourseSource = {
   kind: 'course' | 'program'
   programId: string
   driveKey: string
-  // Claimed by the course's source.json; unverified until SLJ-18.
+  // Proven by the version's signature (SLJ-18); otherwise `publisherId` is
+  // only what the course's source.json claims.
+  publisherConfirmed: boolean
   publisherId: string
 }
 
@@ -165,6 +179,7 @@ export async function importCourse(driveKey: string, transferId?: string): Promi
     driveKey: result.driveKey ?? '',
     kind: result.kind === 'program' ? 'program' : 'course',
     programId: result.programId ?? '',
+    publisherConfirmed: result.publisherConfirmed === true,
     publisherId: result.publisherId ?? '',
   }
 }
@@ -216,6 +231,8 @@ export async function peekCourse(
   // checked by `foundCodeFromPeek`.
   outline?: unknown
   peers?: number
+  // Proven by the version's signature (SLJ-18), not only claimed.
+  publisherConfirmed?: boolean
   publisherId: string | null
   publisherName?: string | null
 }> {
@@ -331,6 +348,8 @@ export async function findCourse(input: {
 
 export type FoundProgram = {
   driveKey: string
+  // Where it continues, once maintained by several people (SLJ-268).
+  movedTo?: string | null
   programId: string
   publicId: string
   publisherId: string
@@ -384,12 +403,12 @@ type SharedCourseOps = {
     { sharedKey: string },
   ]
   createInvite: [{ invitee: string; publicId: string }, { code: string }]
-  downloadShared: [{ spec: SharedCourseSpecInput; stagingPath: string }, { courseId: string; version: string }]
+  downloadShared: [{ spec: SharedCourseSpecInput; stagingPath: string }, { courseId: string; kind?: SharedKind; version: string }]
   downloadProposal: [{ length: number; proposalKey: string; stagingPath: string }, { courseId: string; version: string }]
   dropProposal: [{ proposalKey: string }, { cleared: boolean }]
   openProposal: [{ proposalKey: string }, { opened: boolean }]
   followMailbox: [{ key: string }, Record<string, never>]
-  moveNotice: [{ courseId: string; publicId: string; sharedKey: string }, Record<string, never>]
+  moveNotice: [{ courseId: string; kind?: SharedKind; publicId: string; sharedKey: string }, Record<string, never>]
   propose: [
     { index: number; source: unknown; spec: SharedCourseSpecInput; versionPath: string },
     { hash: string; length: number; proposalKey: string; request: string; sharedLength: number },
@@ -398,15 +417,29 @@ type SharedCourseOps = {
   proposalState: [{ request: string; spec: SharedCourseSpecInput }, { state: 'online' | 'replaced' | 'waiting' }]
   readSharedSource: [
     { sharedKey: string },
-    { courseId: string | null; movedTo: string | null; source: unknown; title: string | null; version: string | null },
+    { courseId: string | null; kind?: SharedKind | null; movedTo: string | null; source: unknown; title: string | null; version: string | null },
   ]
   review: [
     { proposalKey: string; request: string; spec: SharedCourseSpecInput },
-    { changelog: unknown[]; changes: ProposalChange[]; length: number; sharedLength: number },
+    {
+      changelog: unknown[]
+      changes: ProposalChange[]
+      length: number
+      // A program's program.json as proposed and as online now (null: none yet).
+      programs?: { after: unknown; before: unknown } | null
+      sharedLength: number
+    },
   ]
   seedShared: [
     { spec: SharedCourseSpecInput },
-    { courseId: string | null; length: number; sharedKey: string; version: string | null },
+    {
+      courseId: string | null
+      history?: { cutAt: string; version: string }[] | null
+      kind?: SharedKind | null
+      length: number
+      sharedKey: string
+      version: string | null
+    },
   ]
   self: [{ publicId: string }, MaintainerSelf]
   sign: [{ request: string; spec: SharedCourseSpecInput }, { response: string }]

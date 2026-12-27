@@ -3,7 +3,9 @@ import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { dialog, shell } from "electron";
+import { copyFileAtomic, writeFileAtomic } from "./atomic-write";
 import { createStructureId, slugForTitle } from "./course-order";
+import { inTurn } from "./in-turn";
 import {
   lessonFilePattern,
   orderIds,
@@ -378,29 +380,12 @@ async function setUpLocalCoursesRoot(localCoursesRoot: string): Promise<string> 
 }
 
 export async function removeLocalCourse(courseId: string): Promise<void> {
-  assertValidCourseId(courseId);
-
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseRootPath = path.join(localCoursesRoot, courseId);
-  const resolvedCourseRootPath = path.resolve(courseRootPath);
-  const relativeToCoursesRoot = path.relative(
-    localCoursesRoot,
-    resolvedCourseRootPath,
+  await inCourseTurn(courseId, (localCoursesRoot) =>
+    fs.rm(resolveCourseRootPath(localCoursesRoot, courseId), { force: true, recursive: true }),
   );
 
-  if (
-    relativeToCoursesRoot.startsWith("..") ||
-    path.isAbsolute(relativeToCoursesRoot)
-  ) {
-    throw new Error(`Invalid course id "${courseId}"`);
-  }
-
-  await fs.rm(resolvedCourseRootPath, {
-    force: true,
-    recursive: true,
-  });
-
   if (bundledSeedCourseIdSet.has(courseId)) {
+    const localCoursesRoot = await ensureLocalCoursesRoot();
     const bundledSeedState = await readBundledSeedState(localCoursesRoot);
 
     if (!bundledSeedState.removedCourseIds.includes(courseId)) {
@@ -530,20 +515,6 @@ function resolveCourseRootPath(localCoursesRoot: string, courseId: string): stri
 }
 
 // Also used for programs (program-paths.ts).
-export async function writeFileAtomic(targetPath: string, contents: string): Promise<void> {
-  const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}`;
-
-  await fs.writeFile(tmpPath, contents);
-  await fs.rename(tmpPath, targetPath);
-}
-
-async function copyFileAtomic(sourcePath: string, targetPath: string): Promise<void> {
-  const tmpPath = `${targetPath}.tmp-${process.pid}-${Date.now()}`;
-
-  await fs.copyFile(sourcePath, tmpPath);
-  await fs.rename(tmpPath, targetPath);
-}
-
 async function pathExists(targetPath: string): Promise<boolean> {
   try {
     await fs.access(targetPath);
@@ -890,25 +861,39 @@ async function recoverInterruptedDraftReplacements(localCoursesRoot: string): Pr
   );
 }
 
-function resolveSectionDirectoryPath(
-  courseDirectoryPath: string,
-  sectionId: string,
-): string {
-  const sectionDirectoryPath = path.join(courseDirectoryPath, sectionId);
-  const resolvedSectionDirectoryPath = path.resolve(sectionDirectoryPath);
-  const relativeToCourseDirectory = path.relative(
-    courseDirectoryPath,
-    resolvedSectionDirectoryPath,
-  );
-
-  if (
-    relativeToCourseDirectory.startsWith("..") ||
-    path.isAbsolute(relativeToCourseDirectory)
-  ) {
-    throw new Error(`Invalid section id "${sectionId}"`);
+// Sections, lessons and section tests are files and folders named by their id,
+// and an id comes from the window or from an agent: checked here, where it
+// becomes a path, against what the readers list (course-order.ts). So it can't
+// lead out of the course, or to another file of the section.
+function resolveSectionDirectoryPath(courseDirectoryPath: string, sectionId: string): string {
+  if (!sectionDirectoryPattern.test(sectionId)) {
+    throw new Error(`Invalid section id "${String(sectionId)}"`);
   }
 
-  return resolvedSectionDirectoryPath;
+  return path.join(courseDirectoryPath, sectionId);
+}
+
+function resolveLessonFilePath(sectionDirectoryPath: string, lessonId: string): string {
+  if (!lessonFilePattern.test(`${lessonId}.json`)) {
+    throw new Error(`Invalid lesson id "${String(lessonId)}"`);
+  }
+
+  return path.join(sectionDirectoryPath, `${lessonId}.json`);
+}
+
+// The test that belongs to a lesson, next to it.
+function resolveLessonTestFilePath(sectionDirectoryPath: string, lessonId: string): string {
+  resolveLessonFilePath(sectionDirectoryPath, lessonId);
+
+  return path.join(sectionDirectoryPath, `${resolveTestIdForLesson(lessonId)}.json`);
+}
+
+function resolveSectionTestFilePath(sectionDirectoryPath: string, testId: string): string {
+  if (!sectionTestFilePattern.test(`${testId}.json`)) {
+    throw new Error(`Invalid test id "${String(testId)}"`);
+  }
+
+  return path.join(sectionDirectoryPath, `${testId}.json`);
 }
 
 async function readCourseManifest(
@@ -929,6 +914,95 @@ async function writeCourseManifest(
   await writeFileAtomic(
     path.join(courseDirectoryPath, "course.json"),
     JSON.stringify(manifest, null, 2),
+  );
+}
+
+type OpenDraft = {
+  courseDirectoryPath: string;
+  // What the draft's course.json holds; assign a new one to change it.
+  manifest: CourseManifest & Record<string, unknown>;
+};
+
+async function openDraft(localCoursesRoot: string, courseId: string): Promise<OpenDraft> {
+  const courseDirectoryPath = resolveCourseDirectoryPath(localCoursesRoot, courseId);
+  const manifest = await readCourseManifest(courseDirectoryPath);
+
+  if (manifest.status !== "draft") {
+    throw new Error(`Course "${courseId}" is not a draft`);
+  }
+
+  return { courseDirectoryPath, manifest };
+}
+
+// Everything that writes a course's own files takes its turn here, one at a
+// time per course: they read files, change them and write them back, and the
+// editor saves several things at once (a test's questions and its title).
+async function inCourseTurn<T>(courseId: string, job: (localCoursesRoot: string) => Promise<T>): Promise<T> {
+  const localCoursesRoot = await ensureLocalCoursesRoot();
+
+  return inTurn(resolveCourseRootPath(localCoursesRoot, courseId), () => job(localCoursesRoot));
+}
+
+// Every edit of a draft goes through here: in its turn, only on a draft, and
+// with the course's `updatedAt` moved once `change` is done. An edit that
+// fails leaves course.json as it was. `change` must not call another edit of
+// the course, nor wait for the person (a dialog): edits behind it would wait.
+function editDraft<T>(courseId: string, change: (draft: OpenDraft) => Promise<T>): Promise<T> {
+  return inCourseTurn(courseId, async (localCoursesRoot) => {
+    const draft = await openDraft(localCoursesRoot, courseId);
+    const result = await change(draft);
+
+    await writeCourseManifest(draft.courseDirectoryPath, {
+      ...draft.manifest,
+      updatedAt: new Date().toISOString(),
+    });
+
+    return result;
+  });
+}
+
+// An edit inside one section, which has to exist.
+function editDraftSection<T>(
+  { courseId, sectionId }: { courseId: string; sectionId: string },
+  change: (draft: OpenDraft, sectionDirectoryPath: string) => Promise<T>,
+): Promise<T> {
+  return editDraft(courseId, async (draft) => {
+    const sectionDirectoryPath = resolveSectionDirectoryPath(draft.courseDirectoryPath, sectionId);
+
+    if (!(await pathExists(path.join(sectionDirectoryPath, "section.json")))) {
+      throw new Error(`Section "${sectionId}" does not exist`);
+    }
+
+    return change(draft, sectionDirectoryPath);
+  });
+}
+
+// A lesson's texts or a section's intro, one file per language given.
+async function writeLocaleBodies(
+  sectionDirectoryPath: string,
+  filename: string,
+  bodies: Partial<Record<Locale, { body: string }>>,
+  setting: SerbianScriptSetting | undefined,
+): Promise<void> {
+  const entries = Object.entries(bodies) as [Locale, { body: string } | undefined][];
+  const unknownLocale = entries.find(([locale]) => !isLocale(locale));
+
+  // It becomes a folder name.
+  if (unknownLocale) {
+    throw new Error(`Unknown language "${unknownLocale[0]}"`);
+  }
+
+  await Promise.all(
+    withGeneratedLessonBody(entries, setting).map(async ([locale, content]) => {
+      if (!content) {
+        return;
+      }
+
+      const localeDirectoryPath = path.join(sectionDirectoryPath, "locales", locale);
+
+      await fs.mkdir(localeDirectoryPath, { recursive: true });
+      await writeFileAtomic(path.join(localeDirectoryPath, filename), content.body);
+    }),
   );
 }
 
@@ -1338,134 +1412,93 @@ export async function createLocalCourseDraft(
   return { courseId };
 }
 
-export async function createLocalCourseSection(
+export function createLocalCourseSection(
   input: CreateCourseSectionInput,
 ): Promise<{ sectionId: string }> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraft(input.courseId, async (draft) => {
+    const { courseDirectoryPath, manifest } = draft;
+    const normalizedTitle = input.title.trim();
+    const normalizedDescription = input.description?.trim() ?? "";
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    if (!normalizedTitle) {
+      throw new Error("Section title is required");
+    }
 
-  const normalizedTitle = input.title.trim();
-  const normalizedDescription = input.description?.trim() ?? "";
+    if (
+      await hasSiblingSectionWithTitle(
+        courseDirectoryPath,
+        manifest.defaultLocale,
+        normalizedTitle,
+      )
+    ) {
+      throw new Error(`A section titled "${normalizedTitle}" already exists`);
+    }
 
-  if (!normalizedTitle) {
-    throw new Error("Section title is required");
-  }
+    const sectionSlug = slugForTitle(normalizedTitle, "untitled-section");
+    const sectionIdsBefore = await listSectionIds(courseDirectoryPath);
+    const sectionId = await createStructureId("section", sectionSlug, (id) =>
+      pathExists(path.join(courseDirectoryPath, id)),
+    );
+    const sectionDirectoryPath = path.join(courseDirectoryPath, sectionId);
+    const defaultLocale = manifest.defaultLocale;
+    const localizedSectionMetadata = Object.fromEntries(
+      manifest.supportedLocales.map((locale) => [
+        locale,
+        {
+          title: normalizedTitle,
+          description:
+            locale === defaultLocale ? normalizedDescription : "",
+        },
+      ]),
+    );
 
-  if (
-    await hasSiblingSectionWithTitle(
-      courseDirectoryPath,
-      manifest.defaultLocale,
-      normalizedTitle,
-    )
-  ) {
-    throw new Error(`A section titled "${normalizedTitle}" already exists`);
-  }
-
-  const sectionSlug = slugForTitle(normalizedTitle, "untitled-section");
-  const sectionIdsBefore = await listSectionIds(courseDirectoryPath);
-  const sectionId = await createStructureId("section", sectionSlug, (id) =>
-    pathExists(path.join(courseDirectoryPath, id)),
-  );
-  const sectionDirectoryPath = path.join(courseDirectoryPath, sectionId);
-  const defaultLocale = manifest.defaultLocale;
-  const localizedSectionMetadata = Object.fromEntries(
-    manifest.supportedLocales.map((locale) => [
-      locale,
+    await fs.mkdir(sectionDirectoryPath, { recursive: true });
+    await writeCourseJsonFile(
+      path.join(sectionDirectoryPath, "section.json"),
       {
-        title: normalizedTitle,
-        description:
-          locale === defaultLocale ? normalizedDescription : "",
+        id: sectionId,
+        slug: sectionSlug,
+        locales: localizedSectionMetadata,
+        lessonIds: [],
+        testIds: [],
       },
-    ]),
-  );
-  const nowIso = new Date().toISOString();
+      manifest,
+    );
 
-  await fs.mkdir(sectionDirectoryPath, { recursive: true });
-  await writeCourseJsonFile(
-    path.join(sectionDirectoryPath, "section.json"),
-    {
-      id: sectionId,
-      slug: sectionSlug,
-      locales: localizedSectionMetadata,
-      lessonIds: [],
-      testIds: [],
-    },
-    manifest,
-  );
+    draft.manifest = { ...manifest, sectionIds: [...orderIds(manifest.sectionIds, sectionIdsBefore), sectionId] };
 
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    sectionIds: [...orderIds(manifest.sectionIds, sectionIdsBefore), sectionId],
-    updatedAt: nowIso,
+    return { sectionId };
   });
-
-  return { sectionId };
 }
 
-export async function updateLocalCourseSection(
+export function updateLocalCourseSection(
   input: UpdateCourseSectionInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    const localesAreValid = Object.entries(input.locales).every(
+      ([locale, metadata]) => isLocale(locale) && isLocalizedSectionMetadata(metadata),
+    );
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    if (!localesAreValid) {
+      throw new Error("Section data is invalid");
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-  const sectionDefinitionPath = path.join(sectionDirectoryPath, "section.json");
+    // Like a test file, a section's own identity (id/slug) and the order of
+    // its lessons and tests are preserved — only the locale content is ever
+    // replaced.
+    const existing = await readSectionDefinitionFile(sectionDirectoryPath);
 
-  let existingFileContents: string;
-
-  try {
-    existingFileContents = await fs.readFile(sectionDefinitionPath, "utf8");
-  } catch {
-    throw new Error(`Section "${input.sectionId}" does not exist`);
-  }
-
-  const localesAreValid = Object.entries(input.locales).every(
-    ([locale, metadata]) => isLocale(locale) && isLocalizedSectionMetadata(metadata),
-  );
-
-  if (!localesAreValid) {
-    throw new Error("Section data is invalid");
-  }
-
-  // Like a test file, a section's own identity (id/slug) and the order of
-  // its lessons and tests are preserved — only the locale content is ever
-  // replaced.
-  const existing = JSON.parse(existingFileContents) as StoredSectionDefinition;
-
-  await writeCourseJsonFile(
-    sectionDefinitionPath,
-    {
-      id: existing.id,
-      slug: existing.slug,
-      locales: input.locales,
-      ...(existing.lessonIds ? { lessonIds: existing.lessonIds } : {}),
-      ...(existing.testIds ? { testIds: existing.testIds } : {}),
-    },
-    manifest,
-  );
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    await writeCourseJsonFile(
+      path.join(sectionDirectoryPath, "section.json"),
+      {
+        id: existing.id,
+        slug: existing.slug,
+        locales: input.locales,
+        ...(existing.lessonIds ? { lessonIds: existing.lessonIds } : {}),
+        ...(existing.testIds ? { testIds: existing.testIds } : {}),
+      },
+      manifest,
+    );
   });
 }
 
@@ -1474,144 +1507,102 @@ export async function updateLocalCourseSection(
 // file name and its test); only the given languages change, and every other
 // field in the lesson's file is kept. Serbian's other script is generated by
 // writeCourseJsonFile, like everywhere else.
-export async function updateLocalCourseLessonMetadata(
+export function updateLocalCourseLessonMetadata(
   input: UpdateCourseLessonMetadataInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(localCoursesRoot, input.courseId);
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    const lessonDefinitionPath = resolveLessonFilePath(sectionDirectoryPath, input.lessonId);
+    const localesAreValid = Object.entries(input.locales ?? {}).every(
+      ([locale, metadata]) =>
+        isLocale(locale) &&
+        typeof metadata?.title === "string" &&
+        (metadata.description === undefined || typeof metadata.description === "string"),
+    );
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    if (!localesAreValid) {
+      throw new Error("Lesson data is invalid");
+    }
 
-  // It becomes part of a file name: only a plain lesson id.
-  if (typeof input.lessonId !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(input.lessonId)) {
-    throw new Error(`Invalid lesson id "${String(input.lessonId)}"`);
-  }
+    let existing: { locales?: Record<string, Partial<LocalizedLessonMetadata>> } & Record<string, unknown>;
 
-  const localesAreValid = Object.entries(input.locales ?? {}).every(
-    ([locale, metadata]) =>
-      isLocale(locale) &&
-      typeof metadata?.title === "string" &&
-      (metadata.description === undefined || typeof metadata.description === "string"),
-  );
+    try {
+      existing = JSON.parse(await fs.readFile(lessonDefinitionPath, "utf8"));
+    } catch {
+      throw new Error(`Lesson "${input.lessonId}" does not exist`);
+    }
 
-  if (!localesAreValid) {
-    throw new Error("Lesson data is invalid");
-  }
+    const locales = { ...existing.locales };
+    for (const [locale, metadata] of Object.entries(input.locales)) {
+      locales[locale] = {
+        ...locales[locale],
+        description: metadata?.description ?? locales[locale]?.description ?? "",
+        title: metadata?.title ?? "",
+      };
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(courseDirectoryPath, input.sectionId);
-  const lessonDefinitionPath = path.join(sectionDirectoryPath, `${input.lessonId}.json`);
-  let existing: { locales?: Record<string, Partial<LocalizedLessonMetadata>> } & Record<string, unknown>;
-
-  try {
-    existing = JSON.parse(await fs.readFile(lessonDefinitionPath, "utf8"));
-  } catch {
-    throw new Error(`Lesson "${input.lessonId}" does not exist`);
-  }
-
-  const locales = { ...existing.locales };
-  for (const [locale, metadata] of Object.entries(input.locales)) {
-    locales[locale] = {
-      ...locales[locale],
-      description: metadata?.description ?? locales[locale]?.description ?? "",
-      title: metadata?.title ?? "",
-    };
-  }
-
-  await writeCourseJsonFile(lessonDefinitionPath, { ...existing, locales }, manifest);
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    await writeCourseJsonFile(lessonDefinitionPath, { ...existing, locales }, manifest);
   });
 }
 
-export async function createLocalCourseLesson(
+export function createLocalCourseLesson(
   input: CreateCourseLessonInput,
 ): Promise<{ lessonId: string }> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ courseDirectoryPath, manifest }, sectionDirectoryPath) => {
+    const normalizedTitle = input.title.trim();
+    const normalizedDescription = input.description?.trim() ?? "";
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    if (!normalizedTitle) {
+      throw new Error("Lesson title is required");
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
+    if (
+      await hasSiblingLessonWithTitle(
+        sectionDirectoryPath,
+        manifest.defaultLocale,
+        normalizedTitle,
+      )
+    ) {
+      throw new Error(
+        `A document titled "${normalizedTitle}" already exists in this section`,
+      );
+    }
 
-  try {
-    await fs.access(path.join(sectionDirectoryPath, "section.json"));
-  } catch {
-    throw new Error(`Section "${input.sectionId}" does not exist`);
-  }
-
-  const normalizedTitle = input.title.trim();
-  const normalizedDescription = input.description?.trim() ?? "";
-
-  if (!normalizedTitle) {
-    throw new Error("Lesson title is required");
-  }
-
-  if (
-    await hasSiblingLessonWithTitle(
-      sectionDirectoryPath,
-      manifest.defaultLocale,
-      normalizedTitle,
-    )
-  ) {
-    throw new Error(
-      `A document titled "${normalizedTitle}" already exists in this section`,
+    const lessonSlug = slugForTitle(normalizedTitle, "untitled-lesson");
+    const lessonId = await createStructureId("lesson", lessonSlug, (id) => isItemIdTaken(courseDirectoryPath, id));
+    const defaultLocale = manifest.defaultLocale;
+    const localizedLessonMetadata = Object.fromEntries(
+      manifest.supportedLocales.map((locale) => [
+        locale,
+        {
+          title: normalizedTitle,
+          description:
+            locale === defaultLocale ? normalizedDescription : "",
+        },
+      ]),
     );
-  }
 
-  const lessonSlug = slugForTitle(normalizedTitle, "untitled-lesson");
-  const lessonId = await createStructureId("lesson", lessonSlug, (id) => isItemIdTaken(courseDirectoryPath, id));
-  const defaultLocale = manifest.defaultLocale;
-  const localizedLessonMetadata = Object.fromEntries(
-    manifest.supportedLocales.map((locale) => [
-      locale,
+    await writeCourseJsonFile(
+      path.join(sectionDirectoryPath, `${lessonId}.json`),
       {
-        title: normalizedTitle,
-        description:
-          locale === defaultLocale ? normalizedDescription : "",
+        id: lessonId,
+        slug: lessonSlug,
+        locales: localizedLessonMetadata,
       },
-    ]),
-  );
-  const nowIso = new Date().toISOString();
+      manifest,
+    );
+    await updateSectionItemOrder(sectionDirectoryPath, "lessonIds", manifest, lessonId);
 
-  await writeCourseJsonFile(
-    path.join(sectionDirectoryPath, `${lessonId}.json`),
-    {
-      id: lessonId,
-      slug: lessonSlug,
-      locales: localizedLessonMetadata,
-    },
-    manifest,
-  );
-  await updateSectionItemOrder(sectionDirectoryPath, "lessonIds", manifest, lessonId);
+    await Promise.all(
+      manifest.supportedLocales.map(async (locale) => {
+        const localeDirectoryPath = path.join(sectionDirectoryPath, "locales", locale);
 
-  await Promise.all(
-    manifest.supportedLocales.map(async (locale) => {
-      const localeDirectoryPath = path.join(sectionDirectoryPath, "locales", locale);
+        await fs.mkdir(localeDirectoryPath, { recursive: true });
+        await writeFileAtomic(path.join(localeDirectoryPath, `${lessonId}.md`), "");
+      }),
+    );
 
-      await fs.mkdir(localeDirectoryPath, { recursive: true });
-      await writeFileAtomic(path.join(localeDirectoryPath, `${lessonId}.md`), "");
-    }),
-  );
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: nowIso,
+    return { lessonId };
   });
-
-  return { lessonId };
 }
 
 // A lesson body save with the generated Serbian body replaced by one made
@@ -1634,56 +1625,19 @@ function withGeneratedLessonBody(
     : withoutTarget;
 }
 
-export async function updateLocalCourseLessonContent(
+export function updateLocalCourseLessonContent(
   input: UpdateLessonContentInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    const lessonDefinitionPath = resolveLessonFilePath(sectionDirectoryPath, input.lessonId);
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    try {
+      await fs.access(lessonDefinitionPath);
+    } catch {
+      throw new Error(`Lesson "${input.lessonId}" does not exist`);
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-  const lessonDefinitionPath = path.join(sectionDirectoryPath, `${input.lessonId}.json`);
-
-  try {
-    await fs.access(lessonDefinitionPath);
-  } catch {
-    throw new Error(`Lesson "${input.lessonId}" does not exist`);
-  }
-
-  const localeEntries = withGeneratedLessonBody(
-    Object.entries(input.locales) as [Locale, { body: string } | undefined][],
-    manifest.serbianScript,
-  );
-
-  await Promise.all(
-    localeEntries.map(async ([locale, localeContent]) => {
-      if (!localeContent) {
-        return;
-      }
-
-      const localeDirectoryPath = path.join(sectionDirectoryPath, "locales", locale);
-
-      await fs.mkdir(localeDirectoryPath, { recursive: true });
-      await writeFileAtomic(
-        path.join(localeDirectoryPath, `${input.lessonId}.md`),
-        localeContent.body,
-      );
-    }),
-  );
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    await writeLocaleBodies(sectionDirectoryPath, `${input.lessonId}.md`, input.locales, manifest.serbianScript);
   });
 }
 
@@ -1691,101 +1645,37 @@ export async function updateLocalCourseLessonContent(
 // the same format as a lesson body. Optional: no file means no intro.
 const SECTION_INTRO_FILENAME = "intro.md";
 
-async function resolveDraftSectionDirectory(courseId: string, sectionId: string) {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(localCoursesRoot, courseId);
-  const manifest = await readCourseManifest(courseDirectoryPath);
-
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${courseId}" is not a draft`);
-  }
-
-  const sectionDirectoryPath = resolveSectionDirectoryPath(courseDirectoryPath, sectionId);
-
-  if (!(await pathExists(path.join(sectionDirectoryPath, "section.json")))) {
-    throw new Error(`Section "${sectionId}" does not exist`);
-  }
-
-  return { courseDirectoryPath, manifest, sectionDirectoryPath };
-}
-
-export async function updateLocalCourseSectionIntro(input: UpdateSectionIntroInput): Promise<void> {
-  const { courseDirectoryPath, manifest, sectionDirectoryPath } = await resolveDraftSectionDirectory(
-    input.courseId,
-    input.sectionId,
+export function updateLocalCourseSectionIntro(input: UpdateSectionIntroInput): Promise<void> {
+  return editDraftSection(input, ({ manifest }, sectionDirectoryPath) =>
+    writeLocaleBodies(sectionDirectoryPath, SECTION_INTRO_FILENAME, input.locales, manifest.serbianScript),
   );
-  const localeEntries = withGeneratedLessonBody(
-    Object.entries(input.locales) as [Locale, { body: string } | undefined][],
-    manifest.serbianScript,
-  );
-
-  await Promise.all(
-    localeEntries.map(async ([locale, localeContent]) => {
-      if (!localeContent) {
-        return;
-      }
-
-      const localeDirectoryPath = path.join(sectionDirectoryPath, "locales", locale);
-      await fs.mkdir(localeDirectoryPath, { recursive: true });
-      await writeFileAtomic(path.join(localeDirectoryPath, SECTION_INTRO_FILENAME), localeContent.body);
-    }),
-  );
-
-  await writeCourseManifest(courseDirectoryPath, { ...manifest, updatedAt: new Date().toISOString() });
 }
 
 // Removes the intro in every language. Committed versions keep their copies.
-export async function removeLocalCourseSectionIntro(input: RemoveSectionIntroInput): Promise<void> {
-  const { courseDirectoryPath, manifest, sectionDirectoryPath } = await resolveDraftSectionDirectory(
-    input.courseId,
-    input.sectionId,
-  );
-  const localesPath = path.join(sectionDirectoryPath, "locales");
-  const locales = await fs.readdir(localesPath).catch(() => [] as string[]);
+export function removeLocalCourseSectionIntro(input: RemoveSectionIntroInput): Promise<void> {
+  return editDraftSection(input, async (_draft, sectionDirectoryPath) => {
+    const localesPath = path.join(sectionDirectoryPath, "locales");
+    const locales = await fs.readdir(localesPath).catch(() => [] as string[]);
 
-  await Promise.all(
-    locales.map((locale) => fs.rm(path.join(localesPath, locale, SECTION_INTRO_FILENAME), { force: true })),
-  );
-
-  await writeCourseManifest(courseDirectoryPath, { ...manifest, updatedAt: new Date().toISOString() });
+    await Promise.all(
+      locales.map((locale) => fs.rm(path.join(localesPath, locale, SECTION_INTRO_FILENAME), { force: true })),
+    );
+  });
 }
 
-export async function updateLocalCourseLessonTest(
+export function updateLocalCourseLessonTest(
   input: SaveLessonTestInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    if (!(await pathExists(resolveLessonFilePath(sectionDirectoryPath, input.lessonId)))) {
+      throw new Error(`Lesson "${input.lessonId}" does not exist`);
+    }
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    if (!isDraftSharedTestDefinition(input.test)) {
+      throw new Error("Test data is invalid");
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-
-  try {
-    await fs.access(path.join(sectionDirectoryPath, `${input.lessonId}.json`));
-  } catch {
-    throw new Error(`Lesson "${input.lessonId}" does not exist`);
-  }
-
-  if (!isDraftSharedTestDefinition(input.test)) {
-    throw new Error("Test data is invalid");
-  }
-
-  const testId = resolveTestIdForLesson(input.lessonId);
-
-  await writeCourseJsonFile(path.join(sectionDirectoryPath, `${testId}.json`), input.test, manifest);
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    await writeCourseJsonFile(resolveLessonTestFilePath(sectionDirectoryPath, input.lessonId), input.test, manifest);
   });
 }
 
@@ -1801,8 +1691,7 @@ export async function getLocalCourseLessonTestDraft(
     courseDirectoryPath,
     input.sectionId,
   );
-  const testId = resolveTestIdForLesson(input.lessonId);
-  const testDefinitionPath = path.join(sectionDirectoryPath, `${testId}.json`);
+  const testDefinitionPath = resolveLessonTestFilePath(sectionDirectoryPath, input.lessonId);
 
   let fileContents: string;
 
@@ -1821,137 +1710,94 @@ export async function getLocalCourseLessonTestDraft(
   return parsedValue;
 }
 
-export async function createLocalCourseSectionTest(
+export function createLocalCourseSectionTest(
   input: CreateCourseSectionTestInput,
 ): Promise<{ testId: string }> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ courseDirectoryPath, manifest }, sectionDirectoryPath) => {
+    const normalizedTitle = input.title.trim();
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    if (!normalizedTitle) {
+      throw new Error("Test title is required");
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
+    if (
+      await hasSiblingSectionTestWithTitle(
+        sectionDirectoryPath,
+        manifest.defaultLocale,
+        normalizedTitle,
+      )
+    ) {
+      throw new Error(
+        `A test titled "${normalizedTitle}" already exists in this section`,
+      );
+    }
 
-  try {
-    await fs.access(path.join(sectionDirectoryPath, "section.json"));
-  } catch {
-    throw new Error(`Section "${input.sectionId}" does not exist`);
-  }
-
-  const normalizedTitle = input.title.trim();
-
-  if (!normalizedTitle) {
-    throw new Error("Test title is required");
-  }
-
-  if (
-    await hasSiblingSectionTestWithTitle(
-      sectionDirectoryPath,
-      manifest.defaultLocale,
-      normalizedTitle,
-    )
-  ) {
-    throw new Error(
-      `A test titled "${normalizedTitle}" already exists in this section`,
+    const testSlug = slugForTitle(normalizedTitle, "untitled-test");
+    const testId = await createStructureId("section-test", testSlug, (id) => isItemIdTaken(courseDirectoryPath, id));
+    const localizedTestMetadata = Object.fromEntries(
+      manifest.supportedLocales.map((locale) => [
+        locale,
+        { description: "", title: normalizedTitle },
+      ]),
     );
-  }
 
-  const testSlug = slugForTitle(normalizedTitle, "untitled-test");
-  const testId = await createStructureId("section-test", testSlug, (id) => isItemIdTaken(courseDirectoryPath, id));
-  const localizedTestMetadata = Object.fromEntries(
-    manifest.supportedLocales.map((locale) => [
-      locale,
-      { description: "", title: normalizedTitle },
-    ]),
-  );
+    // No content fields (`template`/`exercises`) yet — this file exists purely
+    // so the explorer tree has something to select before the author has saved
+    // a single exercise, mirroring how a lesson's own `.json` exists before its
+    // body/test do. See `getLocalCourseSectionTestDraft`'s comment for the
+    // resulting read-side difference from a lesson-attached test.
+    await writeCourseJsonFile(
+      path.join(sectionDirectoryPath, `${testId}.json`),
+      {
+        id: testId,
+        slug: testSlug,
+        locales: localizedTestMetadata,
+      },
+      manifest,
+    );
+    await updateSectionItemOrder(sectionDirectoryPath, "testIds", manifest, testId);
 
-  // No content fields (`template`/`exercises`) yet — this file exists purely
-  // so the explorer tree has something to select before the author has saved
-  // a single exercise, mirroring how a lesson's own `.json` exists before its
-  // body/test do. See `getLocalCourseSectionTestDraft`'s comment for the
-  // resulting read-side difference from a lesson-attached test.
-  await writeCourseJsonFile(
-    path.join(sectionDirectoryPath, `${testId}.json`),
-    {
-      id: testId,
-      slug: testSlug,
-      locales: localizedTestMetadata,
-    },
-    manifest,
-  );
-  await updateSectionItemOrder(sectionDirectoryPath, "testIds", manifest, testId);
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    return { testId };
   });
-
-  return { testId };
 }
 
-export async function updateLocalCourseSectionTest(
+export function updateLocalCourseSectionTest(
   input: SaveSectionTestInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    const testDefinitionPath = resolveSectionTestFilePath(sectionDirectoryPath, input.testId);
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    let existingFileContents: string;
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-  const testDefinitionPath = path.join(sectionDirectoryPath, `${input.testId}.json`);
+    try {
+      existingFileContents = await fs.readFile(testDefinitionPath, "utf8");
+    } catch {
+      throw new Error(`Test "${input.testId}" does not exist`);
+    }
 
-  let existingFileContents: string;
+    if (!isDraftSharedTestDefinition(input.test)) {
+      throw new Error("Test data is invalid");
+    }
 
-  try {
-    existingFileContents = await fs.readFile(testDefinitionPath, "utf8");
-  } catch {
-    throw new Error(`Test "${input.testId}" does not exist`);
-  }
+    // Unlike a lesson-attached test file (only ever content, no identity), a
+    // standalone test's file also carries its id/slug/locales — preserve them,
+    // only replacing the content fields.
+    const existingIdentity = JSON.parse(existingFileContents) as {
+      id: string;
+      locales: unknown;
+      slug: string;
+    };
 
-  if (!isDraftSharedTestDefinition(input.test)) {
-    throw new Error("Test data is invalid");
-  }
-
-  // Unlike a lesson-attached test file (only ever content, no identity), a
-  // standalone test's file also carries its id/slug/locales — preserve them,
-  // only replacing the content fields.
-  const existingIdentity = JSON.parse(existingFileContents) as {
-    id: string;
-    locales: unknown;
-    slug: string;
-  };
-
-  await writeCourseJsonFile(
-    testDefinitionPath,
-    {
-      id: existingIdentity.id,
-      slug: existingIdentity.slug,
-      locales: existingIdentity.locales,
-      ...input.test,
-    },
-    manifest,
-  );
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    await writeCourseJsonFile(
+      testDefinitionPath,
+      {
+        id: existingIdentity.id,
+        slug: existingIdentity.slug,
+        locales: existingIdentity.locales,
+        ...input.test,
+      },
+      manifest,
+    );
   });
 }
 
@@ -1960,56 +1806,38 @@ export async function updateLocalCourseSectionTest(
 // fields and replaces `locales`. A standalone test's title/description were
 // otherwise only ever set once, at `createLocalCourseSectionTest` time, with
 // no way to change them afterward.
-export async function updateLocalCourseSectionTestMetadata(
+export function updateLocalCourseSectionTestMetadata(
   input: UpdateCourseSectionTestMetadataInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    const testDefinitionPath = resolveSectionTestFilePath(sectionDirectoryPath, input.testId);
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    let existingFileContents: string;
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-  const testDefinitionPath = path.join(sectionDirectoryPath, `${input.testId}.json`);
+    try {
+      existingFileContents = await fs.readFile(testDefinitionPath, "utf8");
+    } catch {
+      throw new Error(`Test "${input.testId}" does not exist`);
+    }
 
-  let existingFileContents: string;
+    const localesAreValid = Object.entries(input.locales).every(
+      ([locale, metadata]) => isLocale(locale) && isLocalizedSectionMetadata(metadata),
+    );
 
-  try {
-    existingFileContents = await fs.readFile(testDefinitionPath, "utf8");
-  } catch {
-    throw new Error(`Test "${input.testId}" does not exist`);
-  }
+    if (!localesAreValid) {
+      throw new Error("Test data is invalid");
+    }
 
-  const localesAreValid = Object.entries(input.locales).every(
-    ([locale, metadata]) => isLocale(locale) && isLocalizedSectionMetadata(metadata),
-  );
+    const existingDefinition = JSON.parse(existingFileContents) as Record<string, unknown>;
 
-  if (!localesAreValid) {
-    throw new Error("Test data is invalid");
-  }
-
-  const existingDefinition = JSON.parse(existingFileContents) as Record<string, unknown>;
-
-  await writeCourseJsonFile(
-    testDefinitionPath,
-    {
-      ...existingDefinition,
-      locales: input.locales,
-    },
-    manifest,
-  );
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    await writeCourseJsonFile(
+      testDefinitionPath,
+      {
+        ...existingDefinition,
+        locales: input.locales,
+      },
+      manifest,
+    );
   });
 }
 
@@ -2025,7 +1853,7 @@ export async function getLocalCourseSectionTestDraft(
     courseDirectoryPath,
     input.sectionId,
   );
-  const testDefinitionPath = path.join(sectionDirectoryPath, `${input.testId}.json`);
+  const testDefinitionPath = resolveSectionTestFilePath(sectionDirectoryPath, input.testId);
 
   let fileContents: string;
 
@@ -2048,242 +1876,175 @@ export async function getLocalCourseSectionTestDraft(
   return parsedValue;
 }
 
-export async function deleteLocalCourseSection(
+export function deleteLocalCourseSection(
   input: DeleteCourseSectionInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async (draft, sectionDirectoryPath) => {
+    // Removes every lesson and test the section contains along with it — the
+    // explorer's confirmation dialog is what makes this an informed choice,
+    // not this function.
+    await fs.rm(sectionDirectoryPath, { force: true, recursive: true });
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
-
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-
-  try {
-    await fs.access(path.join(sectionDirectoryPath, "section.json"));
-  } catch {
-    throw new Error(`Section "${input.sectionId}" does not exist`);
-  }
-
-  // Removes every lesson and test the section contains along with it — the
-  // explorer's confirmation dialog is what makes this an informed choice,
-  // not this function.
-  await fs.rm(sectionDirectoryPath, { force: true, recursive: true });
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    sectionIds: orderIds(manifest.sectionIds, await listSectionIds(courseDirectoryPath)),
-    updatedAt: new Date().toISOString(),
+    draft.manifest = {
+      ...draft.manifest,
+      sectionIds: orderIds(draft.manifest.sectionIds, await listSectionIds(draft.courseDirectoryPath)),
+    };
   });
 }
 
-export async function deleteLocalCourseLesson(
+export function deleteLocalCourseLesson(
   input: DeleteCourseLessonInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    const lessonDefinitionPath = resolveLessonFilePath(sectionDirectoryPath, input.lessonId);
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    try {
+      await fs.access(lessonDefinitionPath);
+    } catch {
+      throw new Error(`Lesson "${input.lessonId}" does not exist`);
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-  const lessonDefinitionPath = path.join(sectionDirectoryPath, `${input.lessonId}.json`);
+    await fs.rm(lessonDefinitionPath, { force: true });
 
-  try {
-    await fs.access(lessonDefinitionPath);
-  } catch {
-    throw new Error(`Lesson "${input.lessonId}" does not exist`);
-  }
+    await Promise.all(
+      manifest.supportedLocales.map((locale) =>
+        fs.rm(path.join(sectionDirectoryPath, "locales", locale, `${input.lessonId}.md`), {
+          force: true,
+        }),
+      ),
+    );
 
-  await fs.rm(lessonDefinitionPath, { force: true });
-
-  await Promise.all(
-    manifest.supportedLocales.map((locale) =>
-      fs.rm(path.join(sectionDirectoryPath, "locales", locale, `${input.lessonId}.md`), {
-        force: true,
-      }),
-    ),
-  );
-
-  // A lesson-attached test (if this lesson ever had one) lives right next to
-  // it under the resolved test id — best-effort, most lessons don't have one.
-  const lessonTestId = resolveTestIdForLesson(input.lessonId);
-
-  await fs.rm(path.join(sectionDirectoryPath, `${lessonTestId}.json`), { force: true });
-  await updateSectionItemOrder(sectionDirectoryPath, "lessonIds", manifest);
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    // A lesson-attached test (if this lesson ever had one) lives right next to
+    // it under the resolved test id — best-effort, most lessons don't have one.
+    await fs.rm(resolveLessonTestFilePath(sectionDirectoryPath, input.lessonId), { force: true });
+    await updateSectionItemOrder(sectionDirectoryPath, "lessonIds", manifest);
   });
 }
 
-export async function deleteLocalCourseSectionTest(
+export function deleteLocalCourseSectionTest(
   input: DeleteCourseSectionTestInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraftSection(input, async ({ manifest }, sectionDirectoryPath) => {
+    const testDefinitionPath = resolveSectionTestFilePath(sectionDirectoryPath, input.testId);
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    try {
+      await fs.access(testDefinitionPath);
+    } catch {
+      throw new Error(`Test "${input.testId}" does not exist`);
+    }
 
-  const sectionDirectoryPath = resolveSectionDirectoryPath(
-    courseDirectoryPath,
-    input.sectionId,
-  );
-  const testDefinitionPath = path.join(sectionDirectoryPath, `${input.testId}.json`);
-
-  try {
-    await fs.access(testDefinitionPath);
-  } catch {
-    throw new Error(`Test "${input.testId}" does not exist`);
-  }
-
-  await fs.rm(testDefinitionPath, { force: true });
-  await updateSectionItemOrder(sectionDirectoryPath, "testIds", manifest);
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    await fs.rm(testDefinitionPath, { force: true });
+    await updateSectionItemOrder(sectionDirectoryPath, "testIds", manifest);
   });
 }
 
-export async function updateLocalCourseDraftMetadata(
+export function updateLocalCourseDraftMetadata(
   input: UpdateCourseDraftMetadataInput,
 ): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraft(input.courseId, async (draft) => {
+    const { courseDirectoryPath, manifest } = draft;
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    // Omitted keeps the course's setting, unless Serbian was taken off the
+    // course; choosing a source puts both Serbian locales on it (SLJ-17).
+    const keepsBothSerbianLocales =
+      input.supportedLocales.includes("sr") && input.supportedLocales.includes("sr-Cyrl");
+    const serbianScript =
+      input.serbianScript === undefined
+        ? keepsBothSerbianLocales
+          ? (manifest.serbianScript ?? null)
+          : null
+        : input.serbianScript;
 
-  // Omitted keeps the course's setting, unless Serbian was taken off the
-  // course; choosing a source puts both Serbian locales on it (SLJ-17).
-  const keepsBothSerbianLocales =
-    input.supportedLocales.includes("sr") && input.supportedLocales.includes("sr-Cyrl");
-  const serbianScript =
-    input.serbianScript === undefined
-      ? keepsBothSerbianLocales
-        ? (manifest.serbianScript ?? null)
-        : null
-      : input.serbianScript;
+    if (serbianScript !== null && !isSerbianScriptSetting(serbianScript)) {
+      throw new Error("Serbian script setting is invalid");
+    }
 
-  if (serbianScript !== null && !isSerbianScriptSetting(serbianScript)) {
-    throw new Error("Serbian script setting is invalid");
-  }
+    const supportedLocales = normalizeSupportedLocales(
+      input.defaultLocale,
+      serbianScript ? [...input.supportedLocales, "sr", "sr-Cyrl"] : input.supportedLocales,
+    );
+    const fallbackDefaultLocaleMetadata = manifest.locales[input.defaultLocale] ?? {
+      description: "",
+      title: "",
+    };
+    const nextLocales = Object.fromEntries(
+      supportedLocales.map((locale) => {
+        // Mnemonics (SLJ-37): the editor's list, validated, else the course's;
+        // dropped when empty. Fields this version doesn't know are kept.
+        const mnemonics = parseMnemonics(
+          input.locales[locale]?.mnemonics ?? manifest.locales[locale]?.mnemonics,
+        );
+        const { mnemonics: _previousMnemonics, ...existing } = manifest.locales[locale] ?? {
+          description: "",
+          title: "",
+        };
 
-  const supportedLocales = normalizeSupportedLocales(
-    input.defaultLocale,
-    serbianScript ? [...input.supportedLocales, "sr", "sr-Cyrl"] : input.supportedLocales,
-  );
-  const fallbackDefaultLocaleMetadata = manifest.locales[input.defaultLocale] ?? {
-    description: "",
-    title: "",
-  };
-  const nextLocales = Object.fromEntries(
-    supportedLocales.map((locale) => {
-      // Mnemonics (SLJ-37): the editor's list, validated, else the course's;
-      // dropped when empty. Fields this version doesn't know are kept.
-      const mnemonics = parseMnemonics(
-        input.locales[locale]?.mnemonics ?? manifest.locales[locale]?.mnemonics,
-      );
-      const { mnemonics: _previousMnemonics, ...existing } = manifest.locales[locale] ?? {
-        description: "",
-        title: "",
-      };
+        return [
+          locale,
+          {
+            ...existing,
+            description:
+              input.locales[locale]?.description.trim() ??
+              manifest.locales[locale]?.description ??
+              "",
+            title:
+              input.locales[locale]?.title.trim() ??
+              manifest.locales[locale]?.title ??
+              (locale === input.defaultLocale ? fallbackDefaultLocaleMetadata.title : ""),
+            ...(mnemonics.length > 0 ? { mnemonics } : {}),
+          },
+        ];
+      }),
+    ) as CourseManifest["locales"];
 
-      return [
-        locale,
-        {
-          ...existing,
-          description:
-            input.locales[locale]?.description.trim() ??
-            manifest.locales[locale]?.description ??
-            "",
-          title:
-            input.locales[locale]?.title.trim() ??
-            manifest.locales[locale]?.title ??
-            (locale === input.defaultLocale ? fallbackDefaultLocaleMetadata.title : ""),
-          ...(mnemonics.length > 0 ? { mnemonics } : {}),
-        },
-      ];
-    }),
-  ) as CourseManifest["locales"];
+    const {
+      courseIndex: previousCourseIndex,
+      gradeBands: previousGradeBands,
+      serbianScript: previousSerbianScript,
+      style: previousStyle,
+      ...manifestWithoutSerbianScript
+    } = manifest;
+    // How lessons look (SLJ-258): omitted keeps the course's, null drops it.
+    // Only what parseCourseStyle understands is written.
+    const style = input.style === undefined ? parseCourseStyle(previousStyle) : parseCourseStyle(input.style);
+    // The course index (SLJ-158): omitted keeps the course's; only "off" is
+    // written, so a course that never switched it off has no field.
+    if (input.courseIndex !== undefined && typeof input.courseIndex !== "boolean") {
+      throw new Error("Invalid course index setting");
+    }
+    const courseIndex = input.courseIndex ?? previousCourseIndex ?? true;
+    // Grade bands (SLJ-135): omitted keeps the course's, null goes back to the
+    // defaults (dropped from the file).
+    if (input.gradeBands !== undefined && input.gradeBands !== null && !isGradeBands(input.gradeBands)) {
+      throw new Error("Invalid grade bands");
+    }
+    const gradeBands =
+      input.gradeBands === undefined
+        ? previousGradeBands
+        : input.gradeBands === null
+          ? undefined
+          : sortGradeBands(input.gradeBands);
 
-  const {
-    courseIndex: previousCourseIndex,
-    gradeBands: previousGradeBands,
-    serbianScript: previousSerbianScript,
-    style: previousStyle,
-    ...manifestWithoutSerbianScript
-  } = manifest;
-  // How lessons look (SLJ-258): omitted keeps the course's, null drops it.
-  // Only what parseCourseStyle understands is written.
-  const style = input.style === undefined ? parseCourseStyle(previousStyle) : parseCourseStyle(input.style);
-  // The course index (SLJ-158): omitted keeps the course's; only "off" is
-  // written, so a course that never switched it off has no field.
-  if (input.courseIndex !== undefined && typeof input.courseIndex !== "boolean") {
-    throw new Error("Invalid course index setting");
-  }
-  const courseIndex = input.courseIndex ?? previousCourseIndex ?? true;
-  // Grade bands (SLJ-135): omitted keeps the course's, null goes back to the
-  // defaults (dropped from the file).
-  if (input.gradeBands !== undefined && input.gradeBands !== null && !isGradeBands(input.gradeBands)) {
-    throw new Error("Invalid grade bands");
-  }
-  const gradeBands =
-    input.gradeBands === undefined
-      ? previousGradeBands
-      : input.gradeBands === null
-        ? undefined
-        : sortGradeBands(input.gradeBands);
+    draft.manifest = {
+      ...manifestWithoutSerbianScript,
+      ...(gradeBands ? { gradeBands } : {}),
+      ...(courseIndex === false ? { courseIndex: false } : {}),
+      contentRating: normalizeContentRating(input.contentRating),
+      defaultLocale: input.defaultLocale,
+      descriptiveTags: input.descriptiveTags,
+      locales: syncSerbianLocales(nextLocales, serbianScript),
+      ...(serbianScript ? { serbianScript } : {}),
+      ...(style ? { style } : {}),
+      supportedLocales,
+    };
 
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifestWithoutSerbianScript,
-    ...(gradeBands ? { gradeBands } : {}),
-    ...(courseIndex === false ? { courseIndex: false } : {}),
-    contentRating: normalizeContentRating(input.contentRating),
-    defaultLocale: input.defaultLocale,
-    descriptiveTags: input.descriptiveTags,
-    locales: syncSerbianLocales(nextLocales, serbianScript),
-    ...(serbianScript ? { serbianScript } : {}),
-    ...(style ? { style } : {}),
-    supportedLocales,
-    updatedAt: new Date().toISOString(),
+    if (
+      serbianScript &&
+      JSON.stringify(serbianScript) !== JSON.stringify(previousSerbianScript ?? null)
+    ) {
+      await regenerateSerbianScript(courseDirectoryPath, serbianScript);
+    }
   });
-
-  if (
-    serbianScript &&
-    JSON.stringify(serbianScript) !== JSON.stringify(previousSerbianScript ?? null)
-  ) {
-    await regenerateSerbianScript(courseDirectoryPath, serbianScript);
-  }
 }
 
 // Lands a new asset under its content-addressed name (see `createAssetFilename`).
@@ -2339,16 +2100,8 @@ const COURSE_FONT_MAX_BYTES = 4 * 1024 * 1024;
 export async function uploadLocalCourseAsset(
   input: UploadCourseAssetInput,
 ): Promise<UploadCourseAssetResult> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
-
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+  // Said before the person picks a file; checked again when it's stored.
+  await openDraft(await ensureLocalCoursesRoot(), input.courseId);
 
   const allowedExtensions = assetExtensionsByKind[input.kind];
   const dialogResult = await dialog.showOpenDialog({
@@ -2381,64 +2134,47 @@ export async function uploadLocalCourseAsset(
     throw new Error("Font file is too large");
   }
 
-  const filename = await storeCourseAsset(
-    path.join(courseDirectoryPath, "assets"),
-    path.basename(sourcePath),
-    (tmpPath) => fs.copyFile(sourcePath, tmpPath),
-  );
+  return editDraft(input.courseId, async ({ courseDirectoryPath }) => {
+    const filename = await storeCourseAsset(
+      path.join(courseDirectoryPath, "assets"),
+      path.basename(sourcePath),
+      (tmpPath) => fs.copyFile(sourcePath, tmpPath),
+    );
 
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    return { mimeType, path: filename };
   });
-
-  return { mimeType, path: filename };
 }
 
 // Sibling to `uploadLocalCourseAsset` above for a file the renderer already has
 // bytes for (BlockNote's own "Upload from device" file input, not our own native
 // dialog) — see the doc comment on `UploadCourseAssetBytesInput` for why this
 // can't just reuse `uploadLocalCourseAsset`.
-export async function uploadCourseAssetFromBytes(
+export function uploadCourseAssetFromBytes(
   input: UploadCourseAssetBytesInput,
 ): Promise<UploadCourseAssetBytesResult> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+  return editDraft(input.courseId, async ({ courseDirectoryPath }) => {
+    const allowedExtensions = assetExtensionsByKind[input.kind];
+    const extension = path.extname(input.filename).toLowerCase();
+    const mimeType = allowedExtensions.has(extension)
+      ? assetMimeTypesByExtension[extension]
+      : undefined;
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    if (!mimeType) {
+      throw new Error(`Unsupported file type "${extension}"`);
+    }
 
-  const allowedExtensions = assetExtensionsByKind[input.kind];
-  const extension = path.extname(input.filename).toLowerCase();
-  const mimeType = allowedExtensions.has(extension)
-    ? assetMimeTypesByExtension[extension]
-    : undefined;
+    if (input.kind === "font" && input.data.byteLength > COURSE_FONT_MAX_BYTES) {
+      throw new Error("Font file is too large");
+    }
 
-  if (!mimeType) {
-    throw new Error(`Unsupported file type "${extension}"`);
-  }
+    const filename = await storeCourseAsset(
+      path.join(courseDirectoryPath, "assets"),
+      path.basename(input.filename),
+      (tmpPath) => fs.writeFile(tmpPath, Buffer.from(input.data)),
+    );
 
-  if (input.kind === "font" && input.data.byteLength > COURSE_FONT_MAX_BYTES) {
-    throw new Error("Font file is too large");
-  }
-
-  const filename = await storeCourseAsset(
-    path.join(courseDirectoryPath, "assets"),
-    path.basename(input.filename),
-    (tmpPath) => fs.writeFile(tmpPath, Buffer.from(input.data)),
-  );
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    return { mimeType, path: filename };
   });
-
-  return { mimeType, path: filename };
 }
 
 // Same shape as `uploadLocalCourseAsset` above, minus the native file dialog:
@@ -2459,40 +2195,25 @@ export async function uploadCourseAssetFromBytes(
 // behind — while every exercise (in this course or any other) still
 // pointing at the old hash keeps working unchanged, exactly as a course
 // that isn't touched again after an app upgrade should.
-export async function applyCourseSvgPreset(
+export function applyCourseSvgPreset(
   input: ApplyCourseSvgPresetInput,
 ): Promise<ApplyCourseSvgPresetResult> {
-  const sourcePath = getBundledSvgPresetPath(input.presetId);
+  return editDraft(input.courseId, async ({ courseDirectoryPath }) => {
+    const sourcePath = getBundledSvgPresetPath(input.presetId);
+    const assetsDirectoryPath = path.join(courseDirectoryPath, "assets");
 
-  const localCoursesRoot = await ensureLocalCoursesRoot();
-  const courseDirectoryPath = resolveCourseDirectoryPath(
-    localCoursesRoot,
-    input.courseId,
-  );
-  const manifest = await readCourseManifest(courseDirectoryPath);
+    await fs.mkdir(assetsDirectoryPath, { recursive: true });
 
-  if (manifest.status !== "draft") {
-    throw new Error(`Course "${input.courseId}" is not a draft`);
-  }
+    const contentHash = (await hashFileContents(sourcePath)).slice(0, 8);
+    const filename = `preset-${input.presetId}-${contentHash}.svg`;
+    const targetPath = path.join(assetsDirectoryPath, filename);
 
-  const assetsDirectoryPath = path.join(courseDirectoryPath, "assets");
+    if (!(await pathExists(targetPath))) {
+      await copyFileAtomic(sourcePath, targetPath);
+    }
 
-  await fs.mkdir(assetsDirectoryPath, { recursive: true });
-
-  const contentHash = (await hashFileContents(sourcePath)).slice(0, 8);
-  const filename = `preset-${input.presetId}-${contentHash}.svg`;
-  const targetPath = path.join(assetsDirectoryPath, filename);
-
-  if (!(await pathExists(targetPath))) {
-    await copyFileAtomic(sourcePath, targetPath);
-  }
-
-  await writeCourseManifest(courseDirectoryPath, {
-    ...manifest,
-    updatedAt: new Date().toISOString(),
+    return { mimeType: assetMimeTypesByExtension[".svg"], path: filename };
   });
-
-  return { mimeType: assetMimeTypesByExtension[".svg"], path: filename };
 }
 
 // What committing the draft now would record (SLJ-27 / SLJ-29): its changes
@@ -2528,10 +2249,11 @@ export async function getLocalCourseDraftChangedItems(courseId: string): Promise
   };
 }
 
-export async function cutLocalCourseVersion(
-  input: CutCourseVersionInput,
-): Promise<CutCourseVersionResult> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
+export function cutLocalCourseVersion(input: CutCourseVersionInput): Promise<CutCourseVersionResult> {
+  return inCourseTurn(input.courseId, (localCoursesRoot) => cutVersion(localCoursesRoot, input));
+}
+
+async function cutVersion(localCoursesRoot: string, input: CutCourseVersionInput): Promise<CutCourseVersionResult> {
   const courseRootPath = resolveCourseRootPath(localCoursesRoot, input.courseId);
   const draftDirectoryPath = getDraftDirectoryPath(courseRootPath);
   const manifest = await readCourseManifest(draftDirectoryPath);
@@ -2666,9 +2388,8 @@ export async function cutLocalCourseVersion(
 // Deletes the draft's unused assets, after a cut has safely written its
 // version (which already left them out). Only ever touches `draft/assets/`:
 // a version that still uses one of these files keeps its own hardlinked copy,
-// and reverting to it brings the file back. Usage is recomputed here rather
-// than reusing the cut's own snapshot of it, so an edit saved while the cut
-// ran can't lose a file it just started referencing.
+// and reverting to it brings the file back. Edits wait for the cut to finish
+// (inCourseTurn), so none can start using a file this is about to delete.
 async function removeUnusedDraftAssets(draftDirectoryPath: string): Promise<string[]> {
   const { unreferenced } = await getCourseAssetUsage(draftDirectoryPath);
 
@@ -2694,18 +2415,24 @@ export async function getUnusedDraftAssets(courseId: string): Promise<UnusedDraf
   );
 }
 
-export async function revertLocalCourseDraftToVersion(
-  input: RevertCourseDraftInput,
-): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
+export function revertLocalCourseDraftToVersion(input: RevertCourseDraftInput): Promise<void> {
+  return inCourseTurn(input.courseId, (localCoursesRoot) => revertDraft(localCoursesRoot, input));
+}
+
+async function revertDraft(localCoursesRoot: string, input: RevertCourseDraftInput): Promise<void> {
   const courseRootPath = resolveCourseRootPath(localCoursesRoot, input.courseId);
-  const draftDirectoryPath = getDraftDirectoryPath(courseRootPath);
-  const snapshotPath = path.join(courseRootPath, "versions", input.version);
+  const snapshotPath = path.join(courseRootPath, "versions", formatCourseVersion(parseCourseVersion(input.version)));
 
   if (!(await pathExists(snapshotPath))) {
     throw new Error(`Version "${input.version}" does not exist`);
   }
 
+  await replaceDraft(courseRootPath, snapshotPath);
+}
+
+// The draft becomes a copy of the version at `snapshotPath`.
+async function replaceDraft(courseRootPath: string, snapshotPath: string): Promise<void> {
+  const draftDirectoryPath = getDraftDirectoryPath(courseRootPath);
   const stagingDraftPath = path.join(
     courseRootPath,
     `.draft-staging-${process.pid}-${Date.now()}`,
@@ -2740,12 +2467,13 @@ export async function revertLocalCourseDraftToVersion(
   });
 }
 
-export async function publishLocalCourseVersion(
-  input: PublishCourseVersionInput,
-): Promise<void> {
-  const localCoursesRoot = await ensureLocalCoursesRoot();
+export function publishLocalCourseVersion(input: PublishCourseVersionInput): Promise<void> {
+  return inCourseTurn(input.courseId, (localCoursesRoot) => publishVersion(localCoursesRoot, input));
+}
+
+async function publishVersion(localCoursesRoot: string, input: PublishCourseVersionInput): Promise<void> {
   const courseRootPath = resolveCourseRootPath(localCoursesRoot, input.courseId);
-  const snapshotPath = path.join(courseRootPath, "versions", input.version);
+  const snapshotPath = path.join(courseRootPath, "versions", formatCourseVersion(parseCourseVersion(input.version)));
 
   if (!(await pathExists(snapshotPath))) {
     throw new Error(`Version "${input.version}" does not exist`);
@@ -3159,6 +2887,79 @@ export async function landRecoveredCourse(input: {
     await fs.rm(workPath, { force: true, recursive: true }).catch(() => {});
     await fs.rm(input.stagingPath, { force: true, recursive: true }).catch(() => {});
     throw error;
+  }
+}
+
+// The folder of a course of the teacher's own (it has a draft); null for an
+// imported one, or one not here.
+export async function resolveOwnCourseRoot(courseId: string): Promise<string | null> {
+  assertValidCourseId(courseId);
+  const courseRootPath = resolveCourseRootPath(await ensureLocalCoursesRoot(), courseId);
+
+  return (await pathExists(getDraftDirectoryPath(courseRootPath))) ? courseRootPath : null;
+}
+
+// Replaces a course of the teacher's own with a version another maintainer
+// put online (SLJ-269, electron/shared-course-copy.ts decides when): its
+// draft, that version and release.json; `versionsToRemove` picks which of the
+// versions here go. In the course's turn, so nothing edits it meanwhile, and
+// only if `shouldReplace` still says so there. The staging folder is consumed
+// either way.
+//
+// The draft goes first: a crash after it leaves a copy that still counts as
+// behind, with edits, never one that has the new version but an old draft
+// (whose next version would undo it).
+export async function replaceLocalCourseWithVersion(input: {
+  courseId: string;
+  shouldReplace: () => Promise<boolean>;
+  stagingPath: string;
+  version: string;
+  versionsToRemove: (versions: string[]) => string[];
+}): Promise<boolean> {
+  // It becomes a folder name: only a real version number.
+  parseCourseVersion(input.version);
+
+  try {
+    return await inCourseTurn(input.courseId, async (localCoursesRoot) => {
+      if (!(await input.shouldReplace())) return false;
+
+      const manifest = JSON.parse(await fs.readFile(path.join(input.stagingPath, "course.json"), "utf8"));
+      if (manifest.id !== input.courseId || manifest.version !== input.version) {
+        throw new Error("The downloaded course isn't the one expected");
+      }
+      // Belongs to the drive, never to a version (see landRecoveredCourse).
+      await fs.rm(path.join(input.stagingPath, "source.json"), { force: true });
+      await assertCoursePackageIsPublishable(input.stagingPath);
+
+      const courseRootPath = resolveCourseRootPath(localCoursesRoot, input.courseId);
+      const versionsPath = path.join(courseRootPath, "versions");
+      const versionPath = path.join(versionsPath, input.version);
+      const removed = input.versionsToRemove(await listKeptVersions(courseRootPath));
+
+      await replaceDraft(courseRootPath, input.stagingPath);
+      // Named like a retired draft, so the next start clears it after a crash.
+      const retire = async (version: string) => {
+        const retiredPath = path.join(courseRootPath, `.draft-retired-${version}-${Date.now()}`);
+        await fs.rename(path.join(versionsPath, version), retiredPath);
+        await fs.rm(retiredPath, { force: true, recursive: true }).catch(() => {});
+      };
+      if (removed.includes(input.version)) await retire(input.version);
+      await fs.rename(input.stagingPath, versionPath);
+
+      const { everPublishedVersions } = await readCourseReleaseState(courseRootPath);
+      await writeCourseReleaseState(courseRootPath, {
+        everPublishedVersions: [
+          ...everPublishedVersions.filter((version) => version !== input.version && !removed.includes(version)),
+          input.version,
+        ],
+        publishedAt: new Date().toISOString(),
+        publishedVersion: input.version,
+      });
+      for (const version of removed) if (version !== input.version) await retire(version);
+      return true;
+    });
+  } finally {
+    await fs.rm(input.stagingPath, { force: true, recursive: true }).catch(() => {});
   }
 }
 

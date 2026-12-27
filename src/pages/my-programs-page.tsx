@@ -1,10 +1,11 @@
 import { ProgramCopyCodeItem } from "@/components/copy-code-menu-item";
-import { Eye, Library, Plus } from "lucide-react";
+import { Eye, Library, Plus, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import { ItemContextMenu } from "@/components/item-context-menu";
+import { JoinCourseDialog } from "@/components/maintainers/join-course-dialog";
 import { Page } from "@/components/page/page";
 import { Button, ButtonLabel } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
@@ -27,16 +28,30 @@ export function MyProgramsPage() {
   const { locale } = useAppState();
   const { data: programs = [], isLoading } = useProgramsQuery(locale);
   const [isCreating, setIsCreating] = useState(false);
+  const [isJoinOpen, setIsJoinOpen] = useState(false);
   // A channel (SLJ-31) is stored as a program but has its own page.
   const own = programs.filter((program) => program.distribution === "local" && program.kind === "program");
 
   return (
     <Page
       actions={
-        <Button data-testid="new-program" onClick={() => setIsCreating(true)} size="sm" title={t("programs.new")}>
-          <Plus aria-hidden="true" />
-          <ButtonLabel>{t("programs.new")}</ButtonLabel>
-        </Button>
+        <>
+          {/* Someone's program, as a maintainer, with the code they sent (SLJ-268). */}
+          <Button
+            data-testid="open-join-program"
+            onClick={() => setIsJoinOpen(true)}
+            size="sm"
+            title={t("maintainers.joinTitle")}
+            variant="secondary"
+          >
+            <UserPlus aria-hidden="true" />
+            <ButtonLabel>{t("maintainers.joinTitle")}</ButtonLabel>
+          </Button>
+          <Button data-testid="new-program" onClick={() => setIsCreating(true)} size="sm" title={t("programs.new")}>
+            <Plus aria-hidden="true" />
+            <ButtonLabel>{t("programs.new")}</ButtonLabel>
+          </Button>
+        </>
       }
       breadcrumbs={[{ icon: Library, label: t("sidebar.myPrograms") }]}
       header={
@@ -60,6 +75,7 @@ export function MyProgramsPage() {
         </div>
       )}
       <NewProgramDialog onClose={() => setIsCreating(false)} open={isCreating} />
+      <JoinCourseDialog context="program" onOpenChange={setIsJoinOpen} open={isJoinOpen} />
     </Page>
   );
 }

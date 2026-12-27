@@ -1329,8 +1329,10 @@ students who followed it can seed the new drive from their old copy (`copyProlog
   Publishers as"), and wherever maintainers are named: the Maintainers panel, Approvals,
   the version page and the change dialog show the name instead of the short id
   (`usePublisherName`).
-- **Not verified:** a name is what the teacher typed, and a course's claimed publisher
-  is unverified until SLJ-18. The page says so.
+- **Not verified:** a name is what the teacher typed, and the Publisher
+  ID is who they are. Whether an imported course is really from that publisher shows on
+  the course ("Confirmed" / "Not confirmed", SLJ-18: "Signed versions" in
+  [contracts.md](contracts.md:1) §5).
 - **Imported courses say who published them:** "by *name*" on Home's rows and cards and
   a Publisher row in the course's info panel, from Publishers (`useImportedPublisher`):
   the name given there, else the Publisher ID shortened ("4y9dgb89…").
@@ -1642,3 +1644,28 @@ computer is off. It never holds the publishing identity: it only serves.
   (`connection-limit.cjs`; Hyperswarm opens at most 64 itself). With more students online
   than that, a lookup may not reach the seeder: pairing (SLJ-188) tells it directly. The
   Umbrel app runs on the host's network as well.
+
+## A maintainer's own copy of a shared course (SLJ-269)
+
+Until this, a shared course landed on a maintainer's computer once, when they joined, and
+never got what the others published after that: their next version silently undid it, or was
+never proposed. Now each copy takes the version online, or says that it's behind; the rules
+are in contract 5 of [contracts.md](contracts.md:1). The worker's `seedShared` answers with
+the online version's history for it. e2e: `e2e/sharing-maintainers.e2e.mjs`.
+
+## Programs maintained together (SLJ-268)
+
+A program can have several maintainers, on the approval system courses use (Phase 9); the
+rules are in contract 5 of [contracts.md](contracts.md:1).
+
+- **Why it fits:** `publicProgramId` has its own context, so a program's public id is never
+  a course's, and the shared drive's namespace needed no change.
+- **App:** the Maintainers panel is in the program's editor, "Join as a maintainer" on My
+  programs, and Approvals lists programs beside courses. A review lists what changes
+  (courses added, removed, reordered or pointed at another code, texts, images).
+- **Two people editing at once:** nothing is merged. The first approved change wins, and
+  the other maintainer takes it before publishing, which replaces their edits.
+- **Channels** stay one person's, but a shared program can be listed on the channel of any
+  of its maintainers.
+- **e2e:** `e2e/sharing-shared-programs.e2e.mjs`, two teachers and a student, including a
+  restart and the owner's new computer.

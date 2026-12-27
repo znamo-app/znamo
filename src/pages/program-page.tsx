@@ -1,5 +1,5 @@
 import { Download, Home, Library, Pencil, Radio, Share2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router-dom";
 
@@ -84,9 +84,10 @@ export function ProgramPage() {
   // Yours (not imported): the page is the editor's preview, with a way back.
   const isOwn = programs.some((candidate) => candidate.id === program.id && candidate.distribution === "local");
   // Who curated it (SLJ-126), as Publishers knows it; not shown for your own.
-  const curator = isOwn
-    ? null
-    : publishers?.find((entry) => entry.sources.some((source) => source.kind === "program" && source.id === program.id));
+  // Every maintainer of one maintained together (SLJ-268).
+  const curators = isOwn
+    ? []
+    : (publishers ?? []).filter((entry) => entry.sources.some((source) => source.kind === "program" && source.id === program.id));
   const courseOf = (courseId: string) => courses.find((candidate) => candidate.id === courseId);
   const pendingFor = (code: string | null) => pendingImports.find((pending) => code && pending.code === code);
   // Not here yet (SLJ-127): who has each online right now.
@@ -192,10 +193,15 @@ export function ProgramPage() {
               <CardTitle data-testid="program-title" size="lg">
                 {title || untitled}
               </CardTitle>
-              {curator && (
+              {curators.length > 0 && (
                 <CardDescription data-testid="program-curator">
                   {isChannel ? t("channels.publishedBy") : t("programs.curatedBy")}{" "}
-                  <PublisherName name={curator.claimedName} publisherId={curator.publisherId} />
+                  {curators.map((curator, index) => (
+                    <Fragment key={curator.publisherId}>
+                      {index > 0 && ", "}
+                      <PublisherName name={curator.claimedName} publisherId={curator.publisherId} />
+                    </Fragment>
+                  ))}
                 </CardDescription>
               )}
               {missingCodes.length > 0 && !isChecking && (

@@ -50,6 +50,10 @@ one. Day-to-day work goes to `develop` (checked in CI, never released); merging 
 into `main` is what releases, so commit to `develop`, not `main`, and after a release bring
 the release commit back with `git merge main` on `develop`.
 
+The Android app (`mobile/`) is built and signed in the same workflow and attached as an APK,
+with the desktop app's version; its key comes from repository secrets
+([docs/android-release.md](docs/android-release.md:1)).
+
 Versions are automatic: every push to `main` is checked, and one that holds a `feat`
 or `fix` is released by semantic-release (`.releaserc.json`), which sets the version in
 `package.json`, writes `CHANGELOG.md`, commits `chore(release): x.y.z`, tags `vx.y.z` and
@@ -84,7 +88,7 @@ bundles (all renderer libraries, and main-process ones like `electron-store`) is
   isolated userData directory.
 - **Automated:** `e2e/app.e2e.mjs` via `npm run check:e2e`. Sharing between app
   instances is `e2e/sharing-*.e2e.mjs`, one file per area (restarts and updates,
-  restore, password, programs, maintainers, boards, activity, the seeder): teachers and students as separate
+  restore, password, programs, maintainers, shared programs, boards, activity, the seeder, signed versions): teachers and students as separate
   instances, each file on its own local DHT testnet (`ZNAMO_DHT_BOOTSTRAP`, set up by
   `e2e/sharing-suite.mjs`), never the public network. Run just the file for the area you
   touched, e.g. `npx vitest run --config vitest.config.e2e.mjs e2e/sharing-programs.e2e.mjs`.
@@ -114,6 +118,8 @@ display was already off when the run started.
   conventions. Design system first, composition over monoliths.
 - [docs/persistence-notes.md](docs/persistence-notes.md:1) — read when making decisions
   about draft storage, publishing, local state, or sharing architecture.
+- [docs/android-release.md](docs/android-release.md:1) — read before building or sharing an
+  Android release: its signing key, version numbers and `npm run build:apk` (in `mobile/`).
 - [docs/pear-integration-notes.md](docs/pear-integration-notes.md:1) — the planned
   peer-to-peer work. Phases 0–9 are built: `electron/bare-worker.ts` +
   `packages/p2p/src/main.cjs` spawn a Bare worker over `bare-rpc`, mirror a course's *published
@@ -177,7 +183,10 @@ display was already off when the run started.
   them approve it (`electron/maintainers.ts`, `packages/p2p/src/shared-course.cjs`,
   `packages/p2p/src/maintainers.cjs`). Students follow a course that moved to a shared code on
   their own, also when its maintainers or rule change later (another move, SLJ-70).
-  `source.json` in the drive records where a course is shared from. Students are offered newer versions of imported
+  Programs can be maintained together the same way (SLJ-268); channels stay one person's.
+  `source.json` in the drive records where a course is shared from, and is signed with the
+  publishing identity at Publish, so students' apps can confirm the publisher (SLJ-18,
+  `packages/p2p/src/version-record.cjs`). Students are offered newer versions of imported
   courses and apply them from the course page (SLJ-39); imported courses keep previous versions as `versions/<v>/` +
   `release.json`, and the student can go back (SLJ-40). No `pear-runtime`, no OTA
   updates of the app itself.

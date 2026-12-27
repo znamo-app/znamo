@@ -316,6 +316,13 @@ export function programCourseFromManifest(
   };
 }
 
+// What Publish did: the program's code, and, when it's maintained by several
+// people (SLJ-268), how many must approve the change before it goes online.
+export type PublishProgramResult = {
+  approval: { quorum: number } | null;
+  code: string;
+};
+
 // A program online (SLJ-32 phase 2): its code (yours once published, or the
 // one it was imported with), whether it's yours or imported, and how many
 // peers this device is connected to for it.

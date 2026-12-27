@@ -89,6 +89,12 @@ imports from them must stay free of Node, DOM and React and of runtime dependenc
 package ever needs one, the phone has to join the workspace properly first.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Android releases
+
+`npm run build:apk` builds the signed app people can install, on this computer (no EAS account).
+The signing key lives outside the repo, and `plugins/with-release-signing.js` puts it in the
+generated project: see docs/android-release.md.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
