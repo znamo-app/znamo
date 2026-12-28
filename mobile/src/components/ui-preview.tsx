@@ -1,3 +1,4 @@
+import ImageUp from "lucide-react-native/icons/image-up";
 import BookOpen from "lucide-react-native/icons/book-open";
 import Check from "lucide-react-native/icons/check";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
@@ -163,6 +164,9 @@ export function UiPreview() {
           </Avatar>
           <Avatar color={color}>
             <AvatarInitials color="#2f4438">AP</AvatarInitials>
+          </Avatar>
+          <Avatar size="lg" variant="empty">
+            <Icon as={ImageUp} tone="muted" />
           </Avatar>
         </View>
         <RadioRow accessibilityLabel="Colour">

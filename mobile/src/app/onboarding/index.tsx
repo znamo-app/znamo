@@ -28,7 +28,7 @@ export default function WelcomeScreen() {
     if (!check.ok) return;
     // Back here with the same name: the avatar's choices stay as they were.
     if (check.name !== draft?.name) {
-      setDraft({ avatarColor: draft?.avatarColor ?? null, id: newProfileId(check.name), name: check.name, persona: draft?.persona ?? null });
+      setDraft({ avatarColor: draft?.avatarColor ?? null, id: newProfileId(check.name), name: check.name, persona: draft?.persona ?? null, picture: draft?.picture ?? null });
     }
     router.push("/onboarding/avatar");
   }
