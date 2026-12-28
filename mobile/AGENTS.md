@@ -89,6 +89,8 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   format), `preferences.json` (the role), the courses and the P2P stores. Get a folder from
   `profilePath(name)`, never from the documents folder. What versions before profiles kept there is
   moved in when the profile opens.
+- A tab that lists something reads it with `useOnShow` (`src/lib/use-on-show.ts`), not `useFocusEffect`
+  alone: the first tab after the first start gets no focus event.
 - Data comes from `src/lib`: `worker.ts` (the desktop's P2P worker through Bare Kit, started once
   in the root layout when there's a profile; Bare Kit pauses it while the app is in the background,
   and the worker closes its connections for that time, `packages/p2p/src/pause.cjs`) and `courses.ts` (imported courses read through @znamo/course's

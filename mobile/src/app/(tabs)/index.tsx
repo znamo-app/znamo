@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { router, useFocusEffect } from "expo-router";
+import { router } from "expo-router";
 import BookOpen from "lucide-react-native/icons/book-open";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 
 import { ImportButton } from "@/components/import-button";
@@ -19,6 +19,7 @@ import { Text } from "@/components/ui/text";
 import { type CourseSummary, listCourses } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
 import { useProfile } from "@/lib/profile";
+import { useOnShow } from "@/lib/use-on-show";
 import { space } from "@/theme/theme";
 
 // Learn: the courses on this phone. (The Continue card and the Downloading
@@ -30,18 +31,12 @@ export default function LearnScreen() {
   const [error, setError] = useState<string | null>(null);
 
   // Read again each time the tab shows, so a course imported meanwhile is there.
-  useFocusEffect(
-    useCallback(() => {
-      let current = true;
-      listCourses(currentLocale()).then(
-        (found) => current && (setCourses(found), setError(null)),
-        (failure: unknown) => current && setError((failure as Error).message),
-      );
-      return () => {
-        current = false;
-      };
-    }, []),
-  );
+  useOnShow((isCurrent) => {
+    listCourses(currentLocale()).then(
+      (found) => isCurrent() && (setCourses(found), setError(null)),
+      (failure: unknown) => isCurrent() && setError((failure as Error).message),
+    );
+  });
 
   return (
     <Screen
