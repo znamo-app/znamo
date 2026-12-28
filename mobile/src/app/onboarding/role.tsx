@@ -13,6 +13,7 @@ import { ProfileAvatar } from "@/components/profile-avatar";
 import { ActionCard, ActionCardContent, ActionCardDescription, ActionCardIcon, ActionCardTitle } from "@/components/ui/action-card";
 import { Alert } from "@/components/ui/alert";
 import { Icon } from "@/components/ui/icon";
+import { forgetPickedPictures } from "@/lib/avatar-picture";
 import { useOnboardingDraft } from "@/lib/onboarding";
 import { createProfile } from "@/lib/profile";
 import { space } from "@/theme/theme";
@@ -33,6 +34,7 @@ export default function RoleScreen() {
     if (!draft) return;
     try {
       createProfile({ ...draft, persona: draft.persona ?? "initials", role });
+      forgetPickedPictures();
     } catch (failure) {
       setError((failure as Error).message);
     }
