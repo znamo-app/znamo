@@ -86,7 +86,7 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   course to scan. Someone who came by a tapped course link gets that course instead. Every screen draws its own header, so the navigators' headers are off.
 - **Data belongs to the profile** (`src/lib/profile.ts`): one per phone, in
   `profiles/<slug>-<16 characters>/` like the desktop's, with `profile.json` (`@znamo/profile`'s
-  format), `preferences.json` (the role), the courses and the P2P stores. Get a folder from
+  format), `avatar.webp` (their own picture, made small by `src/lib/avatar-picture.ts`), `preferences.json` (the role), the courses and the P2P stores. Get a folder from
   `profilePath(name)`, never from the documents folder. What versions before profiles kept there is
   moved in when the profile opens.
 - A tab that lists something reads it with `useOnShow` (`src/lib/use-on-show.ts`), not `useFocusEffect`

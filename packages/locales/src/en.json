@@ -2483,7 +2483,11 @@
       "firstStudent": "Ask your teacher for its QR code or code.",
       "firstTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code.",
       "skip": "Skip, look around first",
-      "failed": "Your profile couldn't be saved: {{message}}"
+      "failed": "Your profile couldn't be saved: {{message}}",
+      "addPicture": "Add your picture",
+      "changePicture": "Choose another picture",
+      "yourPicture": "Your picture",
+      "unreadablePicture": "This picture can't be opened. Try another one."
     },
     "tabs": {
       "learn": "Learn",

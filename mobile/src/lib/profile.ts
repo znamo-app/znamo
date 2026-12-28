@@ -11,6 +11,7 @@ import { documentPath } from "./paths";
 //
 //   profiles/<slug>-<16 characters>/
 //     profile.json       name, avatar (@znamo/profile, the desktop's format)
+//     avatar.webp        their own picture, if they added one
 //     preferences.json   student or teacher
 //     courses/ programs/ p2p/ p2p-gated/ p2p-boards/
 //
@@ -22,8 +23,12 @@ export type Profile = {
   id: string;
   name: string;
   persona: ProfileAvatar["persona"];
+  // The address of their own picture (avatar.webp), if they added one.
+  picture: string | null;
   role: UserRole;
 };
+
+const PICTURE_FILE = "avatar.webp";
 
 // What versions before profiles kept directly in the documents folder.
 const DATA_BEFORE_PROFILES = ["courses", "programs", "p2p", "p2p-gated", "p2p-boards"];
@@ -63,15 +68,17 @@ export function openProfile(): void {
   if (found) open(found.profile);
 }
 
-export function createProfile({ avatarColor, id, name, persona, role }: Profile): void {
+export function createProfile({ avatarColor, id, name, persona, picture, role }: Profile): void {
   const folder = new Directory(profilesFolder(), id);
   folder.create({ idempotent: true, intermediates: true });
   const file: ProfileFile = { avatarColor, createdAt: new Date().toISOString(), name, persona };
   writeText(folder, "preferences.json", JSON.stringify({ role }, null, 2));
+  const ownPicture = new File(folder, PICTURE_FILE);
+  if (picture) new File(picture).copySync(ownPicture, { overwrite: true });
   // Last: a folder without it isn't a profile, so stopping halfway leaves
   // the setup to start again rather than half a person.
   writeText(folder, "profile.json", JSON.stringify(file, null, 2));
-  open({ avatarColor, id, name, persona, role });
+  open({ avatarColor, id, name, persona, picture: picture && ownPicture.uri, role });
 }
 
 // The folder's random part only has to differ between profiles; it guards
@@ -102,9 +109,10 @@ function readProfile(folder: Directory): { createdAt: string; profile: Profile }
   if (!PROFILE_FOLDER_PATTERN.test(folder.name)) return null;
   const file = parseProfileFile(readText(folder, "profile.json") ?? "");
   if (!file) return null;
+  const picture = new File(folder, PICTURE_FILE);
   return {
     createdAt: file.createdAt,
-    profile: { avatarColor: file.avatarColor, id: folder.name, name: file.name, persona: file.persona, role: readRole(folder) },
+    profile: { avatarColor: file.avatarColor, id: folder.name, name: file.name, persona: file.persona, picture: picture.exists ? picture.uri : null, role: readRole(folder) },
   };
 }
 
