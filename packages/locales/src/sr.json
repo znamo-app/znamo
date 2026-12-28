@@ -2565,7 +2565,8 @@
       "importProgram": "Uvezi program",
       "alreadyHere": "Ovo je već na tvom telefonu.",
       "open": "Otvori",
-      "cancel": "Otkaži"
+      "cancel": "Otkaži",
+      "unreadable": "stigao je, ali ova verzija aplikacije Znamo ne može da ga pročita"
     },
     "course": {
       "back": "Nazad",

@@ -2562,7 +2562,8 @@
       "importProgram": "Import program",
       "alreadyHere": "This is already on your phone.",
       "open": "Open",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "unreadable": "it arrived, but this version of Znamo can't read it"
     },
     "course": {
       "back": "Back",

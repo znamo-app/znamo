@@ -104,7 +104,7 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   screen.
 
 To try importing without the public network, start Metro with
-`EXPO_PUBLIC_ZNAMO_DHT_BOOTSTRAP=<host:port>`, a local DHT the phone can reach (development builds
+`EXPO_PUBLIC_ZNAMO_DHT_BOOTSTRAP=<host:port>`, a local DHT the phone can reach (10 nodes: with 3, lookups fail now and then; development builds
 only; the desktop's is `ZNAMO_DHT_BOOTSTRAP`).
 
 ## Shared packages (SLJ-187)

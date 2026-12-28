@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 
+import { hasCourse } from "./courses";
+import i18n from "./i18n";
 import { checkImportedProgram } from "./programs";
 import { cancelImport, importCode, type Imported, isCancelled } from "./worker";
 
@@ -45,6 +47,8 @@ export function download(code: string): Promise<Imported | null> {
     try {
       const imported = await importCode(code, transferId);
       if (imported.kind === "program") await checkImportedProgram(imported.id);
+      // Made by a newer Znamo, or damaged: say so, rather than seem to do nothing.
+      else if (!(await hasCourse(imported.id))) throw new Error(i18n.t("mobile.import.unreadable"));
       running.delete(code);
       show(code, null);
       return imported;
