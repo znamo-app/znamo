@@ -2479,10 +2479,6 @@
       "studentDescription": "Take courses shared with you.",
       "teacher": "Teacher",
       "teacherDescription": "See your courses and tests the way your students do, and take courses too.",
-      "firstTitle": "Your first course",
-      "firstStudent": "Ask your teacher for its QR code or code.",
-      "firstTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code.",
-      "skip": "Skip, look around first",
       "failed": "Your profile couldn't be saved: {{message}}",
       "addPicture": "Add your picture",
       "changePicture": "Choose another picture",
@@ -2500,9 +2496,11 @@
       "myCourses": "My courses",
       "emptyTitle": "No courses yet",
       "emptyDescription": "Ask your teacher for a course's code, or scan their QR code, and import it here.",
-      "importButton": "Import a course",
       "uiKit": "UI kit",
-      "loadFailed": "Your courses couldn't be read: {{message}}"
+      "loadFailed": "Your courses couldn't be read: {{message}}",
+      "scan": "Scan a QR code",
+      "paste": "Paste a code or link",
+      "emptyTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code."
     },
     "programs": {
       "emptyTitle": "No programs yet",

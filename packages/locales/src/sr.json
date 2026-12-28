@@ -2482,10 +2482,6 @@
       "studentDescription": "Prati kurseve koji su podeljeni sa tobom.",
       "teacher": "Nastavnik",
       "teacherDescription": "Pogledaj svoje kurseve i testove onako kako ih vide tvoji učenici, a možeš i da pratiš kurseve.",
-      "firstTitle": "Tvoj prvi kurs",
-      "firstStudent": "Zatraži od nastavnika QR kod ili kod kursa.",
-      "firstTeacher": "Na računaru otvori objavljen kurs, izaberi „Podeli kurs“ i skeniraj njegov QR kod.",
-      "skip": "Preskoči, prvo da razgledam",
       "failed": "Profil nije mogao da se sačuva: {{message}}",
       "addPicture": "Dodaj svoju sliku",
       "changePicture": "Izaberi drugu sliku",
@@ -2503,9 +2499,11 @@
       "myCourses": "Moji kursevi",
       "emptyTitle": "Još nema kurseva",
       "emptyDescription": "Zatraži od nastavnika kod kursa ili skeniraj njegov QR kod i uvezi ga ovde.",
-      "importButton": "Uvezi kurs",
       "uiKit": "UI komplet",
-      "loadFailed": "Kursevi nisu mogli da se pročitaju: {{message}}"
+      "loadFailed": "Kursevi nisu mogli da se pročitaju: {{message}}",
+      "scan": "Skeniraj QR kod",
+      "paste": "Nalepi kod ili link",
+      "emptyTeacher": "Na računaru otvori objavljen kurs, izaberi „Podeli kurs“ i skeniraj njegov QR kod."
     },
     "programs": {
       "emptyTitle": "Još nema programa",
