@@ -7,6 +7,7 @@ import RPC from "bare-rpc";
 import bundle from "../../worker/worker.bundle.mjs";
 
 import { shareCodeFromText } from "@znamo/course/app-links";
+import { isValidCourseId } from "@znamo/course/course-id";
 import { foundCodeFromPeek } from "@znamo/course/found-code";
 import protocol from "@znamo/p2p/protocol.json";
 import type { FoundCode } from "@znamo/course/sharing";
@@ -23,9 +24,13 @@ import { profilePath } from "./profile";
 
 // The worker's command numbers, shared with the desktop and the seeder
 // (contract 12 in docs/contracts.md).
-const { IMPORT_COURSE: CMD_IMPORT_COURSE, PEEK_COURSE: CMD_PEEK_COURSE } = protocol.commands;
+const { CANCEL_TRANSFER: CMD_CANCEL_TRANSFER, IMPORT_COURSE: CMD_IMPORT_COURSE, PEEK_COURSE: CMD_PEEK_COURSE } = protocol.commands;
 
 type Rpc = { request(command: number): { send(data: string): void; reply(encoding: string): Promise<string> } };
+
+// Development only: a local test network ("host:port,…") instead of the public
+// one, like the desktop's ZNAMO_DHT_BOOTSTRAP. Set it when starting Metro.
+const DHT_BOOTSTRAP = (__DEV__ && process.env.EXPO_PUBLIC_ZNAMO_DHT_BOOTSTRAP) || "";
 
 let rpc: Rpc | null = null;
 
@@ -33,7 +38,7 @@ function worker(): Rpc {
   if (rpc) return rpc;
   for (const name of ["p2p", "courses", "programs"]) new Directory(`file://${encodeURI(profilePath(name))}`).create({ idempotent: true });
   const worklet = new Worklet();
-  worklet.start("/worker.bundle", bundle, ["--znamo-worker", profilePath("p2p")]);
+  worklet.start("/worker.bundle", bundle, ["--znamo-worker", profilePath("p2p"), DHT_BOOTSTRAP]);
   // Bare Kit's IPC is a streamx Duplex; its typings differ from bare-stream's.
   rpc = new RPC(worklet.IPC as unknown as ConstructorParameters<typeof RPC>[0], () => {}) as unknown as Rpc;
   return rpc;
@@ -43,7 +48,7 @@ async function sendCommand<T>(command: number, payload: unknown): Promise<T> {
   const request = worker().request(command);
   request.send(JSON.stringify(payload));
   const result = JSON.parse((await request.reply("utf-8")) || "{}");
-  if (result.error) throw new Error(result.error);
+  if (result.error) throw Object.assign(new Error(result.error), { code: result.code });
   return result as T;
 }
 
@@ -53,17 +58,28 @@ export function startWorker(): void {
   worker();
 }
 
-// Finds a course among peers by its code (or znamo://import/<code> link),
-// downloads it into courses/ and returns its id.
-export async function importCourse(code: string): Promise<string> {
-  const driveKey = shareCodeFromText(code) ?? code.trim();
-  const result = await sendCommand<{ courseId: string }>(CMD_IMPORT_COURSE, {
+// What an import brought: a course into courses/, or a program into programs/.
+export type Imported = { kind: "course" | "program"; id: string };
+
+export function isCancelled(failure: unknown): boolean {
+  return (failure as { code?: unknown } | null)?.code === "CANCELLED";
+}
+
+// Finds a course or program among peers by its code (or znamo://import/<code>
+// link) and downloads it. With nobody sharing it online it keeps looking,
+// until `cancelImport` with the same transfer id.
+export async function importCode(code: string, transferId: string): Promise<Imported> {
+  const result = await sendCommand<{ courseId?: string; kind?: string; programId?: string }>(CMD_IMPORT_COURSE, {
     coursesRoot: profilePath("courses"),
-    driveKey,
+    driveKey: shareCodeFromText(code) ?? code.trim(),
     programsRoot: profilePath("programs"),
-    transferId: `import-${Date.now()}`,
+    transferId,
   });
-  return result.courseId;
+  return result.kind === "program" ? { id: result.programId ?? "", kind: "program" } : { id: result.courseId ?? "", kind: "course" };
+}
+
+export async function cancelImport(transferId: string): Promise<void> {
+  await sendCommand(CMD_CANCEL_TRANSFER, { transferId });
 }
 
 // What a code is, read from those sharing it, without importing anything
@@ -72,7 +88,8 @@ export async function importCourse(code: string): Promise<string> {
 // bring and the course's outline. Everything in it comes from a stranger's
 // drive, so it's read through @znamo/course's foundCodeFromPeek, which keeps
 // only well-formed fields and caps the texts.
-export type FoundCourse = Extract<FoundCode, { status: "found" }> & { peers: number | null };
+// `id`: the course's or program's own, to tell whether it's already here.
+export type Found = Extract<FoundCode, { status: "found" }> & { id: string; peers: number | null };
 
 // Why a code couldn't be looked up: nobody sharing it is online, it isn't
 // Znamo's, or something else went wrong.
@@ -85,14 +102,15 @@ export class PeekError extends Error {
   }
 }
 
-export async function peekCode(code: string): Promise<FoundCourse> {
+export async function peekCode(code: string): Promise<Found> {
   const request = worker().request(CMD_PEEK_COURSE);
   request.send(JSON.stringify({ driveKey: code, withContents: true }));
   const result = JSON.parse((await request.reply("utf-8")) || "{}");
   if (result.error) throw new PeekError(result.code ?? "ERROR", result.error);
   const found = foundCodeFromPeek(result);
-  if (found.status !== "found") throw new PeekError("NOT_ZNAMO", "Not a Znamo code");
+  const id: unknown = result.manifest?.id;
+  if (found.status !== "found" || !isValidCourseId(id)) throw new PeekError("NOT_ZNAMO", "Not a Znamo code");
   // How many this phone reached who have it (SLJ-127).
   const peers = typeof result.peers === "number" && Number.isInteger(result.peers) && result.peers >= 0 ? result.peers : null;
-  return { ...found, peers };
+  return { ...found, id, peers };
 }

@@ -77,7 +77,8 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 - This app's routes: `(tabs)/` holds Learn (`index`), Programs and Channels; `import` (opened by
   the Import button on every tab; scans a QR code with expo-camera, or takes a pasted code) and
   `import/[code]` (a tapped `znamo://import/<code>` link, the code filled in, never imported by
-  itself), `course/[courseId]`, `course/[courseId]/[sectionId]/[lessonId]` and
+  itself), `program/[programId]` (a program's courses, each opened or got from there),
+  `course/[courseId]`, `course/[courseId]/[sectionId]/[lessonId]` and
   `course/[courseId]/test/[sectionId]/[testId]` (a lesson's or a section's test) sit on
   the root stack. A new route on it needs a line in `src/app/_layout.tsx`, inside the guard that
   keeps the app closed until there's a profile.
@@ -94,11 +95,17 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 - Data comes from `src/lib`: `worker.ts` (the desktop's P2P worker through Bare Kit, started once
   in the root layout when there's a profile; Bare Kit pauses it while the app is in the background,
   and the worker closes its connections for that time, `packages/p2p/src/pause.cjs`) and `courses.ts` (imported courses read through @znamo/course's
-  shared course reader, over `course-files.ts`, the phone's CourseFiles). Tests run through
+  shared course reader, over `course-files.ts`, the phone's CourseFiles), `programs.ts` (the same for
+  programs, SLJ-273). Downloads go through `downloads.ts`, which outlives the screens and never
+  downloads one code twice at once. Tests run through
   `test-run.ts`: @znamo/course picks the questions and checks the answers, as on the desktop;
   `phoneCanShow` lists the question kinds the phone has an input for
   (`src/components/exercises/`), and the rest are left out of a run and counted on its start
   screen.
+
+To try importing without the public network, start Metro with
+`EXPO_PUBLIC_ZNAMO_DHT_BOOTSTRAP=<host:port>`, a local DHT the phone can reach (development builds
+only; the desktop's is `ZNAMO_DHT_BOOTSTRAP`).
 
 ## Shared packages (SLJ-187)
 

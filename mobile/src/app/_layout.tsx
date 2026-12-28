@@ -47,6 +47,7 @@ export default function RootLayout() {
           <Stack.Screen name="course/[courseId]/index" />
           <Stack.Screen name="course/[courseId]/[sectionId]/[lessonId]" />
           <Stack.Screen name="course/[courseId]/test/[sectionId]/[testId]" />
+          <Stack.Screen name="program/[programId]" />
           <Stack.Screen name="import/index" options={{ presentation: "modal" }} />
           <Stack.Screen name="import/first" options={{ presentation: "modal" }} />
           <Stack.Screen name="import/[code]" options={{ presentation: "modal" }} />

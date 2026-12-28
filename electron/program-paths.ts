@@ -6,7 +6,6 @@ import { assetExtensionsByKind, assetMimeTypesByExtension, resolveAssetFilename 
 import { createCourseId } from "@znamo/course/course-id";
 import type { Locale } from "../src/lib/i18n";
 import {
-  isNewerProgramFormat,
   isProgramManifest,
   isValidProgramId,
   localizeProgram,
@@ -18,7 +17,9 @@ import { resolveAssetInside } from "./asset-path";
 import { writeFileAtomic } from "./atomic-write";
 import { storeCourseAsset } from "./course-paths";
 import { getProfileDataDir } from "./profile-context";
-import { publishersFromSource, type CoursePublisher } from "@znamo/course/publishers";
+import { listProgramManifests, readProgramManifest, readProgramPublishers } from "@znamo/course/program-reader";
+import type { CoursePublisher } from "@znamo/course/publishers";
+import { nodeCourseFiles } from "./node-course-files";
 
 // Programs on disk (SLJ-32), per profile: `programs/<program-id>/` holds
 // `program.json` and `assets/` (the logo and banner, content-addressed like
@@ -44,21 +45,8 @@ function programDirectory(programId: string): string {
 // Its folder, for what goes online.
 export const getProgramPath = programDirectory;
 
-export class NewerProgramFormatError extends Error {
-  constructor() {
-    super("This program was made with a newer version of Znamo");
-  }
-}
-
-export async function readProgram(programId: string): Promise<ProgramManifest> {
-  const text = await fs.readFile(path.join(programDirectory(programId), PROGRAM_FILENAME), "utf8");
-  const manifest: unknown = JSON.parse(text);
-
-  if (isNewerProgramFormat(manifest)) throw new NewerProgramFormatError();
-  if (!isProgramManifest(manifest) || manifest.id !== programId) {
-    throw new Error(`Program "${programId}" is damaged`);
-  }
-  return manifest;
+export function readProgram(programId: string): Promise<ProgramManifest> {
+  return readProgramManifest(nodeCourseFiles, getProgramsRoot(), programId);
 }
 
 async function isImported(programId: string): Promise<boolean> {
@@ -68,15 +56,9 @@ async function isImported(programId: string): Promise<boolean> {
     .catch(() => false);
 }
 
-// Who an imported program says publishes it (its source.json): its publisher,
-// then the other maintainers of one maintained together (SLJ-268), each with
-// the name they gave. Claims, like a course's. Empty when it isn't imported.
-export async function readImportedProgramPublishers(programId: string): Promise<CoursePublisher[]> {
-  try {
-    return publishersFromSource(JSON.parse(await fs.readFile(path.join(programDirectory(programId), "source.json"), "utf8")));
-  } catch {
-    return [];
-  }
+// Who an imported program says publishes it.
+export function readImportedProgramPublishers(programId: string): Promise<CoursePublisher[]> {
+  return readProgramPublishers(nodeCourseFiles, getProgramsRoot(), programId);
 }
 
 // Every readable program, in the reader's language, newest change first. A
@@ -88,45 +70,26 @@ export async function listPrograms(
   locale: Locale,
   newCourseIds: (programId: string, courseIds: string[]) => string[] = () => [],
 ): Promise<ProgramSummary[]> {
-  let entries;
-  try {
-    entries = await fs.readdir(getProgramsRoot(), { withFileTypes: true });
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
-  }
+  const manifests = await listProgramManifests(nodeCourseFiles, getProgramsRoot());
 
-  const summaries = await Promise.all(
-    entries
-      .filter((entry) => entry.isDirectory() && isValidProgramId(entry.name))
-      .map(async (entry): Promise<ProgramSummary | null> => {
-        try {
-          const manifest = await readProgram(entry.name);
-          const { description, title } = localizeProgram(manifest, locale);
-          return {
-            courseCount: manifest.courses.length,
-            courseIds: manifest.courses.map((course) => course.courseId),
-            description,
-            distribution: (await isImported(entry.name)) ? "imported" : "local",
-            id: manifest.id,
-            kind: manifest.kind ?? "program",
-            logo: manifest.logo,
-            newCourseCount: newCourseIds(
-              manifest.id,
-              manifest.courses.map((course) => course.courseId),
-            ).length,
-            title,
-            updatedAt: manifest.updatedAt,
-          };
-        } catch {
-          return null;
-        }
-      }),
+  return Promise.all(
+    manifests.map(async (manifest): Promise<ProgramSummary> => {
+      const { description, title } = localizeProgram(manifest, locale);
+      const courseIds = manifest.courses.map((course) => course.courseId);
+      return {
+        courseCount: courseIds.length,
+        courseIds,
+        description,
+        distribution: (await isImported(manifest.id)) ? "imported" : "local",
+        id: manifest.id,
+        kind: manifest.kind ?? "program",
+        logo: manifest.logo,
+        newCourseCount: newCourseIds(manifest.id, courseIds).length,
+        title,
+        updatedAt: manifest.updatedAt,
+      };
+    }),
   );
-
-  return summaries
-    .filter((summary): summary is ProgramSummary => summary !== null)
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
 async function writeProgram(manifest: ProgramManifest): Promise<void> {

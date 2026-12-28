@@ -11,7 +11,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 import { Icon } from "@/components/ui/icon";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Text } from "@/components/ui/text";
-import type { FoundCourse as Found } from "@/lib/worker";
+import { publisherText } from "@/lib/publisher-text";
+import type { Found } from "@/lib/worker";
 import { space } from "@/theme/theme";
 
 // A download over this is called out before importing, like the desktop's
@@ -33,22 +34,21 @@ function titleIn(titles: Titles, locale: string | undefined, fallback: string): 
   return (locale && titles[locale]) || Object.values(titles).find((title) => title) || fallback;
 }
 
-// What a scanned or pasted code is, before importing it: the course's title,
+// What a scanned or pasted code is (a course, or a program: a list of
+// courses, each downloaded later), before importing it: its title,
 // who published it (the name it claims with its Publisher ID, since a name
 // alone proves nothing), its description, what importing it brings and its
 // outline. `actions`: Import and Scan again, below.
-export function FoundCourse({ found, actions }: { found: Found; actions: ReactNode }) {
+export function FoundCard({ found, actions }: { found: Found; actions: ReactNode }) {
   const { t } = useTranslation();
   const locale = found.supportedLocales[0] ?? Object.keys(found.locales)[0];
   const text = locale ? found.locales[locale] : undefined;
   const contents = found.contents;
-  const publisher = found.publisherId
-    ? (found.publisherName ? t("mobile.import.publisherNamed", { name: found.publisherName, id: found.publisherId.slice(0, 8) }) : t("mobile.import.publisherId", { id: found.publisherId.slice(0, 8) }))
-    : t("mobile.import.noPublisher");
+  const publisher = publisherText(t, found.publisherId ? { name: found.publisherName, publisherId: found.publisherId } : null);
 
   return (
     <Card>
-      <Badge variant="success">{t("mobile.import.kindCourse")}</Badge>
+      <Badge variant="success">{t(found.kind === "program" ? "mobile.import.kindProgram" : "mobile.import.kindCourse")}</Badge>
       <CardHeader>
         <CardTitle>{text?.title || t("mobile.import.untitled")}</CardTitle>
         <Text variant="caption">{t("mobile.import.publishedBy", { publisher })}</Text>
@@ -56,7 +56,11 @@ export function FoundCourse({ found, actions }: { found: Found; actions: ReactNo
       {text?.description ? <CardDescription>{text.description}</CardDescription> : null}
       {contents && (
         <View style={{ gap: space[0.5] }}>
-          <Text variant="caption">{t("mobile.import.contents", { sections: contents.sections, lessons: contents.lessons, tests: contents.tests })}</Text>
+          <Text variant="caption">
+            {found.kind === "program"
+              ? t("mobile.programs.courseCount", { count: found.courseCount ?? 0 })
+              : t("mobile.import.contents", { sections: contents.sections, lessons: contents.lessons, tests: contents.tests })}
+          </Text>
           {contents.bytes !== null && <Text variant="caption">{t("mobile.import.size", { size: formatBytes(contents.bytes) })}</Text>}
           {found.peers !== null && found.peers > 0 && <Text variant="caption">{t("mobile.import.sharing", { count: found.peers })}</Text>}
         </View>

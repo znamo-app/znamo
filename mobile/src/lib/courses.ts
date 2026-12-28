@@ -72,6 +72,11 @@ async function openCourse(courseId: string) {
   return findCoursePackage(files, await packageDirectoryCandidates(files, courseRootPath));
 }
 
+// Whether the course is on this phone and can be opened.
+export async function hasCourse(courseId: string): Promise<boolean> {
+  return (await openCourse(courseId).catch(() => null)) !== null;
+}
+
 export async function listCourses(language: Locale): Promise<CourseSummary[]> {
   const packages = await listCoursePackages(files, coursesRoot());
   return packages
