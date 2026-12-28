@@ -1,9 +1,19 @@
-import { File } from "expo-file-system";
+import { Directory, Paths } from "expo-file-system";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { launchImageLibraryAsync } from "expo-image-picker";
 
 // The desktop's size (its src/lib/avatar-picture.ts).
 const PICTURE_SIZE = 512;
+
+function clearCache(name: string): void {
+  const folder = new Directory(Paths.cache, name);
+  if (folder.exists) folder.delete();
+}
+
+// Once the profile has its own copy: every picture tried on the way.
+export function forgetPickedPictures(): void {
+  clearCache("ImageManipulator");
+}
 
 // Lets the person choose one of their pictures and crop it to a square. Null
 // if they changed their mind. The address is a small copy in the app's cache,
@@ -21,8 +31,7 @@ export async function pickAvatarPicture(): Promise<string | null> {
     const drawn = await ImageManipulator.manipulate(uri).crop(square).resize({ height: PICTURE_SIZE, width: PICTURE_SIZE }).renderAsync();
     return (await drawn.saveAsync({ compress: 0.9, format: SaveFormat.WEBP })).uri;
   } finally {
-    // The picker's full copy of the photo.
-    const copy = new File(uri);
-    if (uri.startsWith("file:") && copy.exists) copy.delete();
+    // The picker's own copies of the photo, whole and cropped.
+    clearCache("ImagePicker");
   }
 }
