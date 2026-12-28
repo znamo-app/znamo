@@ -83,8 +83,8 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   the root stack. A new route on it needs a line in `src/app/_layout.tsx`, inside the guard that
   keeps the app closed until there's a profile.
 - **The first start** (SLJ-272) is `onboarding/` (name, avatar, role; the answers are kept in
-  `src/lib/onboarding.tsx` and saved together at the last step), then `import/first`, a first
-  course to scan. Someone who came by a tapped course link gets that course instead. Every screen draws its own header, so the navigators' headers are off.
+  `src/lib/onboarding.tsx` and saved together at the last step), and ends in Learn, whose empty state offers to scan or paste a
+  first course. Someone who came by a tapped course link gets that course opened over it. Every screen draws its own header, so the navigators' headers are off.
 - **Data belongs to the profile** (`src/lib/profile.ts`): one per phone, in
   `profiles/<slug>-<16 characters>/` like the desktop's, with `profile.json` (`@znamo/profile`'s
   format), `avatar.webp` (their own picture, made small by `src/lib/avatar-picture.ts`), `preferences.json` (the role), the courses and the P2P stores. Get a folder from

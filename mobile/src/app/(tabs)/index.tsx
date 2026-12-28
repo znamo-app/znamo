@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
 import BookOpen from "lucide-react-native/icons/book-open";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
+import QrCode from "lucide-react-native/icons/qr-code";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -61,9 +62,15 @@ export default function LearnScreen() {
         <EmptyState>
           <Logo />
           <EmptyStateTitle>{t("mobile.learn.emptyTitle")}</EmptyStateTitle>
-          <EmptyStateDescription>{t("mobile.learn.emptyDescription")}</EmptyStateDescription>
+          <EmptyStateDescription>{t(profile?.role === "teacher" ? "mobile.learn.emptyTeacher" : "mobile.learn.emptyDescription")}</EmptyStateDescription>
           <EmptyStateActions>
-            <Button onPress={() => router.push("/import")}>{t("mobile.learn.importButton")}</Button>
+            <Button onPress={() => router.push("/import")} size="lg">
+              <Icon as={QrCode} />
+              <Text>{t("mobile.learn.scan")}</Text>
+            </Button>
+            <Button onPress={() => router.push("/import?paste=1")} size="lg" variant="secondary">
+              {t("mobile.learn.paste")}
+            </Button>
           </EmptyStateActions>
         </EmptyState>
       ) : (

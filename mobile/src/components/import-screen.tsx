@@ -18,7 +18,6 @@ import { shareCodeFromText } from "@znamo/course/app-links";
 import { hasCourse } from "@/lib/courses";
 import { cancelDownload, download } from "@/lib/downloads";
 import { hasProgram } from "@/lib/programs";
-import { useProfile } from "@/lib/profile";
 import { type Found, PeekError, peekCode } from "@/lib/worker";
 import { space } from "@/theme/theme";
 
@@ -38,10 +37,9 @@ type Step =
   | { kind: "problem"; code: string; message: string }
   | { kind: "importing"; code: string; found: Found };
 
-// `first`: the end of the first start, asking for a first course.
-export function ImportScreen({ first = false, initialCode = "" }: { first?: boolean; initialCode?: string }) {
+// `pasting`: opened to paste a code, so the field is ready for it.
+export function ImportScreen({ initialCode = "", pasting = false }: { initialCode?: string; pasting?: boolean }) {
   const { t } = useTranslation();
-  const role = useProfile()?.role;
   const [step, setStep] = useState<Step>({ kind: "scan" });
   const [pasted, setPasted] = useState("");
   const [caption, setCaption] = useState<string>(t("mobile.import.scanCaption"));
@@ -123,27 +121,18 @@ export function ImportScreen({ first = false, initialCode = "" }: { first?: bool
 
   return (
     <Screen
-      footer={
-        first &&
-        step.kind === "scan" && (
-          <Button onPress={() => router.back()} size="lg" style={{ flex: 1 }} variant="secondary">
-            {t("mobile.onboarding.skip")}
-          </Button>
-        )
-      }
       header={
         <ScreenHeader>
           <ScreenHeaderLeave label={t("mobile.import.close")} onPress={() => router.back()} to="close" />
           <ScreenHeaderContent>
             <ScreenHeaderDescription>{t("mobile.import.subtitle")}</ScreenHeaderDescription>
-            <ScreenHeaderTitle>{t(first ? "mobile.onboarding.firstTitle" : "mobile.import.title")}</ScreenHeaderTitle>
+            <ScreenHeaderTitle>{t("mobile.import.title")}</ScreenHeaderTitle>
           </ScreenHeaderContent>
         </ScreenHeader>
       }
     >
       {step.kind === "scan" && (
         <>
-          {first && <Text tone="muted">{t(role === "teacher" ? "mobile.onboarding.firstTeacher" : "mobile.onboarding.firstStudent")}</Text>}
           <Camera caption={caption} onScanned={onScanned} />
           <Card>
             <Text tone="muted" variant="caption" weight="semibold">
@@ -153,6 +142,7 @@ export function ImportScreen({ first = false, initialCode = "" }: { first?: bool
               accessibilityLabel={t("mobile.import.codeLabel")}
               autoCapitalize="none"
               autoCorrect={false}
+              autoFocus={pasting}
               onChangeText={setPasted}
               placeholder={t("mobile.import.codePlaceholder")}
               value={pasted}
