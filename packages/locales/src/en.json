@@ -2637,6 +2637,21 @@
       "wordTypesHelpOne": "Tap a word to mark it, and again to unmark it.",
       "wordTypesHelpMany": "Tap a word to mark it. Each tap after that changes its type, then unmarks it.",
       "wordUnmarked": "not marked"
+    },
+    "profile": {
+      "menu": "Your profile",
+      "closeMenu": "Close the menu",
+      "edit": "Edit profile",
+      "switch": "Switch profile",
+      "logOut": "Log out",
+      "logOutHint": "Your courses stay on this device.",
+      "chooseTitle": "Who’s learning?",
+      "chooseDescription": "Each profile has its own courses and settings.",
+      "new": "New profile",
+      "newHint": "Starts the welcome steps",
+      "openFailed": "This profile couldn't be opened: {{message}}",
+      "save": "Save",
+      "avatar": "Avatar"
     }
   },
   "seeders": {

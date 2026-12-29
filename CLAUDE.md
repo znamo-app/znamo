@@ -235,8 +235,9 @@ profile.
   the launcher, and only then deletes its folder (`removeProfile` in `profiles.ts`).
 - **So nothing personal may live in Chromium storage** (`localStorage`, IndexedDB): every
   profile would see it.
-- **The phone** has one profile, in the same folder layout (`mobile/src/lib/profile.ts`,
-  SLJ-272), made by its own first start.
+- **The phone** keeps its profiles in the same folder layout (`mobile/src/lib/profile.ts`,
+  SLJ-272). The avatar's menu switches between them or logs out, which stops the worker and
+  the downloads first (`mobile/src/lib/switch-profile.ts`).
 - **Tests** run in the fixture profile `e2e-0000000000000000` (`e2e/launch.mjs`).
   `--user-data-dir` sets the data folder that holds the profiles.
 

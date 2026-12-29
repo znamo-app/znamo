@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ImportButton } from "@/components/import-button";
+import { ProfileMenu } from "@/components/profile-menu";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState, EmptyStateActions, EmptyStateDescription, EmptyStateMedia, EmptyStateTitle } from "@/components/ui/empty-state";
@@ -38,6 +39,7 @@ export default function ProgramsScreen() {
           <ScreenHeaderTitle>{t("mobile.tabs.programs")}</ScreenHeaderTitle>
           <ScreenHeaderActions>
             <ImportButton />
+            <ProfileMenu />
           </ScreenHeaderActions>
         </ScreenHeader>
       }

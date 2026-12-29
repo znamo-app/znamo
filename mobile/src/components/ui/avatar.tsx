@@ -16,7 +16,7 @@ import { Text } from "./text";
 //
 // It's decoration beside a name, hidden from screen readers; where it stands
 // alone, the control around it says what it is.
-const SIZES = { default: 40, lg: 68, xl: 136 } as const;
+const SIZES = { default: 44, lg: 68, xl: 96, "2xl": 136 } as const;
 
 const useStyles = createStyles(({ colors }) => ({
   root: { alignItems: "center", justifyContent: "center", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.muted },

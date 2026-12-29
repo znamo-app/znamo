@@ -41,7 +41,7 @@ export default function RoleScreen() {
   }
 
   return (
-    <OnboardingStep media={<ProfileAvatar profile={draft} size="xl" />} step={3} title={t("mobile.onboarding.roleTitle", { name: draft.name })}>
+    <OnboardingStep media={<ProfileAvatar profile={draft} size="2xl" />} step={3} title={t("mobile.onboarding.roleTitle", { name: draft.name })}>
       <View style={{ gap: space[3] }}>
         {ROLES.map(({ color, icon, role }) => (
           <ActionCard key={role} onPress={() => choose(role)}>

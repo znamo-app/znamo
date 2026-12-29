@@ -31,7 +31,7 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   Icon, Button, Badge, Card, Item (rows), Alert, EmptyState, Progress, Input, ChoiceCard, Spinner,
   Picture, Viewfinder, the column-sum cells and boxes (ColumnCell, ColumnBox, ColumnRule), the
   marked-word passage (WordPassage, MarkableWord, WordTypeChip), Avatar, RadioSwatch and RadioRing,
-  ActionCard, and the screen frames (Screen, ScreenHeader, the tab bar's options, and SplitScreen
+  AvatarTile, ActionCard, Menu, and the screen frames (Screen, ScreenHeader, the tab bar's options, and SplitScreen
   for the first start). They're named and varied like the desktop's and shadcn's.
   The UI kit screen (`src/app/ui-kit.tsx`, from Learn's "UI kit" button in development builds)
   shows every one of them; add new ones there.
@@ -85,15 +85,21 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 - **The first start** (SLJ-272) is `onboarding/` (name, avatar, role; the answers are kept in
   `src/lib/onboarding.tsx` and saved together at the last step), and ends in Learn, whose empty state offers to scan or paste a
   first course. Someone who came by a tapped course link gets that course opened over it. Every screen draws its own header, so the navigators' headers are off.
-- **Data belongs to the profile** (`src/lib/profile.ts`): one per phone, in
+- **Who's using it**: the avatar on every tab opens a menu (`src/components/profile-menu.tsx`): Edit
+  profile (`profile`), Switch profile and Log out. The last two close the profile, only through
+  `src/lib/switch-profile.ts`, which stops the worker and the downloads first, and the root layout
+  shows "Who's learning?" (`profiles`). After Log out the next start asks too; otherwise it opens the
+  last one (`profiles/last.json`). New profile goes through `onboarding/`. State kept outside React
+  for a profile must be dropped there.
+- **Data belongs to the profile** (`src/lib/profile.ts`), in
   `profiles/<slug>-<16 characters>/` like the desktop's, with `profile.json` (`@znamo/profile`'s
   format), `avatar.webp` (their own picture, made small by `src/lib/avatar-picture.ts`), `preferences.json` (the role), the courses and the P2P stores. Get a folder from
   `profilePath(name)`, never from the documents folder. What versions before profiles kept there is
   moved in when the profile opens.
 - A tab that lists something reads it with `useOnShow` (`src/lib/use-on-show.ts`), not `useFocusEffect`
   alone: the first tab after the first start gets no focus event.
-- Data comes from `src/lib`: `worker.ts` (the desktop's P2P worker through Bare Kit, started once
-  in the root layout when there's a profile; Bare Kit pauses it while the app is in the background,
+- Data comes from `src/lib`: `worker.ts` (the desktop's P2P worker through Bare Kit, started
+  in the root layout when a profile opens; Bare Kit pauses it while the app is in the background,
   and the worker closes its connections for that time, `packages/p2p/src/pause.cjs`) and `courses.ts` (imported courses read through @znamo/course's
   shared course reader, over `course-files.ts`, the phone's CourseFiles), `programs.ts` (the same for
   programs, SLJ-273). Downloads go through `downloads.ts`, which outlives the screens and never

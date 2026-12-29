@@ -23,7 +23,7 @@ export default function AvatarScreen() {
       }
       media={
         <>
-          <ProfileAvatar profile={draft} size="xl" />
+          <ProfileAvatar profile={draft} size="2xl" />
           <Text accessibilityRole="none" numberOfLines={1} variant="heading">
             {draft.name}
           </Text>

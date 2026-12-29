@@ -2,6 +2,7 @@ import Radio from "lucide-react-native/icons/radio";
 import { useTranslation } from "react-i18next";
 
 import { ImportButton } from "@/components/import-button";
+import { ProfileMenu } from "@/components/profile-menu";
 import { EmptyState, EmptyStateDescription, EmptyStateMedia, EmptyStateTitle } from "@/components/ui/empty-state";
 import { Icon } from "@/components/ui/icon";
 import { Screen } from "@/components/ui/screen";
@@ -18,6 +19,7 @@ export default function ChannelsScreen() {
           <ScreenHeaderTitle>{t("mobile.tabs.channels")}</ScreenHeaderTitle>
           <ScreenHeaderActions>
             <ImportButton />
+            <ProfileMenu />
           </ScreenHeaderActions>
         </ScreenHeader>
       }

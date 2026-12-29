@@ -2640,6 +2640,21 @@
       "wordTypesHelpOne": "Dodirni reč da je obeležiš, i još jednom da skineš oznaku.",
       "wordTypesHelpMany": "Dodirni reč da je obeležiš. Svaki sledeći dodir menja vrstu, pa skida oznaku.",
       "wordUnmarked": "nije obeležena"
+    },
+    "profile": {
+      "menu": "Tvoj profil",
+      "closeMenu": "Zatvori meni",
+      "edit": "Izmeni profil",
+      "switch": "Promeni profil",
+      "logOut": "Odjavi se",
+      "logOutHint": "Tvoji kursevi ostaju na ovom uređaju.",
+      "chooseTitle": "Ko uči?",
+      "chooseDescription": "Svaki profil ima svoje kurseve i podešavanja.",
+      "new": "Novi profil",
+      "newHint": "Počinje od dobrodošlice",
+      "openFailed": "Profil nije mogao da se otvori: {{message}}",
+      "save": "Sačuvaj",
+      "avatar": "Avatar"
     }
   },
   "seeders": {

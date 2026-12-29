@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { SplitScreen, SplitScreenContent, SplitScreenFooter, SplitScreenHeader, SplitScreenMedia } from "@/components/ui/split-screen";
 import { Text } from "@/components/ui/text";
+import { useProfiles } from "@/lib/profile";
 import { space } from "@/theme/theme";
 
 const STEP_COUNT = 3;
@@ -27,12 +28,14 @@ type OnboardingStepProps = {
 // as on the desktop.
 export function OnboardingStep({ children, description, footer, media, step, title }: OnboardingStepProps) {
   const { t } = useTranslation();
+  const hasProfiles = useProfiles().length > 0;
   return (
     <SplitScreen>
       <SplitScreenMedia>{media}</SplitScreenMedia>
       <SplitScreenContent>
         <SplitScreenHeader>
-          {step > 1 && (
+          {/* The first has one too when it's for another profile ("Who's learning?"). */}
+          {(step > 1 || hasProfiles) && (
             <Button onPress={() => router.back()} style={{ marginLeft: -space[3] }} variant="ghost">
               <Icon as={ArrowLeft} />
               <Text>{t("mobile.onboarding.back")}</Text>

@@ -15,8 +15,8 @@ import type { FoundCode } from "@znamo/course/sharing";
 import { profilePath } from "./profile";
 
 // The P2P worker (@znamo/p2p), the same as the desktop's, running on the
-// phone through Bare Kit (SLJ-20). One per app run, on the open profile's data,
-// started once there is a profile and kept for as long as the app runs, so
+// phone through Bare Kit (SLJ-20). One at a time, on the open profile's data,
+// started when a profile opens and kept until it closes or the app does, so
 // imported courses keep seeding while it's open. Bare Kit pauses it by itself
 // when the app goes to the background and resumes it when the app is back; the
 // worker closes its connections first and opens them again after
@@ -33,12 +33,14 @@ type Rpc = { request(command: number): { send(data: string): void; reply(encodin
 const DHT_BOOTSTRAP = (__DEV__ && process.env.EXPO_PUBLIC_ZNAMO_DHT_BOOTSTRAP) || "";
 
 let rpc: Rpc | null = null;
+let running: Worklet | null = null;
 
 function worker(): Rpc {
   if (rpc) return rpc;
   for (const name of ["p2p", "courses", "programs"]) new Directory(`file://${encodeURI(profilePath(name))}`).create({ idempotent: true });
   const worklet = new Worklet();
   worklet.start("/worker.bundle", bundle, ["--znamo-worker", profilePath("p2p"), DHT_BOOTSTRAP]);
+  running = worklet;
   // Bare Kit's IPC is a streamx Duplex; its typings differ from bare-stream's.
   rpc = new RPC(worklet.IPC as unknown as ConstructorParameters<typeof RPC>[0], () => {}) as unknown as Rpc;
   return rpc;
@@ -56,6 +58,14 @@ async function sendCommand<T>(command: number, payload: unknown): Promise<T> {
 // by the time the student pastes a code.
 export function startWorker(): void {
   worker();
+}
+
+// Before the profile closes, so the next one's starts on its own data. What
+// was still waiting for an answer fails.
+export function stopWorker(): void {
+  rpc = null;
+  running?.terminate();
+  running = null;
 }
 
 // What an import brought: a course into courses/, or a program into programs/.
