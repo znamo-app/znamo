@@ -48,7 +48,9 @@
     "courses",
     "presets"
   ],
+  // The icons are made from build/logo.svg by scripts/app-icons.cjs.
   "mac": {
+    "icon": "build/icon-mac.png",
     "target": [
       "dmg"
     ],
@@ -57,6 +59,7 @@
     "artifactName": "${productName}-Mac-${version}-${arch}-Installer.${ext}"
   },
   "win": {
+    "icon": "build/icon.png",
     "target": [
       {
         "target": "nsis",
@@ -81,6 +84,7 @@
   // electron-builder's default is `%U`). The AppImage's own entry does the
   // same (electron/app-link-intake.ts).
   "linux": {
+    "icon": "build/icon.png",
     "executableArgs": [
       "%u"
     ],
