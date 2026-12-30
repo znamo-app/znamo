@@ -11,6 +11,7 @@ import { LearnEntries } from "@/components/learn-entries";
 import { ProfileMenu } from "@/components/profile-menu";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FilterChip, FilterChips } from "@/components/ui/filter-chips";
 import { SearchInput } from "@/components/ui/input";
 import { Screen } from "@/components/ui/screen";
@@ -31,7 +32,8 @@ const FILTERS = {
   favorites: "mobile.learn.filterFavorites",
 } as const satisfies Record<LearnFilter, string>;
 
-// Learn, the app's one main page (SLJ-279): the course to continue, then the
+// Learn, the app's one main page (SLJ-279): the course to continue
+// (or start), then the
 // person's courses and programs in one list. (Followed channels get a row
 // between the two once the phone can follow them.)
 export default function LearnScreen() {
@@ -56,7 +58,7 @@ export default function LearnScreen() {
           {/* The app's name, so it isn't translated. */}
           <ScreenHeaderTitle>Znamo</ScreenHeaderTitle>
           <ScreenHeaderActions>
-            {learn && !isEmpty && <ImportButton />}
+            {learn && !isEmpty && <ImportButton isMain={learn.allFinished} />}
             <ProfileMenu />
           </ScreenHeaderActions>
         </ScreenHeader>
@@ -74,7 +76,7 @@ export default function LearnScreen() {
   );
 }
 
-function MyCourses({ learn: { list, logos, next } }: { learn: Learn }) {
+function MyCourses({ learn: { allFinished, list, logos, next } }: { learn: Learn }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LearnFilter>("all");
@@ -84,6 +86,14 @@ function MyCourses({ learn: { list, logos, next } }: { learn: Learn }) {
   return (
     <>
       {next && <ContinueCard course={next.course} step={next.step} />}
+      {allFinished && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("mobile.learn.allFinishedTitle")}</CardTitle>
+            <CardDescription>{t("mobile.learn.allFinishedDescription")}</CardDescription>
+          </CardHeader>
+        </Card>
+      )}
       <View style={{ gap: space[2.5] }}>
         <Text variant="caption" weight="semibold">
           {t("mobile.learn.myCourses")}

@@ -13,11 +13,12 @@ import { EmptyState, EmptyStateTitle } from "@/components/ui/empty-state";
 import { FavoriteToggle } from "@/components/ui/favorite";
 import { Icon } from "@/components/ui/icon";
 import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
+import { Progress } from "@/components/ui/progress";
 import { Screen } from "@/components/ui/screen";
 import { Spinner } from "@/components/ui/spinner";
 import { ScreenHeader, ScreenHeaderActions, ScreenHeaderLeave } from "@/components/ui/screen-header";
 import { Text } from "@/components/ui/text";
-import { coursePath, nextStep, stepRoute, stepTitle } from "@/lib/course-path";
+import { coursePath, nextStep, type PathStep, stepRoute, stepTitle } from "@/lib/course-path";
 import { readCourse } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
 import { progress } from "@/lib/progress";
@@ -73,6 +74,9 @@ export default function CourseScreen() {
   const course = loaded.value;
 
   const path = coursePath(course);
+  const isDone = ({ id }: PathStep) => Boolean(done?.steps[id]?.doneAt);
+  const lessons = path.filter(({ kind }) => kind === "lesson");
+  const counted = lessons.length > 0 ? lessons : path;
   // The first not done; once all are, the course can be gone through again.
   const next = nextStep(path, done);
   const target = next ?? path[0];
@@ -93,6 +97,14 @@ export default function CourseScreen() {
         <Text variant="title">{course.title}</Text>
         {course.description !== "" && <Text tone="muted">{course.description}</Text>}
       </View>
+      {done?.startedAt && path.length > 0 && (
+        <View style={{ gap: space[2] }}>
+          <Progress accessibilityLabel={t("mobile.course.progress")} value={(path.filter(isDone).length / path.length) * 100} />
+          <Text variant="caption">
+            {t(lessons.length > 0 ? "mobile.learn.lessonsDone" : "mobile.learn.testsDone", { done: counted.filter(isDone).length, total: counted.length })}
+          </Text>
+        </View>
+      )}
       {course.sections.map((section) => (
         <View key={section.id} style={{ gap: space[2] }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -105,7 +117,7 @@ export default function CourseScreen() {
                 .filter(({ sectionId }) => sectionId === section.id)
                 .map((step) => (
                   <StepItem
-                    isDone={Boolean(done?.steps[step.id]?.doneAt)}
+                    isDone={isDone(step)}
                     isTest={step.kind === "test"}
                     key={step.id}
                     onPress={() => router.push(stepRoute(course.id, step))}

@@ -74,6 +74,17 @@ describe("searchLearnList", () => {
 describe("courseToContinue", () => {
   it("is the last opened that isn't finished", () => {
     expect(courseToContinue(createLearnList(courses, programs, progress), progress)?.title).toBe("Biology");
-    expect(courseToContinue(createLearnList(courses, programs, { courses: {} }), { courses: {} })).toBeNull();
+  });
+
+  it("is one not started when nothing is in progress, a program's in its own order", () => {
+    const own = [course("z", "Zoology"), course("a", "Algebra"), course("e", "Empty")];
+    own[2] = { ...own[2], lessonIds: [], stepIds: [] };
+    const set: LearnProgram = { courses: [{ description: "", id: "z", title: "Zoology" }, { description: "", id: "a", title: "Algebra" }], description: "", id: "p", title: "A set" };
+    const none = { courses: {} };
+    expect(courseToContinue(createLearnList(own, [set], none), none)?.title).toBe("Zoology");
+    const oneDone = { courses: { z: { steps: finished("z") } } };
+    expect(courseToContinue(createLearnList(own, [set], oneDone), oneDone)?.title).toBe("Algebra");
+    const allDone = { courses: { a: { steps: finished("a") }, z: { steps: finished("z") } } };
+    expect(courseToContinue(createLearnList(own, [set], allDone), allDone)).toBeNull();
   });
 });

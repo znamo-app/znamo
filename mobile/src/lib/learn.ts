@@ -10,7 +10,9 @@ import { progress } from "./progress";
 // What the Learn page shows, read from the open profile's folder. The order,
 // the search and what counts as finished are @znamo/course's.
 export type Learn = {
-  // The course opened last and not finished, with its next lesson or test.
+  // Everything here is finished, so a new code is what comes next.
+  allFinished: boolean;
+  // The course to go on with (or start), at its next lesson or test.
   next: { course: LearnCourseEntry; step: PathStep } | null;
   list: LearnList;
   // Programs' own pictures, by their id.
@@ -22,6 +24,7 @@ export async function readLearn(language: Locale): Promise<Learn> {
   const state = progress.read();
   const list = createLearnList(courses, programs, state);
   return {
+    allFinished: list.entries.length > 0 && list.entries.every(({ status }) => status === "finished"),
     list,
     logos: Object.fromEntries(programs.flatMap(({ id, logoUri }) => (logoUri ? [[id, logoUri]] : []))),
     next: await readNext(list, state, language),

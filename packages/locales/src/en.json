@@ -2517,7 +2517,10 @@
       "programCourses": "{{done}} of {{total}} courses finished",
       "programFinished": "finished",
       "programNotStarted": "not started",
-      "scanTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code."
+      "scanTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code.",
+      "startCourse": "Start a course",
+      "allFinishedTitle": "You’ve finished all your courses",
+      "allFinishedDescription": "Got a new code? Tap Import."
     },
     "programs": {
       "loadFailed": "Your programs couldn't be read: {{message}}",
@@ -2586,7 +2589,7 @@
       "lessonTest": "Test: {{lesson}}",
       "testBadge": "Test",
       "continue": "Continue: {{step}}",
-      "again": "Start again: {{step}}",
+      "again": "Retake: {{step}}",
       "done": "Done",
       "progress": "Course progress"
     },

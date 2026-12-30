@@ -2520,7 +2520,10 @@
       "programCourses": "završeni kursevi: {{done}} od {{total}}",
       "programFinished": "završen",
       "programNotStarted": "nije započet",
-      "scanTeacher": "Na računaru otvori objavljen kurs, izaberi „Podeli kurs“ i skeniraj njegov QR kod."
+      "scanTeacher": "Na računaru otvori objavljen kurs, izaberi „Podeli kurs“ i skeniraj njegov QR kod.",
+      "startCourse": "Započni kurs",
+      "allFinishedTitle": "Svi kursevi su završeni",
+      "allFinishedDescription": "Imaš novi kod? Dodirni Uvezi."
     },
     "programs": {
       "loadFailed": "Programi nisu mogli da se pročitaju: {{message}}",

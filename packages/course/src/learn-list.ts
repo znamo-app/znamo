@@ -42,6 +42,7 @@ export type LearnCourseEntry = EntryBase & {
 };
 
 export type LearnProgramEntry = EntryBase & {
+  courseIds: string[];
   courseTotal: number;
   coursesFinished: number;
   kind: "program";
@@ -95,6 +96,7 @@ export function createLearnList(courses: LearnCourse[], programs: LearnProgram[]
     const ids = program.courses.map(({ id }) => id);
     const coursesFinished = courseEntries.filter(({ id, status }) => status === "finished" && ids.includes(id)).length;
     return {
+      courseIds: ids,
       courseTotal: ids.length,
       coursesFinished,
       description: program.description,
@@ -171,12 +173,17 @@ export function searchLearnList({ courses, entries, programs }: LearnList, query
   return kept.filter((entry) => matches([entry.title, entry.description, ...(entry.kind === "program" ? entry.missingCourseTexts : [])]));
 }
 
-// The course opened last, of those started and not finished.
-export function courseToContinue({ courses }: LearnList, progress: CourseProgressState): LearnCourseEntry | null {
+// The course opened last, of those started and not finished. With none in
+// progress, the list's first course that isn't started: in a program, the
+// first of its courses on this device that isn't finished. Null when there's
+// nothing left to do here.
+export function courseToContinue({ courses, entries }: LearnList, progress: CourseProgressState): LearnCourseEntry | null {
   const openedAt = ({ id }: LearnCourseEntry) => progress.courses[id]?.lastOpenedAt ?? "";
-  return (
-    courses
-      .filter((course) => course.status === "started" && openedAt(course) !== "")
-      .reduce<LearnCourseEntry | null>((latest, course) => (latest === null || openedAt(course) > openedAt(latest) ? course : latest), null)
-  );
+  // One without lessons or tests can't be continued, or finished.
+  const unfinished = courses.filter(({ counts, status }) => status !== "finished" && counts.total > 0);
+  const started = unfinished.filter(({ status }) => status === "started");
+  if (started.length > 0) return started.reduce((latest, course) => (openedAt(course) > openedAt(latest) ? course : latest));
+
+  const inListOrder = entries.flatMap((entry) => (entry.kind === "program" ? entry.courseIds : [entry.id]));
+  return inListOrder.flatMap((id) => unfinished.find((course) => course.id === id) ?? [])[0] ?? null;
 }
