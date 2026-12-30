@@ -76,6 +76,14 @@ for (const required of ['packages/p2p/src/main.cjs', `courses/${BUNDLED_COURSE_I
   }
 }
 
+// The app's own icon: without one, electron-builder silently ships Electron's
+// (as electron.icns). Checked on macOS; the other platforms' come from the
+// same electron-builder.json5.
+if (process.platform === 'darwin') {
+  if (fs.existsSync(path.join(packaged.resources, 'icon.icns'))) console.log("✔ has Znamo's icon")
+  else fail("the app has Electron's default icon: see `icon` in electron-builder.json5.")
+}
+
 const shippedTests = fs
   .readdirSync(path.join(appDir, 'packages/p2p/src'), { recursive: true })
   .filter((file) => /\.test\./.test(String(file)))
