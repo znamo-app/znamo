@@ -43,6 +43,9 @@ check connects over Chromium's DevTools port instead (`launchApp({ packagedExecu
 with a `page` but no `app`. Since Electron 43 its program isn't downloaded at
 `npm install` but on first use (`require('electron')`, which `e2e/launch.mjs` calls).
 
+The app icons (desktop and phone) are made from the logo, `build/logo.svg`, by
+`npx electron scripts/app-icons.cjs`: change the logo, run it, commit the PNGs.
+
 Release builds come from `.github/workflows/release.yml`, never from a laptop: it builds on
 one runner per OS (macOS arm64 and x64, Windows x64, Linux x64), because the Bare worker's
 runtime binary is installed per platform by npm and a cross-built package ships the wrong
