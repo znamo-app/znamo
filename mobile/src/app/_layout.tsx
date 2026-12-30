@@ -14,7 +14,7 @@ openLastProfile();
 
 // The app's root. With nobody's profile open: "Who's learning?", or the first
 // start's steps if there's no profile yet. With one: a stack of screens over
-// the tabs. Every screen draws its own header (src/components/ui/screen-header.tsx),
+// Learn. Every screen draws its own header (src/components/ui/screen-header.tsx),
 // so the stack's are off.
 export default function RootLayout() {
   const fontsReady = useAppFonts();
@@ -50,7 +50,7 @@ export default function RootLayout() {
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
         <Stack.Protected guard={profile !== null}>
-          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="index" />
           <Stack.Screen name="course/[courseId]/index" />
           <Stack.Screen name="course/[courseId]/[sectionId]/[lessonId]" />
           <Stack.Screen name="course/[courseId]/test/[sectionId]/[testId]" />

@@ -1,6 +1,6 @@
 // A student's own progress through their courses (SLJ-50), kept per profile
 // on this device only: `course-progress.json` in the profile's folder,
-// written by the main process (`electron/course-progress.ts`). Never in a
+// written by the main process (electron/main.ts) or the phone (mobile/src/lib/progress.ts). Never in a
 // course's folder (it must not travel when a course is shared onward) and
 // never in Chromium storage (every profile would see it).
 //

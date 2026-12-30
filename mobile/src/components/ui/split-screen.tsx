@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, ScrollView, View, type ViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Defs, Path, Pattern, Rect } from "react-native-svg";
 
 import { withAlpha } from "@/lib/color";
 import { createStyles } from "@/theme/create-styles";
 import { space, useTheme } from "@/theme/theme";
 
+import { SquaredPaper } from "./squared-paper";
 import { TextStyleProvider } from "./text";
 
 // The desktop's SplitCard for a phone: a picture on the brand's green squared
@@ -22,7 +22,6 @@ import { TextStyleProvider } from "./text";
 // It all scrolls, so nothing is out of reach on a small phone or with the
 // keyboard open; the footer is at the bottom when there's room.
 const SHEET_RADIUS = 24;
-const GRID = 26;
 
 const useStyles = createStyles(({ colors }) => ({
   root: { flex: 1, backgroundColor: colors.background },
@@ -37,7 +36,6 @@ const useStyles = createStyles(({ colors }) => ({
     paddingBottom: space[6] + SHEET_RADIUS,
     backgroundColor: colors.brandForest,
   },
-  grid: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
   content: {
     flexGrow: 1,
     marginTop: -SHEET_RADIUS,
@@ -69,16 +67,7 @@ export function SplitScreenMedia({ children, style, ...props }: ViewProps) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.media, { paddingTop: top + space[6] }, style]} {...props}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.grid}>
-        <Svg height="100%" width="100%">
-          <Defs>
-            <Pattern height={GRID} id="grid" patternUnits="userSpaceOnUse" width={GRID}>
-              <Path d={`M${GRID} 0H0V${GRID}`} fill="none" stroke={withAlpha(colors.brandPaper, 0.18)} strokeWidth={1} />
-            </Pattern>
-          </Defs>
-          <Rect fill="url(#grid)" height="100%" width="100%" />
-        </Svg>
-      </View>
+      <SquaredPaper color={withAlpha(colors.brandPaper, 0.18)} />
       <TextStyleProvider value={{ color: colors.brandPaper }}>{children}</TextStyleProvider>
     </View>
   );

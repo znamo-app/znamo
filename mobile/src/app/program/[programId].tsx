@@ -8,16 +8,18 @@ import { View } from "react-native";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState, EmptyStateTitle } from "@/components/ui/empty-state";
+import { FavoriteToggle } from "@/components/ui/favorite";
 import { Icon } from "@/components/ui/icon";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { PictureImage } from "@/components/ui/picture";
 import { Screen } from "@/components/ui/screen";
-import { ScreenHeader, ScreenHeaderLeave } from "@/components/ui/screen-header";
+import { ScreenHeader, ScreenHeaderActions, ScreenHeaderLeave } from "@/components/ui/screen-header";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
 import { cancelDownload, download, useDownloads } from "@/lib/downloads";
 import { currentLocale } from "@/lib/i18n";
 import { type Program, type ProgramCourse, readProgram } from "@/lib/programs";
+import { progress } from "@/lib/progress";
 import { publisherText } from "@/lib/publisher-text";
 import { useOnShow } from "@/lib/use-on-show";
 import { space } from "@/theme/theme";
@@ -39,11 +41,22 @@ export default function ProgramScreen() {
   }
   useOnShow(load);
 
+  const [isFavorite, setIsFavorite] = useState(() => progress.read().programs?.[programId]?.favorite === true);
+  function toggleFavorite() {
+    progress.setProgramFavorite(programId, !isFavorite);
+    setIsFavorite(!isFavorite);
+  }
+
   return (
     <Screen
       header={
         <ScreenHeader>
           <ScreenHeaderLeave label={t("mobile.course.back")} onPress={() => router.back()} to="back" />
+          {program && (
+            <ScreenHeaderActions>
+              <FavoriteToggle favorite={isFavorite} label={t(isFavorite ? "mobile.learn.removeFavorite" : "mobile.learn.addFavorite")} onPress={toggleFavorite} />
+            </ScreenHeaderActions>
+          )}
         </ScreenHeader>
       }
     >

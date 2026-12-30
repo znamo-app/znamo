@@ -2,6 +2,7 @@ import { Directory } from "expo-file-system";
 
 import { resolveAssetFilename } from "@znamo/course/course-asset-id";
 import { joinPath } from "@znamo/course/course-files";
+import type { LearnProgram } from "@znamo/course/learn-list";
 import type { Locale } from "@znamo/course/locale";
 import { localizeProgram, type ProgramCourseSnapshot, type ProgramManifest } from "@znamo/course/program-package";
 import { listProgramManifests, programDirectory, readProgramManifest, readProgramPublishers } from "@znamo/course/program-reader";
@@ -15,7 +16,7 @@ import { profilePath } from "./profile";
 // by the same code as on the desktop. A program only lists its courses; each
 // is downloaded by its own code.
 
-export type ProgramSummary = { courseCount: number; hereCount: number; id: string; logoUri: string | null; title: string };
+export type ProgramSummary = LearnProgram & { logoUri: string | null };
 
 export type ProgramCourse = {
   // Null for a course its teacher hasn't published yet.
@@ -45,20 +46,16 @@ function courseText({ locales, supportedLocales }: ProgramCourseSnapshot, langua
 
 export async function listPrograms(language: Locale): Promise<ProgramSummary[]> {
   const manifests = await listProgramManifests(files, programsRoot());
-  return Promise.all(
+  return (
     manifests
       // Channels (SLJ-31) are stored the same way, but never shown as programs.
       .filter(({ kind }) => kind !== "channel")
-      .map(async (manifest) => {
-        const here = await Promise.all(manifest.courses.map(({ courseId }) => hasCourse(courseId)));
-        return {
-          courseCount: here.length,
-          hereCount: here.filter(Boolean).length,
-          id: manifest.id,
-          logoUri: logoUri(manifest),
-          title: localizeProgram(manifest, language).title,
-        };
-      }),
+      .map((manifest) => ({
+        courses: manifest.courses.map(({ courseId, snapshot }) => ({ id: courseId, ...courseText(snapshot, language) })),
+        id: manifest.id,
+        logoUri: logoUri(manifest),
+        ...localizeProgram(manifest, language),
+      }))
   );
 }
 

@@ -1,6 +1,7 @@
 import type { CourseTest, SharedTestDefinition } from "@znamo/course/course-package";
 import { isSharedTestDefinition } from "@znamo/course/course-package-guards";
 import type { GradeBand } from "@znamo/course/grade-bands";
+import type { LearnCourse } from "@znamo/course/learn-list";
 import {
   type CoursePackage,
   findCoursePackage,
@@ -77,19 +78,45 @@ export async function hasCourse(courseId: string): Promise<boolean> {
   return (await openCourse(courseId).catch(() => null)) !== null;
 }
 
-export async function listCourses(language: Locale): Promise<CourseSummary[]> {
+// Each course's lessons and tests in order, by its folder and version: listing
+// the courses needs them for every one, and a version's never change.
+const stepsRead = new Map<string, Pick<LearnCourse, "lessonIds" | "stepIds">>();
+
+async function readSteps(coursePackage: CoursePackage): Promise<Pick<LearnCourse, "lessonIds" | "stepIds">> {
+  const { manifest, packageDirectoryPath } = coursePackage;
+  const key = `${packageDirectoryPath}@${manifest.version}`;
+  const known = stepsRead.get(key);
+  if (known) return known;
+  const sections = await readSectionDefinitions(files, coursePackage);
+  const steps = await Promise.all(
+    sections.map(async (section) => {
+      const ids = [...section.lessonIds.flatMap((id) => [id, resolveTestIdForLesson(id)]), ...section.testIds];
+      const lessons = new Set(section.lessonIds);
+      const playable = await Promise.all(ids.map(async (id) => lessons.has(id) || (await readPlayableTest(packageDirectoryPath, section.id, id)) !== null));
+      return ids.filter((_, index) => playable[index]);
+    }),
+  );
+  const read = { lessonIds: sections.flatMap((section) => section.lessonIds), stepIds: steps.flat() };
+  stepsRead.set(key, read);
+  return read;
+}
+
+export async function listCourses(language: Locale): Promise<LearnCourse[]> {
   const packages = await listCoursePackages(files, coursesRoot());
-  return packages
-    .map(({ manifest, courseRootPath }) => {
+  return Promise.all(
+    packages.map(async (coursePackage) => {
+      const { manifest, courseRootPath } = coursePackage;
       const locales = requestedLocales(language, manifest.defaultLocale);
       return {
         // The folder's name: what the course's routes open it by.
         id: courseRootPath.slice(courseRootPath.lastIndexOf("/") + 1),
         title: pick(manifest.locales, locales, "title", manifest.id),
         description: pick(manifest.locales, locales, "description", ""),
+        // One whose lessons can't be read is still listed; opening it says why.
+        ...(await readSteps(coursePackage).catch(() => ({ lessonIds: [], stepIds: [] }))),
       };
-    })
-    .sort((left, right) => left.title.localeCompare(right.title));
+    }),
+  );
 }
 
 export async function readCourse(courseId: string, language: Locale): Promise<Course | null> {

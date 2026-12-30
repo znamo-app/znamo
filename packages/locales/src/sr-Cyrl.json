@@ -2488,27 +2488,41 @@
       "yourPicture": "Твоја слика",
       "unreadablePicture": "Ова слика не може да се отвори. Пробај неку другу."
     },
-    "tabs": {
-      "learn": "Учење",
-      "programs": "Програми",
-      "channels": "Канали"
-    },
     "learn": {
       "importAction": "Увези курс или програм",
       "importLabel": "Увези",
       "myCourses": "Моји курсеви",
-      "emptyTitle": "Још нема курсева",
-      "emptyDescription": "Затражи од наставника код курса или скенирај његов QR код и увези га овде.",
       "uiKit": "UI комплет",
       "loadFailed": "Курсеви нису могли да се прочитају: {{message}}",
-      "scan": "Скенирај QR код",
+      "scan": "Скенирај",
       "paste": "Налепи код или линк",
-      "emptyTeacher": "На рачунару отвори објављен курс, изабери „Подели курс“ и скенирај његов QR код."
+      "firstTitle": "Здраво, {{name}}! Имаш ли код неког курса?",
+      "scanTitle": "Скенирај QR код",
+      "scanDescription": "Налази се на табли, на папиру или на екрану твог наставника.",
+      "continue": "Настави",
+      "next": "Даље: {{step}}",
+      "search": "Претражи курсеве и програме",
+      "filterAll": "Све",
+      "filterCourses": "Курсеви",
+      "filterPrograms": "Програми",
+      "filterFavorites": "Омиљени",
+      "nothingFound": "Ништа није пронађено.",
+      "noFavorites": "Још нема омиљених. Додирни звездицу на страници курса или програма.",
+      "favorite": "Омиљени",
+      "addFavorite": "Додај у омиљене",
+      "removeFavorite": "Уклони из омиљених",
+      "finished": "Завршен",
+      "notStarted": "Није започет",
+      "lessonsDone": "Лекције: {{done}} од {{total}}",
+      "testsDone": "Тестови: {{done}} од {{total}}",
+      "inProgram": "У програму {{program}}",
+      "program": "Програм",
+      "programCourses": "завршени курсеви: {{done}} од {{total}}",
+      "programFinished": "завршен",
+      "programNotStarted": "није започет",
+      "scanTeacher": "На рачунару отвори објављен курс, изабери „Подели курс“ и скенирај његов QR код."
     },
     "programs": {
-      "emptyTitle": "Још нема програма",
-      "emptyDescription": "Програм је низ курсева једног наставника које пролазиш редом.",
-      "importButton": "Увези програм",
       "loadFailed": "Програми нису могли да се прочитају: {{message}}",
       "notFound": "Овај програм није на овом телефону.",
       "courses": "Курсеви",
@@ -2521,10 +2535,6 @@
       "getting": "Преузимам или чекам некога ко га има…",
       "cancelGet": "Прекини преузимање: {{course}}",
       "getFailed": "Преузимање није успело: {{message}}"
-    },
-    "channels": {
-      "emptyTitle": "Још нема канала",
-      "emptyDescription": "Канал је страница наставника са његовим курсевима и програмима. Наћи ћеш га на његовим курсевима."
     },
     "import": {
       "title": "Увоз",
@@ -2575,9 +2585,13 @@
       "notFound": "Овог курса нема на овом телефону.",
       "loadFailed": "Овај курс није могао да се прочита: {{message}}",
       "lessons": "Лекције: {{count}}",
-      "start": "Почни: {{lesson}}",
+      "start": "Почни: {{step}}",
       "lessonTest": "Тест: {{lesson}}",
-      "testBadge": "Тест"
+      "testBadge": "Тест",
+      "continue": "Настави: {{step}}",
+      "again": "Поново: {{step}}",
+      "done": "Готово",
+      "progress": "Напредак кроз курс"
     },
     "lesson": {
       "close": "Затвори лекцију",

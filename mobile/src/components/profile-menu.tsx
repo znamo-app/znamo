@@ -10,7 +10,7 @@ import { Menu, MenuContent, MenuHeader, MenuItem, MenuItemContent, MenuItemDescr
 import { useProfile } from "@/lib/profile";
 import { logOut, switchProfile } from "@/lib/switch-profile";
 
-// The person's avatar at the top of every tab, and the menu it opens.
+// The person's avatar at the top of Learn, and the menu it opens.
 export function ProfileMenu() {
   const { t } = useTranslation();
   const profile = useProfile();

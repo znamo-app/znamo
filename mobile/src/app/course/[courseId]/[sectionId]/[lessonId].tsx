@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { router, useLocalSearchParams } from "expo-router";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { LessonBody } from "@/components/lesson-body";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { ScreenHeader, ScreenHeaderContent, ScreenHeaderDescription, ScreenHeade
 import { readCourse, readLesson } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
 import { coursePath, neighbours, type PathStep, stepRoute } from "@/lib/course-path";
+import { progress } from "@/lib/progress";
 import { useLoaded } from "@/lib/use-loaded";
 
 // A lesson, full screen on white, with Previous and Next through the whole
@@ -28,6 +29,18 @@ export default function LessonScreen() {
   const path = useMemo(() => (course ? coursePath(course) : []), [course]);
   const { index, step, previous, next } = neighbours(path, "lesson", sectionId, lessonId);
   const go = (to: PathStep) => router.replace(stepRoute(courseId, to));
+  const isShown = lesson !== null && index >= 0;
+
+  useEffect(() => {
+    if (isShown) progress.recordOpened(courseId);
+  }, [courseId, isShown, lessonId]);
+
+  // Moving past a lesson is what finishes it, as on the desktop.
+  const goOn = () => {
+    progress.recordStepDone(courseId, lessonId);
+    if (next) go(next);
+    else router.back();
+  };
 
   const header = (
     <ScreenHeader>
@@ -60,7 +73,7 @@ export default function LessonScreen() {
           <Button disabled={!previous} onPress={() => previous && go(previous)} size="lg" style={{ flex: 1 }} variant="secondary">
             {t("mobile.lesson.previous")}
           </Button>
-          <Button onPress={() => (next ? go(next) : router.back())} size="lg" style={{ flex: 1 }}>
+          <Button onPress={goOn} size="lg" style={{ flex: 1 }}>
             {next ? (next.kind === "test" ? t("mobile.lesson.nextTest") : t("mobile.lesson.next")) : t("mobile.lesson.finish")}
           </Button>
         </>

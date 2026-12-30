@@ -11,6 +11,13 @@ import { TextStyleProvider, withText } from "./text";
 // variant names, and every size at least 44pt tall except `sm`, which is for
 // a button inside a row or card that's tall enough around it.
 //
+// Which one (SLJ-266):
+// - `default`: the screen's most likely next step. One to a screen.
+// - `secondary`: any other action.
+// - `ghost`: a small or rare one.
+// - `destructive`: deleting, and only where it's confirmed.
+// None is white with a border: that look is for fields, lists, cards and chips.
+//
 //   <Button>Save</Button>
 //   <Button variant="secondary"><Icon as={QrCode} /><Text>Import</Text></Button>
 //   <Button accessibilityLabel="Close" size="icon" variant="ghost"><Icon as={X} /></Button>
@@ -20,10 +27,8 @@ const useButton = createVariants(({ colors }) => ({
     variant: {
       default: { backgroundColor: colors.primary },
       secondary: { backgroundColor: colors.secondary },
-      subtle: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
       ghost: { backgroundColor: "transparent" },
       destructive: { backgroundColor: tint(colors.destructive, colors.card) },
-      success: { backgroundColor: tint(colors.success, colors.card) },
     },
     size: {
       sm: { height: control.sm, paddingHorizontal: space[3], borderRadius: radius.md },
@@ -42,10 +47,8 @@ const usePressed = createVariants(({ colors }) => ({
     variant: {
       default: { backgroundColor: withAlpha(colors.primary, 0.85) },
       secondary: { backgroundColor: colors.input },
-      subtle: { backgroundColor: colors.muted },
       ghost: { backgroundColor: colors.sidebarAccent },
       destructive: { backgroundColor: tint(colors.destructive, colors.card, 0.2) },
-      success: { backgroundColor: tint(colors.success, colors.card, 0.2) },
     },
   },
   defaultVariants: { variant: "default" },
@@ -57,10 +60,8 @@ const useLabel = createVariants(({ colors }) => ({
     variant: {
       default: { color: colors.primaryForeground },
       secondary: { color: colors.secondaryForeground },
-      subtle: { color: colors.mutedForeground },
-      ghost: { color: colors.foreground },
+      ghost: { color: colors.secondaryForeground },
       destructive: { color: colors.destructive },
-      success: { color: colors.success },
     },
     size: { sm: { fontSize: 14 }, default: {}, lg: {}, icon: {}, "icon-sm": {} },
   },

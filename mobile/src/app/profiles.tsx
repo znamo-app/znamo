@@ -31,7 +31,7 @@ export default function ProfilesScreen() {
   }
 
   return (
-    <Screen align="center">
+    <Screen align="center" surface="squared">
       <View style={{ gap: space[1.5], paddingBottom: space[6] }}>
         <Text style={{ textAlign: "center" }} variant="title">
           {t("mobile.profile.chooseTitle")}

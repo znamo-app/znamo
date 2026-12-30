@@ -1,8 +1,8 @@
-import { View, type ViewProps } from "react-native";
+import { Pressable, type PressableProps, View, type ViewProps } from "react-native";
 
 import { withAlpha } from "@/lib/color";
 import { createVariants, type VariantProps } from "@/theme/create-variants";
-import { radius, space } from "@/theme/theme";
+import { radius, space, useTheme } from "@/theme/theme";
 
 import { Text, type TextProps } from "./text";
 
@@ -35,6 +35,13 @@ const useCard = createVariants(({ colors }) => ({
 
 export function Card({ padding, style, ...props }: ViewProps & VariantProps<typeof useCard>) {
   return <View style={[useCard({ padding }), style]} {...props} />;
+}
+
+// A card that opens what it's about.
+export function CardButton({ padding, style, ...props }: Omit<PressableProps, "style"> & Pick<ViewProps, "style"> & VariantProps<typeof useCard>) {
+  const look = useCard({ padding });
+  const { colors } = useTheme();
+  return <Pressable accessibilityRole="button" style={({ pressed }) => [look, pressed && { backgroundColor: colors.muted }, style]} {...props} />;
 }
 
 export function CardHeader({ style, ...props }: ViewProps) {

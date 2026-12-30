@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
+import type { TestAttemptResult } from "@znamo/course/course-progress";
 import { router } from "expo-router";
+import { useEffect } from "react";
 
 import { QuestionView } from "@/components/exercises/question";
 import { TestResult } from "@/components/test-result";
@@ -12,7 +14,7 @@ import { Screen } from "@/components/ui/screen";
 import { ScreenHeader, ScreenHeaderContent, ScreenHeaderDescription, ScreenHeaderLeave, ScreenHeaderTitle } from "@/components/ui/screen-header";
 import type { PathStep } from "@/lib/course-path";
 import type { Test } from "@/lib/courses";
-import { solutionText } from "@/lib/test-run";
+import { attemptResult, solutionText } from "@/lib/test-run";
 import { type Feedback, useTestRun } from "@/lib/use-test-run";
 
 // A test, one question at a time (the desktop's interactive mode). Practice:
@@ -21,8 +23,19 @@ import { type Feedback, useTestRun } from "@/lib/use-test-run";
 // screen first for a section's own test, or when the teacher asked for one,
 // or when some questions can't be shown on the phone yet.
 // After the result, Next goes on through the course (`next`, a lesson or a
-// test), or back to the course after its last step.
-export function TestPlayer({ data, isLessonTest, next, onNext }: { data: Test; isLessonTest: boolean; next?: PathStep; onNext: () => void }) {
+// test), or back to the course after its last step. `onFinished` gets each
+// attempt's score as its result shows, so closing it there keeps it. `onSkip`:
+// past a test the phone can't show any question of.
+type TestPlayerProps = {
+  data: Test;
+  isLessonTest: boolean;
+  next?: PathStep;
+  onFinished: (result: TestAttemptResult) => void;
+  onNext: () => void;
+  onSkip: () => void;
+};
+
+export function TestPlayer({ data, isLessonTest, next, onFinished, onNext, onSkip }: TestPlayerProps) {
   const { t } = useTranslation();
   const { test, title } = data;
   const state = useTestRun(data);
@@ -30,6 +43,12 @@ export function TestPlayer({ data, isLessonTest, next, onNext }: { data: Test; i
   const total = run.questions.length;
   const showStart = !state.started && ((test.showStartScreen ?? !isLessonTest) || run.skipped > 0);
   const close = () => router.back();
+  const goOnLabel = next ? (next.kind === "test" ? t("mobile.lesson.nextTest") : t("mobile.lesson.next")) : t("mobile.test.finish");
+
+  useEffect(() => {
+    if (state.finished) onFinished(attemptResult(test, run.questions, state.checks));
+    // Once for each attempt, when it ends.
+  }, [state.finished]);
 
   const header = (
     <ScreenHeader>
@@ -45,7 +64,14 @@ export function TestPlayer({ data, isLessonTest, next, onNext }: { data: Test; i
 
   if (total === 0) {
     return (
-      <Screen header={header}>
+      <Screen
+        footer={
+          <Button onPress={onSkip} size="lg" style={{ flex: 1 }}>
+            {goOnLabel}
+          </Button>
+        }
+        header={header}
+      >
         <EmptyState>
           <EmptyStateTitle>{t("mobile.test.noneOnPhone")}</EmptyStateTitle>
           <EmptyStateDescription>{t("mobile.test.noneOnPhoneDescription")}</EmptyStateDescription>
@@ -85,7 +111,7 @@ export function TestPlayer({ data, isLessonTest, next, onNext }: { data: Test; i
               {t("mobile.test.again")}
             </Button>
             <Button onPress={onNext} size="lg" style={{ flex: 1 }}>
-              {next ? (next.kind === "test" ? t("mobile.lesson.nextTest") : t("mobile.lesson.next")) : t("mobile.test.finish")}
+              {goOnLabel}
             </Button>
           </>
         }

@@ -2485,27 +2485,41 @@
       "yourPicture": "Your picture",
       "unreadablePicture": "This picture can't be opened. Try another one."
     },
-    "tabs": {
-      "learn": "Learn",
-      "programs": "Programs",
-      "channels": "Channels"
-    },
     "learn": {
       "importAction": "Import a course or program",
       "importLabel": "Import",
       "myCourses": "My courses",
-      "emptyTitle": "No courses yet",
-      "emptyDescription": "Ask your teacher for a course's code, or scan their QR code, and import it here.",
       "uiKit": "UI kit",
       "loadFailed": "Your courses couldn't be read: {{message}}",
-      "scan": "Scan a QR code",
+      "scan": "Scan",
       "paste": "Paste a code or link",
-      "emptyTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code."
+      "firstTitle": "Hi {{name}}, do you have a code for a course?",
+      "scanTitle": "Scan the QR code",
+      "scanDescription": "It’s on the board, on paper or on your teacher’s screen.",
+      "continue": "Continue",
+      "next": "Next: {{step}}",
+      "search": "Search courses and programs",
+      "filterAll": "All",
+      "filterCourses": "Courses",
+      "filterPrograms": "Programs",
+      "filterFavorites": "Favorites",
+      "nothingFound": "Nothing found.",
+      "noFavorites": "No favorites yet. Tap the star on the page of a course or program.",
+      "favorite": "Favorite",
+      "addFavorite": "Add to favorites",
+      "removeFavorite": "Remove from favorites",
+      "finished": "Finished",
+      "notStarted": "Not started",
+      "lessonsDone": "{{done}} of {{total}} lessons",
+      "testsDone": "{{done}} of {{total}} tests",
+      "inProgram": "In {{program}}",
+      "program": "Program",
+      "programCourses": "{{done}} of {{total}} courses finished",
+      "programFinished": "finished",
+      "programNotStarted": "not started",
+      "scanTeacher": "On your computer, open a published course, choose “Share course” and scan its QR code."
     },
     "programs": {
-      "emptyTitle": "No programs yet",
-      "emptyDescription": "A program is a set of courses to take in order, from one teacher.",
-      "importButton": "Import a program",
       "loadFailed": "Your programs couldn't be read: {{message}}",
       "notFound": "This program isn't on this phone.",
       "courses": "Courses",
@@ -2518,10 +2532,6 @@
       "getting": "Downloading, or waiting for someone who has it…",
       "cancelGet": "Stop downloading: {{course}}",
       "getFailed": "Couldn't get it: {{message}}"
-    },
-    "channels": {
-      "emptyTitle": "No channels yet",
-      "emptyDescription": "A channel is a teacher's page with their courses and programs. You'll find it on their courses."
     },
     "import": {
       "title": "Import",
@@ -2572,9 +2582,13 @@
       "notFound": "This course isn't on this phone.",
       "loadFailed": "This course couldn't be read: {{message}}",
       "lessons": "Lessons: {{count}}",
-      "start": "Start: {{lesson}}",
+      "start": "Start: {{step}}",
       "lessonTest": "Test: {{lesson}}",
-      "testBadge": "Test"
+      "testBadge": "Test",
+      "continue": "Continue: {{step}}",
+      "again": "Start again: {{step}}",
+      "done": "Done",
+      "progress": "Course progress"
     },
     "lesson": {
       "close": "Close lesson",

@@ -1,4 +1,5 @@
 import type { CourseExercise, CourseTest } from "@znamo/course/course-package";
+import { scoreGradedAttempt, scoreTestAttempt, type TestAttemptResult } from "@znamo/course/course-progress";
 import { buildExerciseInstance, buildTestExerciseSequence, type ExerciseInstance } from "@znamo/course/course-player-utils";
 import { getExerciseKindRuntime } from "@znamo/course/exercise-kinds/registry";
 import { exercisePoints, gradeBandColor, resolveGradeBands, scorePercent, type GradeBand, type GradeBandColor } from "@znamo/course/grade-bands";
@@ -82,6 +83,22 @@ export function scoreTest(test: CourseTest, courseGradeBands: GradeBand[] | unde
   const percent = scorePercent(points, maxPoints);
   const bands = resolveGradeBands(test.gradeBands, courseGradeBands);
   return { points: Math.round(points * 10) / 10, maxPoints, percent, color: gradeBandColor(percent, bands), bands };
+}
+
+// A finished attempt as progress keeps it, scored as on the desktop: a practice
+// test by its first tries, a graded one by its points.
+export function attemptResult(test: CourseTest, questions: Question[], checks: (Checked | null)[]): TestAttemptResult {
+  if (!test.graded) return scoreTestAttempt(checks.map((check) => check?.outcome === "right"));
+  return scoreGradedAttempt(
+    questions.map((question, index) => {
+      const check = checks[index];
+      return {
+        isCorrect: check?.outcome === "right",
+        points: exercisePoints(question.exercise),
+        ...(test.partialCredit ? { share: check && "share" in check ? check.share : 0 } : {}),
+      };
+    }),
+  );
 }
 
 // The right answer in words, part by part ("before: answer"), for "Show the

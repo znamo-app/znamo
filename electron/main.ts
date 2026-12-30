@@ -48,7 +48,7 @@ import { codeToHex } from '@znamo/p2p/seeder-replies.cjs'
 import { createSeeders, type SeedersState, type SignedRequest } from './seeders'
 import type { BoardCursor } from '@znamo/course/course-board'
 import { createCourseBoards, DEFAULT_BOARD_SETTINGS, type CourseBoards, type CourseBoardsState } from './course-boards'
-import { createCourseProgress } from './course-progress'
+import { createCourseProgress } from '@znamo/course/course-progress-store'
 import { createCourseActivity, DEFAULT_ACTIVITY_SETTINGS, type ActivityState, type CourseActivityService } from './course-activity'
 import { summarizeCourseProgress } from '@znamo/course/course-progress'
 import {
@@ -354,7 +354,7 @@ function openProfileServices(dataDir: string) {
   // with this identity gets; it only grows, so a removed course's number (and code)
   // is never given to another course.
   // The student's progress through their courses (SLJ-50): only
-  // course-progress.ts reads or writes it.
+  // course-progress-store.ts (@znamo/course) reads or writes it.
   const courseProgressStore = new Store<CourseProgressState>({
     cwd: dataDir,
     defaults: { courses: {} },
@@ -1570,7 +1570,7 @@ ipcMain.handle('programs:peek-course', async (_event, code: unknown) => {
 })
 
 // ─── Progress (SLJ-50) ──────────────────────────────────────────────────────
-// The student's own progress, per profile: see electron/course-progress.ts.
+// The student's own progress, per profile: see course-progress-store.ts in @znamo/course.
 
 const isId = (value: unknown): value is string => typeof value === 'string' && value.length > 0 && value.length < 256
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0

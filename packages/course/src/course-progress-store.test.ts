@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import type { CourseProgressState } from '@znamo/course/course-progress'
-import { createCourseProgress } from './course-progress'
+import type { CourseProgressState } from './course-progress'
+import { createCourseProgress } from './course-progress-store'
 
 function setup() {
   let state: CourseProgressState = { courses: {} }

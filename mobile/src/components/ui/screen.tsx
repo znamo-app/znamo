@@ -3,20 +3,26 @@ import { KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { createStyles } from "@/theme/create-styles";
-import { space } from "@/theme/theme";
+import { space, useIsTablet } from "@/theme/theme";
+
+import { SquaredPaper } from "./squared-paper";
 
 // A screen: a fixed header, a scrolling column of content and an optional
 // fixed footer (the screen's main action, in thumb reach). It keeps clear of
-// the status bar and, unless a tab bar sits below (`inTabs`), of the
-// phone's gesture bar or buttons, by the insets the system reports. The footer
-// stays above the keyboard.
+// the status bar and of the phone's gesture bar or buttons, by the insets the
+// system reports. The footer stays above the keyboard.
 //
 // `surface`: "frame" is the brand's paper (the desktop's sidebar colour) with
-// cards on it; "page" is plain white, for reading a lesson.
+// cards on it; "squared" is that with faint squares that stay still while it
+// scrolls, for main pages and start pages; "page" is plain white, for reading
+// a lesson.
 const useStyles = createStyles(({ colors }) => ({
   frame: { flex: 1, backgroundColor: colors.sidebar },
+  squared: { flex: 1, backgroundColor: colors.sidebar },
   page: { flex: 1, backgroundColor: colors.background },
   content: { padding: space[4], gap: space[4] },
+  // A main page on a tablet has more room around it.
+  wide: { paddingHorizontal: space[8], gap: space[6] },
   center: { flexGrow: 1, justifyContent: "center" },
   footer: { paddingHorizontal: space[4], paddingTop: space[3], gap: space[2.5], flexDirection: "row", backgroundColor: colors.background, borderTopWidth: 1, borderTopColor: colors.border },
 }));
@@ -27,20 +33,20 @@ export type ScreenProps = {
   header?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
-  surface?: "frame" | "page";
-  // A tab screen: the tab bar below already keeps clear of the gesture bar.
-  inTabs?: boolean;
+  surface?: "frame" | "page" | "squared";
 };
 
-export function Screen({ align = "top", header, footer, children, surface = "frame", inTabs = false }: ScreenProps) {
+export function Screen({ align = "top", header, footer, children, surface = "frame" }: ScreenProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const bottom = inTabs ? 0 : insets.bottom;
+  const { bottom } = insets;
+  const isWide = useIsTablet() && surface === "squared";
   return (
     <KeyboardAvoidingView behavior="padding" enabled={!!footer} style={[styles[surface], { paddingTop: insets.top }]}>
+      {surface === "squared" && <SquaredPaper />}
       {header}
       <ScrollView
-        contentContainerStyle={[styles.content, align === "center" && styles.center, !footer && { paddingBottom: space[4] + bottom }]}
+        contentContainerStyle={[styles.content, isWide && styles.wide, align === "center" && styles.center, !footer && { paddingBottom: space[4] + bottom }]}
         keyboardShouldPersistTaps="handled"
       >
         {children}

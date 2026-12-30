@@ -31,8 +31,9 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   Icon, Button, Badge, Card, Item (rows), Alert, EmptyState, Progress, Input, ChoiceCard, Spinner,
   Picture, Viewfinder, the column-sum cells and boxes (ColumnCell, ColumnBox, ColumnRule), the
   marked-word passage (WordPassage, MarkableWord, WordTypeChip), Avatar, RadioSwatch and RadioRing,
-  AvatarTile, ActionCard, Menu, and the screen frames (Screen, ScreenHeader, the tab bar's options, and SplitScreen
-  for the first start). They're named and varied like the desktop's and shadcn's.
+  AvatarTile, ActionCard, Menu, Cover (what a course or program looks like in a list), FavoriteMark and
+  FavoriteToggle, SearchInput, FilterChips, TileGrid, SquaredPaper, and the screen frames (Screen,
+  ScreenHeader, and SplitScreen for the first start). They're named and varied like the desktop's and shadcn's.
   The UI kit screen (`src/app/ui-kit.tsx`, from Learn's "UI kit" button in development builds)
   shows every one of them; add new ones there.
 - **Compose, don't configure.** As in shadcn, a component with several parts exports them
@@ -74,8 +75,9 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- This app's routes: `(tabs)/` holds Learn (`index`), Programs and Channels; `import` (opened by
-  the Import button on every tab; scans a QR code with expo-camera, or takes a pasted code) and
+- This app's routes: `index` is Learn, the one main page, without tabs (SLJ-279: the course to
+  continue, then courses and programs in one list; its order and search are `@znamo/course/learn-list`);
+  `import` (opened by the Import button on Learn; scans a QR code with expo-camera, or takes a pasted code) and
   `import/[code]` (a tapped `znamo://import/<code>` link, the code filled in, never imported by
   itself), `program/[programId]` (a program's courses, each opened or got from there),
   `course/[courseId]`, `course/[courseId]/[sectionId]/[lessonId]` and
@@ -83,9 +85,9 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   the root stack. A new route on it needs a line in `src/app/_layout.tsx`, inside the guard that
   keeps the app closed until there's a profile.
 - **The first start** (SLJ-272) is `onboarding/` (name, avatar, role; the answers are kept in
-  `src/lib/onboarding.tsx` and saved together at the last step), and ends in Learn, whose empty state offers to scan or paste a
+  `src/lib/onboarding.tsx` and saved together at the last step), and ends in Learn, which without a course offers to scan or paste a
   first course. Someone who came by a tapped course link gets that course opened over it. Every screen draws its own header, so the navigators' headers are off.
-- **Who's using it**: the avatar on every tab opens a menu (`src/components/profile-menu.tsx`): Edit
+- **Who's using it**: the avatar on Learn opens a menu (`src/components/profile-menu.tsx`): Edit
   profile (`profile`), Switch profile and Log out. The last two close the profile, only through
   `src/lib/switch-profile.ts`, which stops the worker and the downloads first, and the root layout
   shows "Who's learning?" (`profiles`). After Log out the next start asks too; otherwise it opens the
@@ -96,8 +98,12 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   format), `avatar.webp` (their own picture, made small by `src/lib/avatar-picture.ts`), `preferences.json` (the role), the courses and the P2P stores. Get a folder from
   `profilePath(name)`, never from the documents folder. What versions before profiles kept there is
   moved in when the profile opens.
-- A tab that lists something reads it with `useOnShow` (`src/lib/use-on-show.ts`), not `useFocusEffect`
-  alone: the first tab after the first start gets no focus event.
+- A screen that shows what changes while others are open over it (Learn, a course, a program) reads it with
+  `useOnShow` (`src/lib/use-on-show.ts`), not `useFocusEffect` alone: the first screen after the first
+  start gets no focus event.
+- **Progress and favorites** (`src/lib/progress.ts`) are the desktop's: the same `course-progress.json` in
+  the profile's folder, changed only through `@znamo/course/course-progress-store`. A lesson is done
+  when it's moved past, a test when its result shows.
 - Data comes from `src/lib`: `worker.ts` (the desktop's P2P worker through Bare Kit, started
   in the root layout when a profile opens; Bare Kit pauses it while the app is in the background,
   and the worker closes its connections for that time, `packages/p2p/src/pause.cjs`) and `courses.ts` (imported courses read through @znamo/course's

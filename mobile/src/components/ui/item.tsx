@@ -33,6 +33,7 @@ const useStyles = createStyles(({ colors }) => ({
   pressed: { backgroundColor: colors.muted },
   selected: { backgroundColor: colors.accent },
   media: { width: 36, height: 36, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.accent },
+  mediaLarge: { width: 52, height: 52, borderRadius: radius.xl, backgroundColor: colors.brandSage },
   mediaSelected: { backgroundColor: colors.card },
   content: { flex: 1, minWidth: 0, gap: space[0.5] },
   actions: { flexDirection: "row", alignItems: "center", gap: space[2] },
@@ -80,11 +81,11 @@ export function Item({ children, selected = false, onPress, accessibilityLabel }
   );
 }
 
-// What the row is, at its start: an icon on a sage tile.
-export function ItemMedia({ children }: { children: ReactNode }) {
+// What the row is, at its start: an icon on a sage tile. `lg`: beside a card's title.
+export function ItemMedia({ children, size = "default" }: { children: ReactNode; size?: "default" | "lg" }) {
   const styles = useStyles();
   const selected = useContext(SelectedContext);
-  return <View style={[styles.media, selected && styles.mediaSelected]}>{children}</View>;
+  return <View style={[styles.media, size === "lg" && styles.mediaLarge, selected && styles.mediaSelected]}>{children}</View>;
 }
 
 export function ItemContent({ style, ...props }: ViewProps) {
