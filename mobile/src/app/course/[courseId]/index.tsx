@@ -1,15 +1,17 @@
 import { useTranslation } from "react-i18next";
 import { router, useLocalSearchParams } from "expo-router";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import { View } from "react-native";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import { ListGroup, ListRow } from "@/components/ui/list-group";
+import { EmptyState, EmptyStateTitle } from "@/components/ui/empty-state";
+import { Icon } from "@/components/ui/icon";
+import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from "@/components/ui/item";
 import { Screen } from "@/components/ui/screen";
 import { Spinner } from "@/components/ui/spinner";
-import { StackHeader } from "@/components/ui/screen-header";
+import { ScreenHeader, ScreenHeaderLeave } from "@/components/ui/screen-header";
 import { Text } from "@/components/ui/text";
 import { readCourse } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
@@ -24,14 +26,22 @@ export default function CourseScreen() {
   const { t } = useTranslation();
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
   const loaded = useLoaded(() => readCourse(courseId, currentLocale()), [courseId]);
-  const header = <StackHeader leave="back" leaveLabel={t("mobile.course.back")} onLeave={() => router.back()} />;
+  const header = (
+    <ScreenHeader>
+      <ScreenHeaderLeave label={t("mobile.course.back")} onPress={() => router.back()} to="back" />
+    </ScreenHeader>
+  );
 
   if (loaded.status !== "done" || !loaded.value) {
     return (
       <Screen header={header}>
         {loaded.status === "loading" && <Spinner />}
         {loaded.status === "failed" && <Alert variant="destructive">{t("mobile.course.loadFailed", { message: loaded.error.message })}</Alert>}
-        {loaded.status === "done" && <EmptyState title={t("mobile.course.notFound")} />}
+        {loaded.status === "done" && (
+          <EmptyState>
+            <EmptyStateTitle>{t("mobile.course.notFound")}</EmptyStateTitle>
+          </EmptyState>
+        )}
       </Screen>
     );
   }
@@ -64,32 +74,43 @@ export default function CourseScreen() {
             <Text variant="caption">{t("mobile.course.lessons", { count: section.lessons.length })}</Text>
           </View>
           {(section.lessons.length > 0 || section.tests.length > 0) && (
-            <ListGroup>
+            <ItemGroup>
               {section.lessons.flatMap((lesson) => [
-                <ListRow key={lesson.id} onPress={() => openLesson(section.id, lesson.id)} title={lesson.title} />,
+                <StepItem key={lesson.id} onPress={() => openLesson(section.id, lesson.id)} title={lesson.title} />,
                 ...(lesson.testId
                   ? [
-                      <ListRow
+                      <StepItem
+                        isTest
                         key={lesson.testId}
                         onPress={() => openTest(section.id, lesson.testId!)}
                         title={t("mobile.course.lessonTest", { lesson: lesson.title })}
-                        trailing={<Badge variant="secondary">{t("mobile.course.testBadge")}</Badge>}
                       />,
                     ]
                   : []),
               ])}
               {section.tests.map((test) => (
-                <ListRow
-                  key={test.id}
-                  onPress={() => openTest(section.id, test.id)}
-                  title={test.title}
-                  trailing={<Badge variant="secondary">{t("mobile.course.testBadge")}</Badge>}
-                />
+                <StepItem isTest key={test.id} onPress={() => openTest(section.id, test.id)} title={test.title} />
               ))}
-            </ListGroup>
+            </ItemGroup>
           )}
         </View>
       ))}
     </Screen>
+  );
+}
+
+// A lesson or a test in a section's list.
+function StepItem({ title, isTest = false, onPress }: { title: string; isTest?: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Item onPress={onPress}>
+      <ItemContent>
+        <ItemTitle>{title}</ItemTitle>
+      </ItemContent>
+      <ItemActions>
+        {isTest && <Badge variant="secondary">{t("mobile.course.testBadge")}</Badge>}
+        <Icon as={ChevronRight} tone="muted" />
+      </ItemActions>
+    </Item>
   );
 }

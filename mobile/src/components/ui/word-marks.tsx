@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { withAlpha } from "@/lib/color";
 import { createStyles } from "@/theme/create-styles";
 import { fontWeight, radius, space } from "@/theme/theme";
+
+import { Text } from "./text";
 
 // Words marked in running text (the desktop's WordMarker and Tag, for word
 // types): a passage whose words can be tapped, a word highlighted in its

@@ -1,27 +1,52 @@
 import type { ReactNode } from "react";
-import { Text, View } from "react-native";
+import { View, type ViewProps } from "react-native";
 
 import { createStyles } from "@/theme/create-styles";
-import { fontWeight, space } from "@/theme/theme";
+import { radius, space } from "@/theme/theme";
 
-// What a list shows when it has nothing yet: a title, a line saying what
-// belongs here, and the action that adds the first one.
+import { Text, type TextProps } from "./text";
+
+// What a list shows when it has nothing yet: a picture, a title, a line saying
+// what belongs here, and the action that adds the first one.
+//
+//   <EmptyState>
+//     <EmptyStateMedia><Icon as={Library} size="lg" /></EmptyStateMedia>
+//     <EmptyStateTitle>…</EmptyStateTitle>
+//     <EmptyStateDescription>…</EmptyStateDescription>
+//     <EmptyStateActions><Button>…</Button></EmptyStateActions>
+//   </EmptyState>
 const useStyles = createStyles(({ colors }) => ({
   root: { alignItems: "center", gap: space[2], paddingVertical: space[8], paddingHorizontal: space[6] },
-  title: { fontSize: 17, lineHeight: 22, fontWeight: fontWeight.semibold, color: colors.foreground, textAlign: "center" },
-  description: { fontSize: 15, lineHeight: 21, color: colors.mutedForeground, textAlign: "center" },
-  action: { marginTop: space[3], alignSelf: "stretch" },
+  media: {
+    width: 64,
+    height: 64,
+    marginBottom: space[2],
+    borderRadius: radius.xl,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.accent,
+  },
+  centered: { textAlign: "center" },
+  actions: { marginTop: space[3], alignSelf: "stretch", gap: space[2] },
 }));
 
-export type EmptyStateProps = { title: string; description?: string; action?: ReactNode };
-
-export function EmptyState({ title, description, action }: EmptyStateProps) {
+export function EmptyState({ style, ...props }: ViewProps) {
   const styles = useStyles();
-  return (
-    <View style={styles.root}>
-      <Text style={styles.title}>{title}</Text>
-      {description !== undefined && <Text style={styles.description}>{description}</Text>}
-      {action && <View style={styles.action}>{action}</View>}
-    </View>
-  );
+  return <View style={[styles.root, style]} {...props} />;
+}
+
+export function EmptyStateMedia({ children }: { children: ReactNode }) {
+  return <View style={useStyles().media}>{children}</View>;
+}
+
+export function EmptyStateTitle({ style, ...props }: Omit<TextProps, "variant">) {
+  return <Text style={[useStyles().centered, style]} variant="heading" {...props} />;
+}
+
+export function EmptyStateDescription({ style, ...props }: Omit<TextProps, "variant" | "tone">) {
+  return <Text style={[useStyles().centered, style]} tone="muted" {...props} />;
+}
+
+export function EmptyStateActions({ style, ...props }: ViewProps) {
+  return <View style={[useStyles().actions, style]} {...props} />;
 }

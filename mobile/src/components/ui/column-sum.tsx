@@ -1,9 +1,12 @@
 import type { ComponentRef, Ref } from "react";
-import { Text, TextInput, type TextInputProps, View } from "react-native";
+import { TextInput, type TextInputProps, View } from "react-native";
 
-import { withAlpha } from "@/lib/color";
+import { tint } from "@/lib/color";
 import { createStyles } from "@/theme/create-styles";
+import { fontFamily } from "@/theme/fonts";
 import { fontWeight, radius, useTheme } from "@/theme/theme";
+
+import { Text } from "./text";
 
 // Written addition and subtraction on squared paper (the desktop's
 // ColumnSumCell): cells of one width, a digit or sign in each, boxes to write
@@ -20,12 +23,13 @@ const useStyles = createStyles(({ colors }) => ({
     color: colors.foreground,
     textAlign: "center",
     padding: 0,
+    fontFamily: fontFamily.sans,
     fontVariant: ["tabular-nums"],
   },
   digitBox: { height: 48, fontSize: 24, fontWeight: fontWeight.medium },
   carryBox: { height: 30, fontSize: 15, borderWidth: 1 },
-  wrong: { borderColor: colors.destructive, backgroundColor: withAlpha(colors.destructive, 0.05) },
-  correct: { borderColor: colors.success, backgroundColor: withAlpha(colors.success, 0.1) },
+  wrong: { borderColor: colors.destructive, backgroundColor: tint(colors.destructive, colors.card, 0.05) },
+  correct: { borderColor: colors.success, backgroundColor: tint(colors.success, colors.card) },
   rule: { height: 2, backgroundColor: colors.foreground },
 }));
 

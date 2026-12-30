@@ -1,6 +1,7 @@
 import { TextInput, type TextInputProps } from "react-native";
 
 import { createStyles } from "@/theme/create-styles";
+import { fontFamily } from "@/theme/fonts";
 import { control, radius, space, useTheme } from "@/theme/theme";
 
 // The desktop's Input at finger size: one line of text, 44pt tall.
@@ -13,6 +14,7 @@ const useStyles = createStyles(({ colors }) => ({
     borderRadius: radius.lg,
     backgroundColor: colors.background,
     color: colors.foreground,
+    fontFamily: fontFamily.sans,
     fontSize: 15,
   },
 }));

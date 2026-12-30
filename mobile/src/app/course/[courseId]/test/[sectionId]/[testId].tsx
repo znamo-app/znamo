@@ -3,10 +3,10 @@ import { router, useLocalSearchParams } from "expo-router";
 
 import { TestPlayer } from "@/components/test-player";
 import { Alert } from "@/components/ui/alert";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState, EmptyStateTitle } from "@/components/ui/empty-state";
 import { Screen } from "@/components/ui/screen";
 import { Spinner } from "@/components/ui/spinner";
-import { StackHeader } from "@/components/ui/screen-header";
+import { ScreenHeader, ScreenHeaderLeave } from "@/components/ui/screen-header";
 import { coursePath, neighbours, stepRoute } from "@/lib/course-path";
 import { readCourse, readTest } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
@@ -35,10 +35,20 @@ export default function TestScreen() {
   }
 
   return (
-    <Screen header={<StackHeader leave="close" leaveLabel={t("mobile.test.close")} onLeave={() => router.back()} />}>
+    <Screen
+      header={
+        <ScreenHeader>
+          <ScreenHeaderLeave label={t("mobile.test.close")} onPress={() => router.back()} to="close" />
+        </ScreenHeader>
+      }
+    >
       {loaded.status === "loading" && <Spinner />}
       {loaded.status === "failed" && <Alert variant="destructive">{t("mobile.test.loadFailed", { message: loaded.error.message })}</Alert>}
-      {loaded.status === "done" && <EmptyState title={t("mobile.test.notFound")} />}
+      {loaded.status === "done" && (
+        <EmptyState>
+          <EmptyStateTitle>{t("mobile.test.notFound")}</EmptyStateTitle>
+        </EmptyState>
+      )}
     </Screen>
   );
 }

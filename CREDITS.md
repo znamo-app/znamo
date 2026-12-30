@@ -24,6 +24,9 @@ a fixed commit, so anyone can check or regenerate them.
 - **Manrope** (`src/assets/fonts/manrope/`), by The Manrope Project Authors: SIL
   Open Font License 1.1. Its [README](src/assets/fonts/manrope/README.md) says where
   the files come from.
+- The phone app has its own files of **Inter** and **Manrope**
+  (`mobile/assets/fonts/`), from Google Fonts, under the same licence. Their
+  [README](mobile/assets/fonts/README.md) has the source and checksums.
 
 ## Images
 

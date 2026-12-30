@@ -1,22 +1,19 @@
 import { useTranslation } from "react-i18next";
 import { router } from "expo-router";
-import { View } from "react-native";
 
 import { QuestionView } from "@/components/exercises/question";
 import { TestResult } from "@/components/test-result";
-import { Alert } from "@/components/ui/alert";
+import { Alert, AlertContent, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState, EmptyStateDescription, EmptyStateTitle } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { Screen } from "@/components/ui/screen";
-import { StackHeader } from "@/components/ui/screen-header";
-import { Text } from "@/components/ui/text";
+import { ScreenHeader, ScreenHeaderContent, ScreenHeaderDescription, ScreenHeaderLeave, ScreenHeaderTitle } from "@/components/ui/screen-header";
 import type { PathStep } from "@/lib/course-path";
 import type { Test } from "@/lib/courses";
 import { solutionText } from "@/lib/test-run";
 import { type Feedback, useTestRun } from "@/lib/use-test-run";
-import { space } from "@/theme/theme";
 
 // A test, one question at a time (the desktop's interactive mode). Practice:
 // Check after each answer, with the hint after a wrong one and the answer on
@@ -35,19 +32,24 @@ export function TestPlayer({ data, isLessonTest, next, onNext }: { data: Test; i
   const close = () => router.back();
 
   const header = (
-    <StackHeader
-      leave="close"
-      leaveLabel={t("mobile.test.close")}
-      onLeave={close}
-      subtitle={question && !showStart && !state.finished ? t("mobile.test.progress", { number: index + 1, total }) : undefined}
-      title={title}
-    />
+    <ScreenHeader>
+      <ScreenHeaderLeave label={t("mobile.test.close")} onPress={close} to="close" />
+      <ScreenHeaderContent>
+        {question && !showStart && !state.finished && (
+          <ScreenHeaderDescription>{t("mobile.test.progress", { number: index + 1, total })}</ScreenHeaderDescription>
+        )}
+        <ScreenHeaderTitle>{title}</ScreenHeaderTitle>
+      </ScreenHeaderContent>
+    </ScreenHeader>
   );
 
   if (total === 0) {
     return (
       <Screen header={header}>
-        <EmptyState description={t("mobile.test.noneOnPhoneDescription")} title={t("mobile.test.noneOnPhone")} />
+        <EmptyState>
+          <EmptyStateTitle>{t("mobile.test.noneOnPhone")}</EmptyStateTitle>
+          <EmptyStateDescription>{t("mobile.test.noneOnPhoneDescription")}</EmptyStateDescription>
+        </EmptyState>
       </Screen>
     );
   }
@@ -63,11 +65,11 @@ export function TestPlayer({ data, isLessonTest, next, onNext }: { data: Test; i
         header={header}
       >
         <Card>
-          <View style={{ gap: space[2] }}>
-            <Text variant="heading">{title}</Text>
-            <Text tone="muted">{t("mobile.test.questions", { count: total })}</Text>
-            <Text tone="muted">{test.graded ? t("mobile.test.gradedAbout") : t("mobile.test.practiceAbout")}</Text>
-          </View>
+          <CardHeader>
+            <CardTitle>{title}</CardTitle>
+            <CardDescription>{t("mobile.test.questions", { count: total })}</CardDescription>
+            <CardDescription>{test.graded ? t("mobile.test.gradedAbout") : t("mobile.test.practiceAbout")}</CardDescription>
+          </CardHeader>
         </Card>
         {run.skipped > 0 && <Alert variant="info">{t("mobile.test.skipped", { count: run.skipped })}</Alert>}
       </Screen>
@@ -147,8 +149,11 @@ function FeedbackAlert({ feedback }: { feedback: Feedback }) {
   if (feedback.kind === "unanswered") return <Alert variant="info">{t("mobile.test.feedbackUnanswered")}</Alert>;
   if (feedback.kind === "incomplete") return <Alert variant="info">{t("mobile.test.feedbackIncomplete")}</Alert>;
   return (
-    <Alert title={t("mobile.test.feedbackWrong")} variant="destructive">
-      {feedback.hint ? t("mobile.test.hint", { hint: feedback.hint }) : undefined}
+    <Alert variant="destructive">
+      <AlertContent>
+        <AlertTitle>{t("mobile.test.feedbackWrong")}</AlertTitle>
+        {feedback.hint ? <AlertDescription>{t("mobile.test.hint", { hint: feedback.hint })}</AlertDescription> : null}
+      </AlertContent>
     </Alert>
   );
 }

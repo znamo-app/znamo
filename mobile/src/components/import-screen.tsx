@@ -7,11 +7,11 @@ import { Linking, View } from "react-native";
 import { FoundCourse } from "@/components/found-course";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardFooter } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Screen } from "@/components/ui/screen";
 import { Spinner } from "@/components/ui/spinner";
-import { StackHeader } from "@/components/ui/screen-header";
+import { ScreenHeader, ScreenHeaderContent, ScreenHeaderDescription, ScreenHeaderLeave, ScreenHeaderTitle } from "@/components/ui/screen-header";
 import { Text } from "@/components/ui/text";
 import { Viewfinder } from "@/components/ui/viewfinder";
 import { shareCodeFromText } from "@znamo/course/app-links";
@@ -112,7 +112,13 @@ export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
   return (
     <Screen
       header={
-        <StackHeader leave="close" leaveLabel={t("mobile.import.close")} onLeave={() => router.back()} subtitle={t("mobile.import.subtitle")} title={t("mobile.import.title")} />
+        <ScreenHeader>
+          <ScreenHeaderLeave label={t("mobile.import.close")} onPress={() => router.back()} to="close" />
+          <ScreenHeaderContent>
+            <ScreenHeaderDescription>{t("mobile.import.subtitle")}</ScreenHeaderDescription>
+            <ScreenHeaderTitle>{t("mobile.import.title")}</ScreenHeaderTitle>
+          </ScreenHeaderContent>
+        </ScreenHeader>
       }
     >
       {step.kind === "scan" && (
@@ -157,7 +163,7 @@ export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
       {(step.kind === "found" || step.kind === "importing") && (
         <FoundCourse
           actions={
-            <View style={{ flexDirection: "row", gap: space[2.5] }}>
+            <CardFooter>
               <Button disabled={step.kind === "importing"} onPress={scanAgain} size="lg" style={{ flex: 1 }} variant="secondary">
                 {t("mobile.import.scanAgain")}
               </Button>
@@ -169,7 +175,7 @@ export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
               >
                 {t("mobile.import.importButton")}
               </Button>
-            </View>
+            </CardFooter>
           }
           found={step.found}
         />
@@ -184,14 +190,14 @@ export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
       {step.kind === "problem" && (
         <Card>
           <Alert variant="warning">{step.message}</Alert>
-          <View style={{ flexDirection: "row", gap: space[2.5] }}>
+          <CardFooter>
             <Button onPress={scanAgain} size="lg" style={{ flex: 1 }} variant="secondary">
               {t("mobile.import.scanAgain")}
             </Button>
             <Button onPress={() => find(step.code)} size="lg" style={{ flex: 1 }}>
               {t("mobile.import.tryAgain")}
             </Button>
-          </View>
+          </CardFooter>
         </Card>
       )}
 
@@ -208,9 +214,9 @@ function Camera({ caption, onScanned }: { caption: string; onScanned: (result: B
   if (!permission) return <Viewfinder caption={t("mobile.import.scanCaption")} />;
   if (!permission.granted) {
     return permission.canAskAgain ? (
-      <Viewfinder action={<Button onPress={requestPermission}>{t("mobile.import.cameraAllow")}</Button>} caption={t("mobile.import.cameraAsk")} />
+      <Viewfinder action={<Button onPress={requestPermission} variant="secondary">{t("mobile.import.cameraAllow")}</Button>} caption={t("mobile.import.cameraAsk")} />
     ) : (
-      <Viewfinder action={<Button onPress={() => Linking.openSettings()}>{t("mobile.import.openSettings")}</Button>} caption={t("mobile.import.cameraOff")} />
+      <Viewfinder action={<Button onPress={() => Linking.openSettings()} variant="secondary">{t("mobile.import.openSettings")}</Button>} caption={t("mobile.import.cameraOff")} />
     );
   }
   return (

@@ -1,14 +1,23 @@
+import BookOpen from "lucide-react-native/icons/book-open";
+import Check from "lucide-react-native/icons/check";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
+import Library from "lucide-react-native/icons/library";
+import QrCode from "lucide-react-native/icons/qr-code";
+import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { Alert } from "@/components/ui/alert";
+import { Alert, AlertContent, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChoiceCard } from "@/components/ui/choice-card";
 import { ColumnBox, ColumnCell, ColumnRule } from "@/components/ui/column-sum";
+import { EmptyState, EmptyStateActions, EmptyStateDescription, EmptyStateMedia, EmptyStateTitle } from "@/components/ui/empty-state";
+import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
-import { ListGroup, ListRow } from "@/components/ui/list-group";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { Logo, Wordmark } from "@/components/ui/logo";
 import { Progress } from "@/components/ui/progress";
 import { Text } from "@/components/ui/text";
 import { MarkableWord, PassageText, PassageUnit, WordPassage, WordTypeChip } from "@/components/ui/word-marks";
@@ -22,12 +31,22 @@ export function UiPreview() {
   return (
     <View style={{ gap: space[6] }}>
       <View style={{ gap: space[2] }}>
+        <Text variant="eyebrow">Logo · Wordmark</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+          <Logo />
+          <Wordmark />
+        </View>
+      </View>
+
+      <View style={{ gap: space[2] }}>
         <Text variant="eyebrow">Text</Text>
         <Text variant="title">Title 28</Text>
-        <Text variant="heading">Heading 17</Text>
+        <Text variant="heading">Heading 18</Text>
         <Text variant="lesson">Lesson text 17, with room between the lines for reading.</Text>
         <Text>Body 15</Text>
         <Text variant="caption">Caption 13</Text>
+        <Text variant="heading">Žuti đak šeta, ćuti · Жути ђак шета, ћути</Text>
+        <Text>Žuti đak šeta, ćuti · Жути ђак шета, ћути</Text>
       </View>
 
       <View style={{ gap: space[3] }}>
@@ -47,6 +66,15 @@ export function UiPreview() {
             disabled
           </Button>
         </View>
+        <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
+          <Button shape="circle">
+            <Icon as={QrCode} />
+            <Text>Import</Text>
+          </Button>
+          <Button accessibilityLabel="Close" shape="circle" size="icon" variant="ghost">
+            <Icon as={X} />
+          </Button>
+        </View>
       </View>
 
       <View style={{ gap: space[3] }}>
@@ -62,28 +90,74 @@ export function UiPreview() {
         </View>
         <Progress value={46} accessibilityLabel="Course progress" />
         <Progress value={42} size="sm" tone="warning" />
-        <Alert variant="warning" action={<Button size="sm">Update</Button>}>
-          A newer version is available.
+        <Alert variant="warning">
+          <AlertContent>A newer version is available.</AlertContent>
+          <Button size="sm">Update</Button>
         </Alert>
-        <Alert variant="success" title="Imported">
-          The course is on this phone.
+        <Alert variant="success">
+          <Icon as={Check} />
+          <AlertContent>
+            <AlertTitle>Imported</AlertTitle>
+            <AlertDescription>The course is on this phone.</AlertDescription>
+          </AlertContent>
         </Alert>
+        <Alert variant="info">Words alone are enough.</Alert>
+        <Alert variant="destructive">Something went wrong.</Alert>
       </View>
 
       <View style={{ gap: space[3] }}>
-        <Text variant="eyebrow">Card · ListGroup · Input</Text>
+        <Text variant="eyebrow">Card · Item · Input</Text>
         <Card>
           <Text variant="eyebrow">Continue</Text>
-          <Text variant="heading">Intro to Chemistry</Text>
+          <CardHeader>
+            <CardTitle>Intro to Chemistry</CardTitle>
+            <CardDescription>Lesson 2.2, Ionic bonds</CardDescription>
+          </CardHeader>
           <Progress value={46} />
-          <Button>Resume lesson</Button>
+          <CardFooter>
+            <Button style={{ flex: 1 }}>Resume lesson</Button>
+          </CardFooter>
         </Card>
-        <ListGroup>
-          <ListRow title="World Geography" description="Marko · 80%" trailing={<Badge variant="warning">Update</Badge>} onPress={() => {}} />
-          <ListRow title="2.2 Ionic bonds" selected onPress={() => {}} />
-          <ListRow title="Fractions for beginners" description="Finished" onPress={() => {}} />
-        </ListGroup>
+        <ItemGroup>
+          <Item onPress={() => {}}>
+            <ItemMedia>
+              <Icon as={BookOpen} />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>World Geography</ItemTitle>
+              <ItemDescription>Marko · 80%</ItemDescription>
+            </ItemContent>
+            <ItemActions>
+              <Badge variant="warning">Update</Badge>
+            </ItemActions>
+          </Item>
+          <Item onPress={() => {}} selected>
+            <ItemMedia>
+              <Icon as={BookOpen} />
+            </ItemMedia>
+            <ItemContent>
+              <ItemTitle>2.2 Ionic bonds</ItemTitle>
+            </ItemContent>
+            <ItemActions>
+              <Icon as={ChevronRight} tone="muted" />
+            </ItemActions>
+          </Item>
+        </ItemGroup>
         <Input placeholder="Course code" autoCapitalize="none" autoCorrect={false} />
+      </View>
+
+      <View>
+        <Text variant="eyebrow">EmptyState</Text>
+        <EmptyState>
+          <EmptyStateMedia>
+            <Icon as={Library} size="lg" />
+          </EmptyStateMedia>
+          <EmptyStateTitle>No programs yet</EmptyStateTitle>
+          <EmptyStateDescription>Programs you import show here.</EmptyStateDescription>
+          <EmptyStateActions>
+            <Button>Import</Button>
+          </EmptyStateActions>
+        </EmptyState>
       </View>
 
       <View style={{ gap: space[2.5] }}>

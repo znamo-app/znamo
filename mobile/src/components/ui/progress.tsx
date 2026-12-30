@@ -4,9 +4,10 @@ import { createStyles } from "@/theme/create-styles";
 import { radius } from "@/theme/theme";
 
 // The desktop's Progress: a rounded track with a filled part. `value` is a
-// percentage (0–100), like the desktop's.
+// percentage (0–100), like the desktop's. The track is a step darker than
+// there, to show on both of the phone's surfaces.
 const useStyles = createStyles(({ colors }) => ({
-  track: { width: "100%", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.muted },
+  track: { width: "100%", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.sidebarAccent },
   default: { height: 8 },
   sm: { height: 4 },
   indicator: { height: "100%", borderRadius: radius.full },

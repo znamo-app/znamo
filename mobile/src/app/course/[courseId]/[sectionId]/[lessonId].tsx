@@ -4,10 +4,10 @@ import { useMemo } from "react";
 
 import { LessonBody } from "@/components/lesson-body";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState, EmptyStateTitle } from "@/components/ui/empty-state";
 import { Screen } from "@/components/ui/screen";
 import { Spinner } from "@/components/ui/spinner";
-import { StackHeader } from "@/components/ui/screen-header";
+import { ScreenHeader, ScreenHeaderContent, ScreenHeaderDescription, ScreenHeaderLeave, ScreenHeaderTitle } from "@/components/ui/screen-header";
 import { readCourse, readLesson } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
 import { coursePath, neighbours, type PathStep, stepRoute } from "@/lib/course-path";
@@ -30,19 +30,25 @@ export default function LessonScreen() {
   const go = (to: PathStep) => router.replace(stepRoute(courseId, to));
 
   const header = (
-    <StackHeader
-      leave="close"
-      leaveLabel={t("mobile.lesson.close")}
-      onLeave={() => router.back()}
-      subtitle={course ? `${course.title} · ${step?.sectionTitle ?? ""}` : undefined}
-      title={lesson?.title}
-    />
+    <ScreenHeader>
+      <ScreenHeaderLeave label={t("mobile.lesson.close")} onPress={() => router.back()} to="close" />
+      <ScreenHeaderContent>
+        {course && <ScreenHeaderDescription>{`${course.title} · ${step?.sectionTitle ?? ""}`}</ScreenHeaderDescription>}
+        {lesson && <ScreenHeaderTitle>{lesson.title}</ScreenHeaderTitle>}
+      </ScreenHeaderContent>
+    </ScreenHeader>
   );
 
   if (!course || !lesson || index < 0) {
     return (
       <Screen header={header} surface="page">
-        {loading ? <Spinner /> : <EmptyState title={t("mobile.lesson.notFound")} />}
+        {loading ? (
+          <Spinner />
+        ) : (
+          <EmptyState>
+            <EmptyStateTitle>{t("mobile.lesson.notFound")}</EmptyStateTitle>
+          </EmptyState>
+        )}
       </Screen>
     );
   }

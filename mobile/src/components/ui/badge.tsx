@@ -1,45 +1,67 @@
-import { Text, View } from "react-native";
+import type { ReactNode } from "react";
+import { View } from "react-native";
 
-import { withAlpha } from "@/lib/color";
-import { createStyles } from "@/theme/create-styles";
-import { type Colors, fontWeight, radius, space, useTheme } from "@/theme/theme";
+import { tint, withAlpha } from "@/lib/color";
+import { createVariants, type VariantProps } from "@/theme/create-variants";
+import { fontWeight, radius, space } from "@/theme/theme";
+
+import { TextStyleProvider, withText } from "./text";
 
 // The desktop's Badge: a short status on a row or card ("Update",
 // "Finished"). Same variant names; the tinted ones are a tenth of their
 // colour, with a third of it for the border.
-export type BadgeVariant = "default" | "secondary" | "outline" | "destructive" | "success" | "warning" | "info";
-
-type Look = { background: string; border: string; foreground: string };
-
-function looks(colors: Colors): Record<BadgeVariant, Look> {
-  const tinted = (color: string): Look => ({ background: withAlpha(color, 0.1), border: withAlpha(color, 0.3), foreground: color });
+const useBadge = createVariants(({ colors }) => {
+  const tinted = (color: string) => ({ backgroundColor: tint(color, colors.card), borderColor: withAlpha(color, 0.3) });
   return {
-    default: { background: colors.primary, border: "transparent", foreground: colors.primaryForeground },
-    secondary: { background: colors.secondary, border: "transparent", foreground: colors.secondaryForeground },
-    outline: { background: "transparent", border: colors.border, foreground: colors.foreground },
-    destructive: tinted(colors.destructive),
-    success: tinted(colors.success),
-    warning: tinted(colors.warning),
-    info: tinted(colors.info),
+    base: {
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space[1],
+      height: 22,
+      paddingHorizontal: space[2],
+      borderWidth: 1,
+      borderColor: "transparent",
+      borderRadius: radius.full,
+    },
+    variants: {
+      variant: {
+        default: { backgroundColor: colors.primary },
+        secondary: { backgroundColor: colors.sidebarAccent },
+        outline: { borderColor: colors.border },
+        destructive: tinted(colors.destructive),
+        success: tinted(colors.success),
+        warning: tinted(colors.warning),
+        info: tinted(colors.info),
+      },
+    },
+    defaultVariants: { variant: "default" },
   };
-}
+});
 
-const useStyles = createStyles(() => ({
-  root: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", height: 22, paddingHorizontal: space[2], borderWidth: 1, borderRadius: radius.full },
-  text: { fontSize: 12, lineHeight: 16, fontWeight: fontWeight.medium },
+const useLabel = createVariants(({ colors }) => ({
+  base: { fontSize: 12, lineHeight: 16, fontWeight: fontWeight.medium },
+  variants: {
+    variant: {
+      default: { color: colors.primaryForeground },
+      secondary: { color: colors.secondaryForeground },
+      outline: { color: colors.foreground },
+      destructive: { color: colors.destructive },
+      success: { color: colors.success },
+      warning: { color: colors.warning },
+      info: { color: colors.info },
+    },
+  },
+  defaultVariants: { variant: "default" },
 }));
 
-export type BadgeProps = {
-  variant?: BadgeVariant;
-  children: string;
-};
+export type BadgeVariant = NonNullable<VariantProps<typeof useBadge>["variant"]>;
+export type BadgeProps = { variant?: BadgeVariant; children: ReactNode };
 
-export function Badge({ variant = "default", children }: BadgeProps) {
-  const styles = useStyles();
-  const look = looks(useTheme().colors)[variant];
+export function Badge({ variant, children }: BadgeProps) {
   return (
-    <View style={[styles.root, { backgroundColor: look.background, borderColor: look.border }]}>
-      <Text style={[styles.text, { color: look.foreground }]}>{children}</Text>
+    <View style={useBadge({ variant })}>
+      <TextStyleProvider value={useLabel({ variant })}>{withText(children)}</TextStyleProvider>
     </View>
   );
 }
