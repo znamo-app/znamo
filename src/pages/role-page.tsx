@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/action-card'
 import { useAppState } from '@/lib/use-app-state'
 import { useMyAvatar } from '@/lib/use-my-avatar'
-import type { UserRole } from '@/lib/preferences'
+import type { UserRole } from '@znamo/profile/profile'
 
 const roleOptions: { color: string; descriptionKey: string; icon: LucideIcon; role: UserRole }[] = [
   {

@@ -15,7 +15,7 @@
 import { app } from 'electron'
 import path from 'node:path'
 
-import type { ProfileSummary } from '../src/lib/profiles'
+import type { ProfileSummary } from '@znamo/profile/profile'
 import { chooseStartupProfile, listProfiles, setLastUsedProfile } from './profiles'
 
 let baseDataDir: string | null = null

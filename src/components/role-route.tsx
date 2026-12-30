@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 
-import type { UserRole } from "@/lib/preferences";
+import type { UserRole } from "@znamo/profile/profile";
 import { useAppState } from "@/lib/use-app-state";
 
 type RoleRouteProps = {

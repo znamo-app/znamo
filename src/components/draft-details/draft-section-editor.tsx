@@ -16,7 +16,8 @@ import {
 import type { CourseSectionPreview, LocalizedSectionMetadata, UpdateCourseSectionInput } from "@znamo/course/course-package";
 import type { Locale } from "@/lib/i18n";
 import { useUpdateSectionMutation } from "@/lib/course-queries";
-import { countCharacters, SECTION_SUMMARY_MAX_LENGTH } from "@znamo/course/section-summary";
+import { countCharacters } from "@znamo/course/characters";
+import { SECTION_SUMMARY_MAX_LENGTH } from "@znamo/course/section-summary";
 import {
   mergeAutosaveStatuses,
   useEntityAutosave,

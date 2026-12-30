@@ -43,7 +43,7 @@ correct. Exercise the path in the running app.
 
 Keep these **type-only** imports. Importing a runtime value from `src/` into the main
 process pulls renderer code (and eventually DOM APIs) into a Node context. Note that
-`main.ts` currently redeclares its own local `Category` / `UserRole` / `UserPreferences`
+`main.ts` currently redeclares its own local `Category` / `UserPreferences`
 rather than importing them from `src/lib/preferences.ts` — that duplication is a live
 drift risk, not a pattern to copy.
 
@@ -256,7 +256,7 @@ with no migration: there were no users to migrate.
 
 **Section summary and intro (SLJ-45).** A section's `section.json` `locales[<lang>].description`
 is its **summary**: one line, at most 128 characters counted as people see them
-(`countCharacters` in [packages/course/src/section-summary.ts](../packages/course/src/section-summary.ts:1)),
+(`countCharacters` in [packages/course/src/characters.ts](../packages/course/src/characters.ts:1)),
 shown wherever sections are listed; an older, longer description is cut off with "…" when
 shown, never on disk. A section's **intro** is an optional `locales/<lang>/intro.md` in the
 lesson body format (`[znamo-block]` markers, the same reader and writer, so SLJ-36's

@@ -1,4 +1,5 @@
 import type { ProgramTheme, ProgramThemeColor } from "@znamo/course/program-package";
+import { contrastRatio, luminance, rgb } from "@znamo/profile/color";
 
 // A program's theme (SLJ-32): one palette that recolors the whole app while
 // the reader is on the program's page or in one of its courses (see
@@ -14,27 +15,6 @@ import type { ProgramTheme, ProgramThemeColor } from "@znamo/course/program-pack
 //   derived one, and reported.
 // Off for now (2026-10-08): themes apply exactly as picked while the colors
 // are being explored. Turn it on in ProgramThemeScope's call.
-
-// WCAG's contrast ratio between two `#rrggbb` colors.
-export function contrastRatio(foreground: string, background: string): number {
-  const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function channel(value: number): number {
-  const c = value / 255;
-  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function rgb(hex: string): [number, number, number] {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = rgb(hex);
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
 
 // `percent` of `color` over `base`, as a color of its own.
 function mix(color: string, percent: number, base: string): string {

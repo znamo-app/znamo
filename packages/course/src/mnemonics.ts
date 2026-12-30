@@ -7,7 +7,7 @@
 // docs/contracts.md). Kept free of React so the main process can validate
 // what the renderer sends with the same rules.
 
-import { countCharacters } from "./section-summary";
+import { countCharacters } from "./characters";
 
 export type CourseMnemonic = {
   // Other forms of the term that count as the same (Serbian cases:

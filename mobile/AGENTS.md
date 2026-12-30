@@ -90,11 +90,11 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 ## Shared packages (SLJ-187)
 
 The phone uses the repo's shared packages **by path**, not as an npm workspace member: mobile/
-keeps its own install and lockfile. tsconfig `paths` map `@znamo/course/*`, `@znamo/locales`
-and `@znamo/p2p/*` to `../packages/*/src`, and `metro.config.js` watches those folders. Use
+keeps its own install and lockfile. tsconfig `paths` map `@znamo/course/*`, `@znamo/profile/*`,
+`@znamo/locales` and `@znamo/p2p/*` to `../packages/*/src`, and `metro.config.js` watches those folders. Use
 them rather than copying desktop logic: course types, reading and ordering, share codes and
 links (`@znamo/course/app-links`), a code's look-up (`@znamo/course/found-code`), the worker's
-command numbers (`@znamo/p2p/protocol.json`) and the words (`@znamo/locales`). What the phone
+command numbers (`@znamo/p2p/protocol.json`), profile names, `profile.json` and avatars (`@znamo/profile`) and the words (`@znamo/locales`). What the phone
 imports from them must stay free of Node, DOM and React and of runtime dependencies; if a
 package ever needs one, the phone has to join the workspace properly first.
 - Docs: https://docs.expo.dev/router/introduction.md

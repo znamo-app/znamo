@@ -53,6 +53,7 @@
     "@znamo/course": "0.0.0",
     "@znamo/locales": "0.0.0",
     "@znamo/p2p": "0.0.0",
+    "@znamo/profile": "0.0.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@radix-ui/react-label": "^2.1.11",
     "@radix-ui/react-select": "^2.3.2",

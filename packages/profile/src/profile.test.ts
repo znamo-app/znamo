@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkProfileName, createProfileId, PROFILE_FOLDER_PATTERN, slugifyProfileName } from "./profiles";
+import { checkProfileName, createProfileId, parseProfileFile, PROFILE_FOLDER_PATTERN, slugifyProfileName } from "./profile";
 
 describe("profile names", () => {
   it("accepts any characters, trimmed, up to 40 as people count them", () => {
@@ -41,6 +41,25 @@ describe("profile folder names", () => {
   it("refuse anything else as a profile id (no paths)", () => {
     for (const id of ["../etc", "ana", "Ana-aaaaaaaaaaaaaaaa", "ana-aaaa", "ana/x-aaaaaaaaaaaaaaaa"]) {
       expect(PROFILE_FOLDER_PATTERN.test(id)).toBe(false);
+    }
+  });
+});
+
+describe("profile.json", () => {
+  const file = { avatarColor: "#ced99d", createdAt: "2026-12-28T10:00:00.000Z", name: "Ana", persona: "course-cat" };
+
+  it("is read as saved, older ones without an avatar too", () => {
+    expect(parseProfileFile(JSON.stringify(file))).toEqual(file);
+    expect(parseProfileFile(JSON.stringify({ createdAt: file.createdAt, name: "Ana" }))).toEqual({ ...file, avatarColor: null, persona: null });
+  });
+
+  it("keeps the profile when its color or character isn't known here", () => {
+    expect(parseProfileFile(JSON.stringify({ ...file, avatarColor: "red", persona: "course-dragon" }))).toEqual({ ...file, avatarColor: null, persona: null });
+  });
+
+  it("is refused without a name or a date, or when it isn't JSON", () => {
+    for (const text of ["", "null", "[]", "{", JSON.stringify({ name: "Ana" }), JSON.stringify({ createdAt: file.createdAt })]) {
+      expect(parseProfileFile(text)).toBeNull();
     }
   });
 });
