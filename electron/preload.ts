@@ -491,6 +491,9 @@ contextBridge.exposeInMainWorld('profiles', {
   open(profileId: string) {
     return ipcRenderer.invoke('profiles:open', profileId) as Promise<void>
   },
+  setPicture(picture: string) {
+    return ipcRenderer.invoke('profiles:set-picture', picture) as Promise<void>
+  },
   switchProfile() {
     return ipcRenderer.invoke('profiles:switch') as Promise<void>
   },

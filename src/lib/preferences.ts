@@ -14,7 +14,9 @@ export type Category =
 
 export type UserRole = 'student' | 'teacher'
 
-export type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster'
+// One of the characters, the person's own picture (`avatar.webp` in the
+// profile's folder), or the initials of the profile's name.
+export type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat' | 'picture' | 'initials'
 
 export type Theme = 'light' | 'dark'
 
@@ -33,6 +35,9 @@ export type UserPreferences = {
   // A program's page (SLJ-64).
   programView?: CourseListView
   nickname?: string
+  // The color behind the character, `#rrggbb`; unset, or "" when set, for the
+  // character's own.
+  avatarColor?: string
   persona?: Persona
   // Imported courses: how many versions before the current one are kept on this
   // device, for going back (SLJ-40). 2 when unset; 0–10.

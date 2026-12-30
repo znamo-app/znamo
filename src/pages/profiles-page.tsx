@@ -1,15 +1,14 @@
-import { FormEvent, useState } from "react";
-import { Info, Plus } from "lucide-react";
+import { useState } from "react";
+import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { LanguageSwitcher } from "@/components/language-switcher";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { NameStep } from "@/components/onboarding/name-step";
+import { PersonaAvatar } from "@/components/persona-avatar";
+import { ActionCard, ActionCardTitle } from "@/components/ui/action-card";
 import { Button } from "@/components/ui/button";
 import { CardDescription, CardTitle } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Logo } from "@/components/ui/logo";
 import { Spinner } from "@/components/ui/spinner";
-import { getPersonaImageUrl } from "@/lib/personas";
 import { checkProfileName, MAX_PROFILE_NAME_LENGTH } from "@/lib/profiles";
 import { useProfilesStateQuery } from "@/lib/profiles-queries";
 import { useAppState } from "@/lib/use-app-state";
@@ -39,15 +38,18 @@ function ProfilePicker({ onCreate }: { onCreate: () => void }) {
   const [openingId, setOpeningId] = useState<string | null>(null);
 
   return (
-    <div className="flex flex-col gap-5" data-testid="profile-picker">
-      <div className="flex flex-col gap-1">
-        <CardTitle size="lg">{t("profiles.pickerTitle")}</CardTitle>
+    <div className="flex w-full max-w-205 flex-col items-center gap-8" data-testid="profile-picker">
+      <Logo />
+      <div className="flex flex-col gap-2 text-center">
+        <CardTitle render={<h1 />} size="xl">
+          {t("profiles.pickerTitle")}
+        </CardTitle>
         <CardDescription>{t("profiles.pickerDescription")}</CardDescription>
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="flex w-full flex-wrap justify-center gap-4">
         {state?.profiles.map((profile) => (
-          <Button
-            className="h-auto justify-start gap-3 p-3"
+          <ActionCard
+            className="w-46"
             data-testid="open-profile"
             disabled={openingId !== null}
             key={profile.id}
@@ -55,22 +57,39 @@ function ProfilePicker({ onCreate }: { onCreate: () => void }) {
               setOpeningId(profile.id);
               void window.profiles.open(profile.id);
             }}
-            variant="outline"
+            orientation="vertical"
           >
             {openingId === profile.id ? (
-              <Spinner aria-hidden="true" />
+              <span className="flex size-28 items-center justify-center">
+                <Spinner aria-hidden="true" className="size-8" />
+              </span>
             ) : (
-              <img alt="" className="size-10 shrink-0" src={getPersonaImageUrl(profile.persona)} />
+              <PersonaAvatar
+                avatar={{
+                  color: profile.avatarColor,
+                  name: profile.name,
+                  persona: profile.persona,
+                  picture: profile.picture,
+                  profileId: profile.id,
+                }}
+                size="lg"
+              />
             )}
-            <span className="truncate">{profile.name}</span>
-          </Button>
+            <ActionCardTitle>{profile.name}</ActionCardTitle>
+          </ActionCard>
         ))}
-      </div>
-      <div>
-        <Button disabled={openingId !== null} onClick={onCreate} variant="secondary">
-          <Plus aria-hidden="true" />
-          {t("profiles.newProfile")}
-        </Button>
+        <ActionCard
+          className="w-46"
+          disabled={openingId !== null}
+          onClick={onCreate}
+          orientation="vertical"
+          variant="dashed"
+        >
+          <span className="flex size-28 items-center justify-center">
+            <Plus aria-hidden="true" className="size-9" />
+          </span>
+          <ActionCardTitle>{t("profiles.newProfile")}</ActionCardTitle>
+        </ActionCard>
       </div>
     </div>
   );
@@ -78,15 +97,16 @@ function ProfilePicker({ onCreate }: { onCreate: () => void }) {
 
 function CreateProfileForm({ firstProfile, onCancel }: { firstProfile: boolean; onCancel: () => void }) {
   const { t } = useTranslation();
-  const { locale, setLocale } = useAppState();
+  const { locale } = useAppState();
   const [name, setName] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const check = checkProfileName(name);
+  const nameError =
+    !check.ok && check.problem === "tooLong" ? t("profiles.nameTooLong", { max: MAX_PROFILE_NAME_LENGTH }) : error;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!check.ok || isCreating) return;
+  function handleSubmit() {
+    if (!check.ok) return;
 
     setIsCreating(true);
     window.profiles.create({ locale, name: check.name }).catch((createError: Error) => {
@@ -96,53 +116,23 @@ function CreateProfileForm({ firstProfile, onCancel }: { firstProfile: boolean; 
   }
 
   return (
-    <form className="flex flex-col gap-4" data-testid="create-profile" onSubmit={handleSubmit}>
-      <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-4 pr-2">
-          <CardTitle size="lg">
-            {firstProfile ? t("welcomeTitle") : t("profiles.newProfileTitle")}
-          </CardTitle>
-          <p className="max-w-lg text-sm leading-6 text-muted-foreground">
-            {firstProfile ? t("welcomeSubtitle") : t("profiles.newProfileDescription")}
-          </p>
-        </div>
-        <div className="self-end sm:self-auto">
-          <LanguageSwitcher locale={locale} onLocaleChange={setLocale} />
-        </div>
-      </div>
-      <FieldGroup className="gap-4">
-        <Field>
-          <FieldLabel htmlFor="name">{t("nameLabel")}</FieldLabel>
-          <Input
-            aria-invalid={!check.ok && check.problem === "tooLong"}
-            autoComplete="nickname"
-            autoFocus
-            id="name"
-            onChange={(event) => setName(event.target.value)}
-            placeholder={t("namePlaceholder")}
-            value={name}
-          />
-          {!check.ok && check.problem === "tooLong" && (
-            <FieldError>{t("profiles.nameTooLong", { max: MAX_PROFILE_NAME_LENGTH })}</FieldError>
-          )}
-          {error && <FieldError>{error}</FieldError>}
-        </Field>
-        <Alert variant="info">
-          <Info aria-hidden="true" className="h-4 w-4 text-info" />
-          <AlertDescription>{t("nameHint")}</AlertDescription>
-        </Alert>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button className="sm:w-auto sm:px-6" disabled={!check.ok || isCreating} type="submit">
-            {isCreating && <Spinner aria-hidden="true" />}
-            {t("continue")}
+    <NameStep
+      autoFocus
+      canContinue={check.ok}
+      description={firstProfile ? t("welcomeSubtitle") : t("profiles.newProfileDescription")}
+      error={nameError}
+      isPending={isCreating}
+      name={name}
+      onNameChange={setName}
+      onSubmit={handleSubmit}
+      secondaryAction={
+        !firstProfile && (
+          <Button disabled={isCreating} onClick={onCancel} size="xl" type="button" variant="ghost">
+            {t("profiles.cancel")}
           </Button>
-          {!firstProfile && (
-            <Button disabled={isCreating} onClick={onCancel} type="button" variant="ghost">
-              {t("profiles.cancel")}
-            </Button>
-          )}
-        </div>
-      </FieldGroup>
-    </form>
+        )
+      }
+      title={firstProfile ? t("welcomeTitle") : t("profiles.newProfileTitle")}
+    />
   );
 }

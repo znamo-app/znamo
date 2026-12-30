@@ -12,8 +12,8 @@ const choiceCardVariants = cva(
   {
     variants: {
       picked: {
-        false: "border-border hover:border-primary/50 hover:bg-muted/40",
-        true: "border-primary bg-primary/10 shadow-sm",
+        false: "border-border hover:border-picked/50 hover:bg-muted/40",
+        true: "border-picked bg-picked/10 shadow-sm",
       },
       kind: {
         picture: "aspect-square",
@@ -47,7 +47,7 @@ const choiceCardVariants = cva(
 
 // Paired items share a colour (and a number, for those who can't tell the
 // colours apart), told apart from the next pair's. None is orange or red:
-// those are a picked item (primary) and a wrong pair (destructive).
+// those are a picked item (picked, in dark mode) and a wrong pair (destructive).
 const PAIR_TONES = [
   "border-sky-500 bg-sky-500/10",
   "border-violet-500 bg-violet-500/10",

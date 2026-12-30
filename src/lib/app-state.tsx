@@ -1,6 +1,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react'
@@ -32,6 +33,8 @@ function AppStateProvider({ children }: { children: ReactNode }) {
   const [category, setCategoryState] = useState<Category | null>(null)
   const [role, setRoleState] = useState<UserRole | null>(null)
   const [persona, setPersonaState] = useState<Persona | null>(null)
+  const [avatarColor, setAvatarColorState] = useState<string | null>(null)
+  const colorTimer = useRef<number | undefined>(undefined)
   const [theme, setThemeState] = useState<Theme>(() => detectTheme())
   const [isLoaded, setIsLoaded] = useState(false)
 
@@ -54,6 +57,7 @@ function AppStateProvider({ children }: { children: ReactNode }) {
         setCategoryState(preferences.category ?? null)
         setRoleState(preferences.role ?? null)
         setPersonaState(preferences.persona ?? null)
+        setAvatarColorState(preferences.avatarColor || null)
         setThemeState(preferences.theme ?? detectTheme())
         setIsLoaded(true)
       })
@@ -120,13 +124,18 @@ function AppStateProvider({ children }: { children: ReactNode }) {
     })
   }
 
-  function setPersona(nextPersona: Persona) {
-    setPersonaState(nextPersona)
-    void window.preferences.set({
-      locale,
-      nickname: submittedName,
-      persona: nextPersona,
-    })
+  function setAvatar(next: { color: string | null; persona: Persona }) {
+    if (next.persona !== persona) {
+      setPersonaState(next.persona)
+      void window.preferences.set({ locale, nickname: submittedName, persona: next.persona })
+    }
+    if (next.color !== avatarColor) {
+      setAvatarColorState(next.color)
+      // The system's color picker reports every color on the way: only the one
+      // it rests on is saved.
+      window.clearTimeout(colorTimer.current)
+      colorTimer.current = window.setTimeout(() => void window.preferences.set({ avatarColor: next.color ?? '' }), 200)
+    }
   }
 
   function setTheme(nextTheme: Theme) {
@@ -136,6 +145,7 @@ function AppStateProvider({ children }: { children: ReactNode }) {
 
 
   const value = {
+    avatarColor,
     category,
     isLoaded,
     isOnboarded: Boolean(submittedName && persona && role),
@@ -145,10 +155,10 @@ function AppStateProvider({ children }: { children: ReactNode }) {
     role,
     submittedName,
     theme,
+    setAvatar,
     setCategory,
     setLocale,
     setNickname,
-    setPersona,
     setRole,
     setTheme,
     submitNickname,

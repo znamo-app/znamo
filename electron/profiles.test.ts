@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { chooseStartupProfile, createProfile, listProfiles, removeProfile, setLastUsedProfile, updateProfile } from './profiles'
+import { chooseStartupProfile, createProfile, listProfiles, removeProfile, setProfilePicture, setLastUsedProfile, updateProfile } from './profiles'
 
 let baseDir = ''
 beforeEach(() => {
@@ -41,6 +41,33 @@ describe('profiles', () => {
     updateProfile(baseDir, ana.id, { name: '   ' })
 
     expect(listProfiles(baseDir)).toEqual([{ ...ana, name: 'Ana P.', persona: 'course-girl' }])
+  })
+
+  it('keeps the avatar color through other changes, and drops one that is not a color', () => {
+    const ana = createProfile(baseDir, { name: 'Ana' })
+    updateProfile(baseDir, ana.id, { avatarColor: '#d7b5e3' })
+    updateProfile(baseDir, ana.id, { persona: 'course-cat' })
+    expect(listProfiles(baseDir)[0]).toMatchObject({ avatarColor: '#d7b5e3', persona: 'course-cat' })
+
+    updateProfile(baseDir, ana.id, { avatarColor: 'url(x)' })
+    expect(listProfiles(baseDir)[0].avatarColor).toBeNull()
+  })
+
+  it("keeps the person's own picture, and refuses anything but a small WebP", () => {
+    const ana = createProfile(baseDir, { name: 'Ana' })
+    const webp = (size: number) => {
+      const bytes = Buffer.alloc(size)
+      bytes.write('RIFF', 0)
+      bytes.write('WEBP', 8)
+      return `data:image/webp;base64,${bytes.toString('base64')}`
+    }
+    setProfilePicture(baseDir, ana.id, webp(64))
+    expect(listProfiles(baseDir)[0].picture).toBe(webp(64))
+
+    expect(() => setProfilePicture(baseDir, ana.id, webp(1024 * 1024 + 1))).toThrow(/too large/)
+    expect(() => setProfilePicture(baseDir, ana.id, 'data:image/svg+xml;base64,PHN2Zz4=')).toThrow(/WebP/)
+    expect(() => setProfilePicture(baseDir, ana.id, 'data:image/webp;base64,PHN2Zz4=')).toThrow(/WebP/)
+    expect(listProfiles(baseDir)[0].picture).toBe(webp(64))
   })
 
   it('lists the last used profile first', () => {

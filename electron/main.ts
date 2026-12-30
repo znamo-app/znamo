@@ -80,7 +80,14 @@ import { createIdentityRestoreService, type IdentityRestoreState } from './ident
 import { createMaintainers, type MaintainersState } from './maintainers'
 import { readSharedCopyState, takeSharedVersion, versionBuildsOn } from './shared-course-copy'
 import { createPublisherIdentity, IDENTITY_FILE_NAME } from './publisher-identity'
-import { createProfile, listProfiles, removeProfile, updateProfile } from './profiles'
+import {
+  createProfile,
+  isAvatarColor,
+  listProfiles,
+  removeProfile,
+  setProfilePicture,
+  updateProfile,
+} from './profiles'
 import { getActiveProfile, getBaseDataDir, getProfileDataDir, initProfiles, setActiveProfile } from './profile-context'
 import { lockDownSession, lockDownWindow } from './window-security'
 import { getCourseDetails, getCourseDiskUsage, getCourseVersionHistory, listCourses, resolvePackageDirectoryCandidates } from './course-registry'
@@ -251,7 +258,7 @@ protocol.registerSchemesAsPrivileged([
 
 type Category = 'pre-school' | 'elementary-school' | 'high-school' | 'other'
 type UserRole = 'student' | 'teacher'
-type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster'
+type Persona = 'course-boy' | 'course-girl' | 'course-bot' | 'course-monster' | 'course-curls' | 'course-buns' | 'course-cat' | 'picture' | 'initials'
 type Theme = 'light' | 'dark'
 type UserPreferences = {
   category?: Category
@@ -280,6 +287,7 @@ type UserPreferences = {
   openAtLogin?: boolean
   locale?: Locale
   nickname?: string
+  avatarColor?: string
   persona?: Persona
   previousVersionsToKeep?: number
   // The name the teacher's courses and programs carry (SLJ-115 follow-up); unset or
@@ -1057,6 +1065,14 @@ ipcMain.handle(
       if (open) updateProfile(getBaseDataDir(), open.id, { persona: preferences.persona })
     }
 
+    if (preferences.avatarColor === '' || isAvatarColor(preferences.avatarColor)) {
+      const avatarColor = preferences.avatarColor || null
+      if (avatarColor) profile.preferencesStore.set('avatarColor', avatarColor)
+      else profile.preferencesStore.delete('avatarColor')
+      const open = getActiveProfile()
+      if (open) updateProfile(getBaseDataDir(), open.id, { avatarColor })
+    }
+
     if (typeof preferences.theme === 'string') {
       profile.preferencesStore.set('theme', preferences.theme)
       win?.setBackgroundColor(windowBackgroundColor())
@@ -1204,6 +1220,12 @@ ipcMain.handle('profiles:open', async (_event, profileId: string) => {
   }
 })
 
+ipcMain.handle('profiles:set-picture', (_event, picture: string) => {
+  const open = getActiveProfile()
+  if (!open) throw new Error('No profile is open')
+  setProfilePicture(getBaseDataDir(), open.id, picture)
+})
+
 ipcMain.handle('profiles:switch', () => switchProfile(null))
 
 // Removing the open profile (SLJ-61): what it would delete, for the dialog,
@@ -1232,6 +1254,7 @@ ipcMain.handle('preferences:reset-onboarding', () => {
   profile.preferencesStore.delete('category')
   profile.preferencesStore.delete('role')
   profile.preferencesStore.delete('persona')
+  profile.preferencesStore.delete('avatarColor')
   profile.preferencesStore.delete('recentlyViewed')
   profile.preferencesStore.delete('tabs')
 
@@ -2198,7 +2221,7 @@ async function handleCourseAssetRequest(request: Request): Promise<Response> {
 // switch reloads it): the app frame's (`--sidebar` in src/index.css, as hex)
 // in the profile's theme, else the system's, as the window picks it
 // (src/lib/app-state.tsx). Electron's default is white, which flashed.
-const WINDOW_BACKGROUND = { dark: '#0c0a09', light: '#f3f1f1' } as const
+const WINDOW_BACKGROUND = { dark: '#141c17', light: '#f1ece2' } as const
 
 function windowTheme(): Theme {
   let theme: Theme | undefined
