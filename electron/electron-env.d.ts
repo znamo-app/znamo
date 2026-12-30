@@ -244,6 +244,8 @@ interface Window {
     getState: () => Promise<import('../src/lib/profiles').ProfilesState>
     create: (input: { locale?: string; name: string }) => Promise<void>
     open: (profileId: string) => Promise<void>
+    // The person's own picture, a WebP `data:` address, for the avatar.
+    setPicture: (picture: string) => Promise<void>
     switchProfile: () => Promise<void>
     getRemovalSummary: () => Promise<import('../src/lib/profiles').ProfileRemovalSummary>
     openCoursesFolder: () => Promise<void>

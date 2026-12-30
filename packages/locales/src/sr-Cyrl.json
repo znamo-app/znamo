@@ -456,12 +456,31 @@
   "nameLabel": "Име профила",
   "namePlaceholder": "Твоје име или надимак",
   "niceToMeetYou": "Драго ми је, {{name}}.",
-  "personaTitle": "Који аватар ти се више свиђа?",
+  "onboardingStep": "Корак {{current}} од {{total}}",
+  "avatarPicker": {
+    "addPicture": "Додај своју слику",
+    "background": "Боја позадине",
+    "changePicture": "Изабери другу слику",
+    "colors": {
+      "apricot": "Боја кајсије",
+      "cornflower": "Светлоплава",
+      "paper": "Боја папира",
+      "sage": "Светлозелена"
+    },
+    "unreadable": "Ова слика не може да се отвори. Пробај PNG, JPEG или WebP фајл.",
+    "useInitials": "Користи иницијале",
+    "yourPicture": "Твоја слика"
+  },
+  "personaHint": "Изабери лик, додај своју слику или настави са својим иницијалима. Види се само на овом рачунару, а касније можеш да промениш избор у подешавањима.",
+  "personaTitle": "Који аватар ти се највише свиђа (опционо)?",
   "personas": {
-    "courseBoy": "Course boy",
-    "courseGirl": "Course girl",
-    "courseBot": "Course bot",
-    "courseMonster": "Course monster"
+    "bun": "Пунђа",
+    "cat": "Мачка",
+    "curls": "Коврџе",
+    "glasses": "Наочаре",
+    "longHair": "Дуга коса",
+    "monster": "Чудовиште",
+    "robot": "Робот"
   },
   "roleSubtitle": "Изабери путању која најбоље одговара начину на који желиш сада да користиш Знамо.",
   "roleTitle": "Здраво {{name}}, да ли си ученик или наставник?",

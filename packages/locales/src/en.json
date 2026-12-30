@@ -456,12 +456,31 @@
   "nameLabel": "Profile name",
   "namePlaceholder": "Your name or a nickname",
   "niceToMeetYou": "Nice to meet you, {{name}}.",
-  "personaTitle": "Which avatar do you prefer?",
+  "onboardingStep": "Step {{current}} of {{total}}",
+  "avatarPicker": {
+    "addPicture": "Add your picture",
+    "background": "Background color",
+    "changePicture": "Choose another picture",
+    "colors": {
+      "apricot": "Apricot",
+      "cornflower": "Cornflower blue",
+      "paper": "Paper",
+      "sage": "Sage green"
+    },
+    "unreadable": "This picture can't be opened. Try a PNG, JPEG or WebP file.",
+    "useInitials": "Use initials",
+    "yourPicture": "Your picture"
+  },
+  "personaHint": "Choose a character, add your own picture, or go on with your initials. It's only shown on this computer, and you can change it later in Settings.",
+  "personaTitle": "Which avatar do you prefer (optional)?",
   "personas": {
-    "courseBoy": "Course boy",
-    "courseGirl": "Course girl",
-    "courseBot": "Course bot",
-    "courseMonster": "Course monster"
+    "bun": "Hair bun",
+    "cat": "Cat",
+    "curls": "Curls",
+    "glasses": "Glasses",
+    "longHair": "Long hair",
+    "monster": "Monster",
+    "robot": "Robot"
   },
   "roleSubtitle": "Choose the path that fits how you want to use Znamo right now.",
   "roleTitle": "Hi {{name}}, are you a student or a teacher?",

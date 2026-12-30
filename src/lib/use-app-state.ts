@@ -4,6 +4,8 @@ import type { Locale } from '@/lib/i18n'
 import type { Category, Persona, Theme, UserRole } from '@/lib/preferences'
 
 type AppStateContextValue = {
+  // The color behind the character; null for the character's own.
+  avatarColor: string | null
   category: Category | null
   isLoaded: boolean
   isOnboarded: boolean
@@ -13,10 +15,10 @@ type AppStateContextValue = {
   role: UserRole | null
   submittedName: string
   theme: Theme
+  setAvatar: (avatar: { color: string | null; persona: Persona }) => void
   setCategory: (category: Category) => void
   setLocale: (locale: Locale) => void
   setNickname: (nickname: string) => void
-  setPersona: (persona: Persona) => void
   setRole: (role: UserRole) => void
   setTheme: (theme: Theme) => void
   submitNickname: (nickname: string) => void

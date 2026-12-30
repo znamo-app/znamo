@@ -10,6 +10,7 @@ import { AppSidebarFavorites } from "@/components/app-sidebar-favorites";
 import { AppSidebarItem } from "@/components/app-sidebar-item";
 import { AppSidebarPublishers } from "@/components/app-sidebar-publishers";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { PersonaAvatar } from "@/components/persona-avatar";
 import {
   Sidebar,
   SidebarContent,
@@ -20,8 +21,8 @@ import {
   SidebarMenu,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { getPersonaIconUrl } from "@/lib/personas";
 import type { UserRole } from "@/lib/preferences";
+import { useMyAvatar } from "@/lib/use-my-avatar";
 import { useProfilesStateQuery } from "@/lib/profiles-queries";
 import { useAppState } from "@/lib/use-app-state";
 
@@ -69,7 +70,8 @@ function AppSidebar() {
   useEffect(() => {
     setOpenMobile(false);
   }, [location.pathname, setOpenMobile]);
-  const { locale, persona, role, setLocale } = useAppState();
+  const { avatar } = useMyAvatar();
+  const { locale, role, setLocale } = useAppState();
   const { data: profiles } = useProfilesStateQuery();
   const visibleGroups = sidebarGroups.filter(
     (group) => !group.roles || (role !== null && group.roles.includes(role)),
@@ -86,7 +88,7 @@ function AppSidebar() {
           title={profiles?.active?.name}
           to="/"
         >
-          <img alt="" className="size-5 shrink-0 rounded-full" src={getPersonaIconUrl(persona)} />
+          <PersonaAvatar avatar={avatar} size="sm" />
           <span className="truncate">{profiles?.active?.name}</span>
         </Link>
         <div className="flex items-center gap-2">

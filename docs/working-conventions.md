@@ -18,6 +18,17 @@
 - Prefer hooks to extract stateful or repeated behavior.
 - When a component starts mixing multiple responsibilities, split it into smaller components or hooks.
 
+## Brand and theme
+
+The app wears Znamo's brand (SLJ-266): green, paper and three light accents, Manrope for headings, Inter for everything else. The tokens are in [src/index.css](../src/index.css:1), for light, dark and print.
+
+- **Use the theme tokens** (`bg-primary`, `text-muted-foreground`, …): they change with dark mode and with a program's theme. The `brand-*` ones never change. They're for decoration and as fills under dark green text; sage, apricot and cornflower are too pale to be text on white.
+- **Right and wrong are `success` and `destructive`**, never a brand color. A picked answer that isn't checked yet is `picked`.
+- **`font-heading`** comes with the components that hold a title (`CardTitle`, `DialogTitle`, …). `CardTitle` is a `div`: where it heads the page, pass `render={<h1 />}`.
+- **Full-screen moments** (onboarding, the profile picker) are built from `PaperBackdrop`, `SplitCard`, `Logo` and `CardTitle size="xl"`. The squared paper stays off working screens, where its lines compete with the content.
+- **A choice as a card:** `ActionCard` is one button that takes you on; `RadioCard`, in a `RadioGroup`, picks one of several to confirm. A student's answers are `ChoiceCard`s.
+- **A person's picture** is an `Avatar` with an `AvatarFigure`; for a profile's avatar (character, own picture or initials) use `PersonaAvatar`, and `AvatarPicker` to choose it.
+
 ## Page structure
 
 Every page (except onboarding) is a `<Page>` ([src/components/page/page.tsx](../src/components/page/page.tsx:1)) rendered inside its route layout's `PagePanel`. It has two rows above its scrolling body:

@@ -24,6 +24,10 @@ export type ProfileSummary = {
   // As the person typed it ("Ana Petrović", "★Ana★", "😺").
   name: string;
   persona: Persona | null;
+  // The color behind its character (`#rrggbb`), or null for the character's own.
+  avatarColor: string | null;
+  // The person's own picture, as a `data:` address, if they added one.
+  picture: string | null;
 };
 
 export type ProfilesState = {

@@ -21,11 +21,13 @@ a fixed commit, so anyone can check or regenerate them.
   [README](src/assets/fonts/noto-color-emoji/README.md).
 - **Inter** (from the `@fontsource-variable/inter` npm package), by Rasmus
   Andersson: SIL Open Font License 1.1.
+- **Manrope** (`src/assets/fonts/manrope/`), by The Manrope Project Authors: SIL
+  Open Font License 1.1. Its [README](src/assets/fonts/manrope/README.md) says where
+  the files come from.
 
 ## Images
 
-The course characters (`src/assets/course-boy*.png`, `course-girl*.png`,
-`course-bot*.png`, `course-monster*.png`) were generated with ChatGPT (OpenAI). They're part
+The avatars (`src/assets/avatars/`) were generated with ChatGPT (OpenAI). They're part
 of Znamo and shared under the same licence as the rest of it.
 
 Znamo's logo is `build/logo.svg`; every app icon (`build/`, `public/`, `mobile/assets/`) is made
