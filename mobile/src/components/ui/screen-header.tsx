@@ -81,5 +81,5 @@ export function ScreenHeaderDescription(props: Omit<TextProps, "variant">) {
 }
 
 export function ScreenHeaderActions({ style, ...props }: ViewProps) {
-  return <View style={[{ flexDirection: "row", alignItems: "center", gap: space[2] }, style]} {...props} />;
+  return <View style={[{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: space[2] }, style]} {...props} />;
 }
