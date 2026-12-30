@@ -6,6 +6,9 @@
       "@/*": [
         "./src/*"
       ],
+      "@znamo/brand/*": [
+        "../packages/brand/src/*"
+      ],
       "@znamo/course/*": [
         "../packages/course/src/*"
       ],

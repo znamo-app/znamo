@@ -1,3 +1,4 @@
+import { palette } from "@znamo/brand/palette";
 import { splitCharacters } from "@znamo/course/characters";
 
 import { contrastRatio } from "./color";
@@ -6,14 +7,8 @@ import { contrastRatio } from "./color";
 // color, or the person's own picture. Only ever shown on this device. The
 // characters' drawings belong to each app, which loads images its own way.
 
-// The brand's light colors (the `--brand-*` ones in src/index.css) as plain
-// values, because a picked one is saved in the profile.
-const APRICOT = "#e5955a";
-const CORNFLOWER = "#a0b4db";
-const PAPER = "#f1ece2";
-const SAGE = "#ced99d";
-// Forest, for letters on them.
-const INK = "#2f4438";
+// The brand's light colors. A picked one is saved in the profile as its value.
+const { apricot: APRICOT, cornflower: CORNFLOWER, forest: INK, paper: PAPER, sage: SAGE } = palette;
 
 // The colors offered behind a character. Each app names them in its words.
 export const AVATAR_COLORS = [

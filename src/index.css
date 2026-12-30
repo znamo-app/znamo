@@ -7,6 +7,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+/* The colors, light, dark and print: written from packages/brand/src/theme.ts. */
+@import "@znamo/brand/theme.css";
 
 @custom-variant dark (&:is(.dark *));
 /* Narrow windows, below SIDE_PANELS_INLINE_MIN_WIDTH (src/hooks/use-mobile.ts):
@@ -61,67 +63,6 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  --background: #ffffff;
-  --foreground: #25352c;
-  --card: #ffffff;
-  --card-foreground: #25352c;
-  --popover: #ffffff;
-  --popover-foreground: #25352c;
-  --primary: #2f4438;
-  --primary-foreground: #f1ece2;
-  --secondary: #f1ece2;
-  --secondary-foreground: #2f4438;
-  --muted: #f7f4ed;
-  --muted-foreground: #55645a;
-  --accent: #eef1da;
-  --accent-foreground: #2f4438;
-  --destructive: oklch(0.577 0.245 27.325);
-  --success: oklch(0.596 0.145 163.225);
-  --warning: oklch(0.666 0.179 58.318);
-  /* A run of right answers (ui/streak-counter.tsx): yellow, the count a
-     shade darker to stay readable on white. */
-  --streak: oklch(0.795 0.184 86.047);
-  --streak-foreground: oklch(0.681 0.162 75.834);
-  /* Grade band colours (ui/grade-score.tsx) the theme has no token for.
-     Gold is the warning amber here, a deeper amber in dark mode, where the
-     warning colour is nearly yellow. */
-  --gold: oklch(0.666 0.179 58.318);
-  --orange: oklch(0.646 0.222 41.116);
-  --purple: oklch(0.558 0.218 302.3);
-  --info: #3d5a99;
-  --border: #e2dccf;
-  --input: #d3ccbc;
-  --ring: #3d5a99;
-  --chart-1: #ced99d;
-  --chart-2: #a0b4db;
-  --chart-3: #e5955a;
-  --chart-4: #5b7a68;
-  --chart-5: #2f4438;
-  --radius: 0.625rem;
-  /* The brand's own colors (SLJ-266), the same in light and dark mode. Source:
-     znamo.app's src/styles/site.css. For decoration and as fills under dark
-     green text; sage, apricot and cornflower are too pale to be text on
-     white. The tokens above are what components normally use. */
-  --brand-forest: #2f4438;
-  --brand-paper: #f1ece2;
-  --brand-sage: #ced99d;
-  --brand-apricot: #e5955a;
-  --brand-cornflower: #a0b4db;
-  /* An answer the student picked, not yet checked. Apart from --primary because
-     in dark mode that is sage, too near the green of a right answer. */
-  --picked: var(--primary);
-  /* The lines of PaperBackdrop's squared paper. */
-  --paper-line: rgb(229 149 90 / 20%);
-  /* The app frame. electron/main.ts (WINDOW_BACKGROUND) repeats it, light and
-     dark, as hex: the window's color before the app draws. */
-  --sidebar: #f1ece2;
-  --sidebar-foreground: #25352c;
-  --sidebar-primary: #2f4438;
-  --sidebar-primary-foreground: #f1ece2;
-  --sidebar-accent: #e4ddce;
-  --sidebar-accent-foreground: #2f4438;
-  --sidebar-border: #e0d9ca;
-  --sidebar-ring: #3d5a99;
 }
 
 * {
@@ -492,90 +433,6 @@ button:disabled {
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-.dark {
-  /* The page card is slightly lighter than the frame around it (--sidebar). */
-  --background: #1a241e;
-  --foreground: #f1ece2;
-  --card: #202c25;
-  --card-foreground: #f1ece2;
-  --popover: #24312a;
-  --popover-foreground: #f1ece2;
-  --primary: #ced99d;
-  --primary-foreground: #25352c;
-  --secondary: #2c3a32;
-  --secondary-foreground: #f1ece2;
-  --muted: #26332b;
-  --muted-foreground: #aebaaf;
-  --accent: #2f3f35;
-  --accent-foreground: #f1ece2;
-  --destructive: oklch(0.704 0.191 22.216);
-  --success: oklch(0.765 0.177 163.223);
-  --warning: oklch(0.828 0.189 84.429);
-  --streak: oklch(0.852 0.199 91.936);
-  --streak-foreground: oklch(0.852 0.199 91.936);
-  --gold: oklch(0.769 0.188 70.08);
-  --orange: oklch(0.705 0.213 47.604);
-  --purple: oklch(0.714 0.203 305.504);
-  --info: #a0b4db;
-  --border: rgb(241 236 226 / 12%);
-  --input: rgb(241 236 226 / 18%);
-  --ring: #a0b4db;
-  --chart-1: #ced99d;
-  --chart-2: #a0b4db;
-  --chart-3: #e5955a;
-  --chart-4: #7f9b8b;
-  --chart-5: #4d6a5a;
-  --picked: var(--brand-apricot);
-  --paper-line: rgb(206 217 157 / 5.5%);
-  --sidebar: #141c17;
-  --sidebar-foreground: #f1ece2;
-  --sidebar-primary: #ced99d;
-  --sidebar-primary-foreground: #25352c;
-  --sidebar-accent: #26332b;
-  --sidebar-accent-foreground: #f1ece2;
-  --sidebar-border: rgb(241 236 226 / 12%);
-  --sidebar-ring: #a0b4db;
-}
-
-/* Printed output is paper, not a themed screen — force every themed token
-   to near-black text on white, whichever mode the app is in: dark mode's pale
-   text would vanish, and the light theme's green text would print as gray. */
-@media print {
-  :root,
-  .dark {
-    --picked: var(--primary);
-    --background: #ffffff;
-    --foreground: #1c1917;
-    --card: #ffffff;
-    --card-foreground: #1c1917;
-    --popover: #ffffff;
-    --popover-foreground: #1c1917;
-    --primary: #2f4438;
-    --primary-foreground: #f1ece2;
-    --secondary: #f5f5f4;
-    --secondary-foreground: #1c1917;
-    --muted: #f5f5f4;
-    --muted-foreground: #57534e;
-    --accent: #f5f5f4;
-    --accent-foreground: #1c1917;
-    --destructive: oklch(0.577 0.245 27.325);
-    --success: oklch(0.596 0.145 163.225);
-    --warning: oklch(0.666 0.179 58.318);
-    --info: #3d5a99;
-    --border: #e0dedb;
-    --input: #e0dedb;
-    --ring: #3d5a99;
-    --sidebar: #f1ece2;
-    --sidebar-foreground: #25352c;
-    --sidebar-primary: #2f4438;
-    --sidebar-primary-foreground: #f1ece2;
-    --sidebar-accent: #e4ddce;
-    --sidebar-accent-foreground: #2f4438;
-    --sidebar-border: #e0d9ca;
-    --sidebar-ring: #3d5a99;
-  }
 }
 
 /* Tell Chromium which theme is on, so its own parts (scrollbars, native form

@@ -18,6 +18,7 @@ npm run typecheck    # tsc --noEmit
 npm run lint         # eslint, --max-warnings 0 (includes shadcn/no-restyle — see below)
 npm test             # vitest run
 npm run check:i18n   # locale key parity against en.json
+npm run brand        # writes the desktop's colours from packages/brand/src/theme.ts
 npm run check:e2e    # vite build + real Electron app driven by Playwright (~1 min)
 npm run check:packaged # electron-builder --dir (unsigned, unpublished) + checks the packaged app
 npm run build        # tsc + vite build + electron-builder
@@ -262,7 +263,7 @@ profile.
   versioning, lesson block markers, exercise kinds, sharing codes and the language list
   are imported as `@znamo/course/<file>` by the desktop app, the main process, the phone
   app and (later) the seeder. The phone (`mobile/`) isn't a workspace member: it keeps its
-  own install and uses `@znamo/course`, `@znamo/profile`, `@znamo/locales` and `@znamo/p2p` by path (tsconfig
+  own install and uses `@znamo/brand`, `@znamo/course`, `@znamo/profile`, `@znamo/locales` and `@znamo/p2p` by path (tsconfig
   `paths` plus `watchFolders` in `mobile/metro.config.js`; SLJ-187 step 5). It runs anywhere: no Node, Electron, React, DOM or `@/`
   imports, and relative imports without their file extension, which
   Metro on the phone needs (both enforced in `eslint.config.mjs`; `npx eslint --fix` drops
@@ -273,7 +274,7 @@ profile.
   implementation must pass.
 - **Who a person is lives in `packages/profile` (`@znamo/profile`, SLJ-272)**: profile names and
   ids, the `profile.json` format, roles, avatars, their colours and initials. Same rules as
-  `packages/course` (no Node, Electron, React, DOM or `@/`). It may import `@znamo/course`, never
+  `packages/course` (no Node, Electron, React, DOM or `@/`). It may import `@znamo/brand` and `@znamo/course`, never
   the other way round (enforced in `eslint.config.mjs`). Each app has its own drawings of the
   characters (`src/lib/personas.ts`) and keeps the profile folders itself (`electron/profiles.ts`).
 - **The Bare worker lives in `packages/p2p` (`@znamo/p2p`, SLJ-187).** Its files
@@ -283,6 +284,11 @@ profile.
   `files`), and the seeder's image copies it, so its runtime imports stay in the root
   `dependencies`. Electron, e2e and scripts import it as `@znamo/p2p/<file>`; the seeder
   by relative path, since its image has no workspace links.
+- **The look lives in `packages/brand` (`@znamo/brand`, SLJ-266)**: the palette, and the light, dark
+  and print colours made from it (`theme.ts`). The desktop's CSS variables (`theme.css`) are written
+  from it by `npm run brand` (a test fails when they're out of date), and the phone imports it, with
+  its few differences listed in `phone.ts`. Same rules as `packages/course`. It imports no other
+  package, and any may import it. The website is another repo and keeps its own copy.
 - **The words live in `packages/locales` (`@znamo/locales`, SLJ-187)**: one JSON file per
   language (`en.json` is the source), shared by the apps, with `check:i18n` beside them.
   The apps stay where they are (the desktop at the root, `mobile/`, `seeder/`): moving
