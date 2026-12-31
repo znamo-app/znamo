@@ -30,6 +30,7 @@ const listeners = new Set<() => void>();
 // One for each time a profile opens: an update still running when it closed
 // never ends, since its worker is gone.
 let current: ProgramFollowing | null = null;
+let started = false;
 
 function create(): ProgramFollowing {
   return createProgramFollowing({
@@ -59,16 +60,25 @@ export function useFollowedChange(load: () => void): void {
   }, []);
 }
 
-// When a profile opens, with its worker.
+// When a profile opens, with its worker. Once, however often it's called (the
+// root layout does again for a link, or when Android makes the screen anew):
+// two at a time would update a program in the same folder.
 export function startFollowing(): void {
-  current = create();
+  if (started) return;
+  started = true;
   startWorker();
-  onDriveChanged(current.onDriveChanged);
+  onDriveChanged(following().onDriveChanged);
   void (async () => {
     finishReplacing();
     await followEarlierImports();
     await following().start();
   })().catch((error) => console.error("[following] starting failed:", error));
+}
+
+// Before the profile closes, with its worker.
+export function stopFollowing(): void {
+  current = null;
+  started = false;
 }
 
 // Programs imported before the phone followed them: from now on, from where

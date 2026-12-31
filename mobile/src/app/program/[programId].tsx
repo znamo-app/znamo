@@ -92,7 +92,7 @@ export default function ProgramScreen() {
             ) : (
               <ItemGroup>
                 {program.courses.map((course, index) => (
-                  <CourseItem course={course} key={course.id} number={index + 1} onArrived={load} />
+                  <CourseItem course={course} key={course.id} number={index + 1} onArrived={() => load()} />
                 ))}
               </ItemGroup>
             )}

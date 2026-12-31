@@ -45,9 +45,10 @@ function worker(): Rpc {
   // Bare Kit's IPC is a streamx Duplex; its typings differ from bare-stream's.
   rpc = new RPC(worklet.IPC as unknown as ConstructorParameters<typeof RPC>[0], (request) => {
     // What the worker says by itself. One from a worker that was stopped
-    // meanwhile is about another profile.
+    // meanwhile is about another profile. Its data is plain bytes here, whose
+    // toString() isn't their text as a Buffer's is.
     if (running === worklet && request.command === EVENT.DRIVE_CHANGED) {
-      const { driveKey } = JSON.parse(request.data?.toString() ?? "{}") as { driveKey?: unknown };
+      const { driveKey } = JSON.parse(request.data ? new TextDecoder().decode(request.data) : "{}") as { driveKey?: unknown };
       if (typeof driveKey === "string") driveChanged(driveKey);
     }
     if ("reply" in request) request.reply("");

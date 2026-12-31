@@ -59,7 +59,7 @@ export function FoundCard({ found, actions }: { found: Found; actions: ReactNode
       {contents && (
         <View style={{ gap: space[0.5] }}>
           <Text variant="caption">
-            {found.kind === "program"
+            {found.kind !== "course"
               ? t("mobile.programs.courseCount", { count: found.courseCount ?? 0 })
               : t("mobile.import.contents", { sections: contents.sections, lessons: contents.lessons, tests: contents.tests })}
           </Text>

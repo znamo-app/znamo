@@ -1,7 +1,10 @@
+import { channelLook } from "@znamo/brand/channel-look";
 import { type ChannelFilter, type ChannelItem, searchChannelItems } from "@znamo/course/channel-contents";
 import { router, useLocalSearchParams } from "expo-router";
 import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import Check from "lucide-react-native/icons/check";
+import ChevronDown from "lucide-react-native/icons/chevron-down";
+import X from "lucide-react-native/icons/x";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
@@ -9,12 +12,14 @@ import { View } from "react-native";
 import { ChannelAvatar } from "@/components/channel-avatar";
 import { ChannelItems } from "@/components/channel-items";
 import { Alert } from "@/components/ui/alert";
-import { Banner, BannerAvatar, BannerLeave, BannerRow } from "@/components/ui/banner";
+import { Banner, BannerAvatar, BannerLeave, BannerRow, BannerShapes } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState, EmptyStateTitle } from "@/components/ui/empty-state";
 import { FilterChip, FilterChips } from "@/components/ui/filter-chips";
 import { Icon } from "@/components/ui/icon";
 import { SearchInput } from "@/components/ui/input";
+import { Menu, MenuButton, MenuContent, MenuItem, MenuItemContent, MenuItemDescription, MenuItemTitle } from "@/components/ui/menu";
+import { PictureFill } from "@/components/ui/picture";
 import { Screen } from "@/components/ui/screen";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
@@ -65,7 +70,8 @@ export default function ChannelScreen() {
   return (
     <Screen
       banner={
-        <Banner uri={channel?.bannerUri ?? null}>
+        <Banner>
+          {channel && (channel.bannerUri ? <PictureFill uri={channel.bannerUri} /> : <BannerShapes look={channelLook(channel.id)} />)}
           <BannerLeave>
             <Button accessibilityLabel={t("mobile.course.back")} onPress={() => router.back()} shape="circle" size="icon" variant="ghost">
               <Icon as={ArrowLeft} size="lg" />
@@ -84,8 +90,8 @@ export default function ChannelScreen() {
       )}
       {channel && (
         <>
-          <ChannelIntro channel={channel} onChange={load} />
-          <ChannelContents items={channel.items} logos={channel.logos} onArrived={load} />
+          <ChannelIntro channel={channel} onChange={() => load()} />
+          <ChannelContents items={channel.items} logos={channel.logos} onArrived={() => load()} />
         </>
       )}
     </Screen>
@@ -107,10 +113,7 @@ function ChannelIntro({ channel, onChange }: { channel: Channel; onChange: () =>
         </BannerAvatar>
         <View style={{ marginLeft: "auto" }}>
           {channel.followed ? (
-            <Button accessibilityLabel={t("mobile.channels.unfollow", { channel: title })} onPress={() => void unfollowChannel(channel.id).then(onChange)} variant="secondary">
-              <Icon as={Check} />
-              <Text>{t("mobile.channels.following")}</Text>
-            </Button>
+            <FollowingMenu onStop={() => void unfollowChannel(channel.id).then(onChange)} />
           ) : (
             <Button disabled={state?.status === "running"} onPress={() => void download(channel.code).then(onChange, () => {})}>
               {t("mobile.channels.follow")}
@@ -132,6 +135,29 @@ function ChannelIntro({ channel, onChange }: { channel: Channel; onChange: () =>
       </View>
       {!channel.followed && state?.status === "failed" && <Alert variant="destructive">{t("mobile.channels.followFailed", { message: state.message })}</Alert>}
     </>
+  );
+}
+
+// Stopping takes a second tap: following again needs someone online who has it.
+function FollowingMenu({ onStop }: { onStop: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Menu>
+      <MenuButton variant="secondary">
+        <Icon as={Check} />
+        <Text>{t("mobile.channels.following")}</Text>
+        <Icon as={ChevronDown} size="sm" />
+      </MenuButton>
+      <MenuContent closeLabel={t("mobile.profile.closeMenu")}>
+        <MenuItem onPress={onStop}>
+          <Icon as={X} />
+          <MenuItemContent>
+            <MenuItemTitle>{t("mobile.channels.unfollow")}</MenuItemTitle>
+            <MenuItemDescription>{t("mobile.channels.unfollowHint")}</MenuItemDescription>
+          </MenuItemContent>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
   );
 }
 

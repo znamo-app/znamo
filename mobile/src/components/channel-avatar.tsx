@@ -1,4 +1,5 @@
-import { defaultAvatarColor, initialsColor } from "@znamo/profile/avatar";
+import { channelLook } from "@znamo/brand/channel-look";
+import { initialsColor } from "@znamo/profile/avatar";
 import { splitCharacters } from "@znamo/course/characters";
 
 import { Avatar, AvatarInitials, type AvatarProps } from "@/components/ui/avatar";
@@ -16,7 +17,7 @@ export function ChannelAvatar({ channel, size }: ChannelAvatarProps) {
       </Avatar>
     );
   }
-  const color = defaultAvatarColor({ persona: "initials", profileId: channel.id });
+  const color = channelLook(channel.id).color;
   return (
     <Avatar color={color} size={size}>
       <AvatarInitials color={initialsColor(color)}>{(splitCharacters(channel.title.trim())[0] ?? "?").toUpperCase()}</AvatarInitials>

@@ -1,4 +1,5 @@
 import { forgetDownloads } from "./downloads";
+import { stopFollowing } from "./following";
 import { closeProfile } from "./profile";
 import { stopWorker } from "./worker";
 
@@ -6,6 +7,7 @@ import { stopWorker } from "./worker";
 // opening another (its switchProfile). The root layout then shows "Who's
 // learning?", and starts the worker again for whoever is picked.
 function leaveProfile({ ask }: { ask: boolean }): void {
+  stopFollowing();
   stopWorker();
   forgetDownloads();
   closeProfile({ ask });

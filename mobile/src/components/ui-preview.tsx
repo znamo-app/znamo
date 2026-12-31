@@ -1,3 +1,4 @@
+import { CHANNEL_LOOKS } from "@znamo/brand/channel-look";
 import ImageUp from "lucide-react-native/icons/image-up";
 import BookOpen from "lucide-react-native/icons/book-open";
 import Check from "lucide-react-native/icons/check";
@@ -14,7 +15,7 @@ import { Avatar, AvatarFigure, AvatarInitials } from "@/components/ui/avatar";
 import { AvatarTile, AvatarTileDescription, AvatarTileGrid, AvatarTileTitle } from "@/components/ui/avatar-tile";
 import { AvatarButton, AvatarButtonRow } from "@/components/ui/avatar-button";
 import { Badge } from "@/components/ui/badge";
-import { Banner, BannerAvatar, BannerRow } from "@/components/ui/banner";
+import { Banner, BannerAvatar, BannerRow, BannerShapes } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChoiceCard } from "@/components/ui/choice-card";
@@ -286,7 +287,11 @@ export function UiPreview() {
 
       <View style={{ gap: space[4] }}>
         <Text variant="eyebrow">Banner</Text>
-        <Banner uri={null} />
+        {CHANNEL_LOOKS.map((look) => (
+          <Banner key={look.shape}>
+            <BannerShapes look={look} />
+          </Banner>
+        ))}
         <BannerRow>
           <BannerAvatar>
             <Avatar color={AVATAR_COLORS[0].hex} size="lg">

@@ -5,6 +5,7 @@ import { withAlpha } from "@/lib/color";
 import { createStyles } from "@/theme/create-styles";
 import { control, fontWeight, radius, space, useIsTablet } from "@/theme/theme";
 
+import { Button, type ButtonProps } from "./button";
 import { Text, type TextProps, TextStyleProvider } from "./text";
 
 // The desktop's DropdownMenu: a card that opens under the control that was
@@ -64,17 +65,29 @@ export function Menu({ children }: { children: ReactNode }) {
   return <MenuContext value={{ close: () => setPlace(null), open: setPlace, place }}>{children}</MenuContext>;
 }
 
-export function MenuTrigger({ children, ...props }: Omit<PressableProps, "children" | "onPress" | "style"> & { accessibilityLabel: string; children: ReactNode }) {
-  const styles = useStyles();
+function useTrigger() {
   const { open, place } = useMenu();
   const { width: screenWidth } = useWindowDimensions();
-  const trigger = useRef<ComponentRef<typeof View>>(null);
+  const ref = useRef<ComponentRef<typeof View>>(null);
+  return {
+    accessibilityState: { expanded: place !== null },
+    onPress: () => ref.current?.measureInWindow((x, y, width, height) => open({ right: screenWidth - x - width, top: y + height + space[1.5] })),
+    ref,
+  };
+}
+
+// A button that opens the menu, looking like any other.
+export function MenuButton(props: Omit<ButtonProps, "onPress">) {
+  return <Button {...useTrigger()} {...props} />;
+}
+
+// Anything else that does, like a picture.
+export function MenuTrigger({ children, ...props }: Omit<PressableProps, "children" | "onPress" | "style"> & { accessibilityLabel: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ expanded: place !== null }}
-      onPress={() => trigger.current?.measureInWindow((x, y, width, height) => open({ right: screenWidth - x - width, top: y + height + space[1.5] }))}
-      ref={trigger}
+      {...useTrigger()}
       style={({ pressed }) => [styles.trigger, pressed && styles.triggerPressed]}
       {...props}
     >
