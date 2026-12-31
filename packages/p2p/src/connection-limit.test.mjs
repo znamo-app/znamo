@@ -77,7 +77,7 @@ describe('limitConnections with real swarms', () => {
 
     // One student leaves: the third gets in, it wasn't banned for good.
     await students[0].destroy()
-    await until(() => third.connections.size === 1)
-    expect(teacher.connections.size).toBe(2)
+    // Each side counts the connection when it opens there, the student first.
+    await until(() => third.connections.size === 1 && teacher.connections.size === 2)
   }, 60_000)
 })
