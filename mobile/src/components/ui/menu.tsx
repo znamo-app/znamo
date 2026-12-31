@@ -18,9 +18,9 @@ import { Text, type TextProps, TextStyleProvider } from "./text";
 //       <MenuHeader>…</MenuHeader>
 //       <MenuSeparator />
 //       <MenuItem onPress={…}>
-//         <Icon as={LogOut} />
+//         <Icon as={UsersRound} />
 //         <MenuItemContent>
-//           <MenuItemTitle>Log out</MenuItemTitle>
+//           <MenuItemTitle>Switch profile</MenuItemTitle>
 //           <MenuItemDescription>…</MenuItemDescription>
 //         </MenuItemContent>
 //       </MenuItem>

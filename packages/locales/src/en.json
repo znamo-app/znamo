@@ -2680,8 +2680,6 @@
       "closeMenu": "Close the menu",
       "edit": "Edit profile",
       "switch": "Switch profile",
-      "logOut": "Log out",
-      "logOutHint": "Your courses stay on this device.",
       "chooseTitle": "Who’s learning?",
       "chooseDescription": "Each profile has its own courses and settings.",
       "new": "New profile",

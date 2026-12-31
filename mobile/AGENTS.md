@@ -89,9 +89,9 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   `src/lib/onboarding.tsx` and saved together at the last step), and ends in Learn, which without a course offers to scan or paste a
   first course. Someone who came by a tapped course link gets that course opened over it. Every screen draws its own header, so the navigators' headers are off.
 - **Who's using it**: the avatar on Learn opens a menu (`src/components/profile-menu.tsx`): Edit
-  profile (`profile`), Switch profile and Log out. The last two close the profile, only through
-  `src/lib/switch-profile.ts`, which stops the worker and the downloads first, and the root layout
-  shows "Who's learning?" (`profiles`). After Log out the next start asks too; otherwise it opens the
+  profile (`profile`) and Switch profile. There's no Log out, since Znamo has no accounts (SLJ-280).
+  Switching closes the profile, only through `src/lib/switch-profile.ts`, which stops the worker and the downloads first, and the root layout
+  shows "Who's learning?" (`profiles`). The next start opens the
   last one (`profiles/last.json`). New profile goes through `onboarding/`. State kept outside React
   for a profile must be dropped there.
 - **Data belongs to the profile** (`src/lib/profile.ts`), in

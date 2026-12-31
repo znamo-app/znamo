@@ -14,7 +14,7 @@ import { Text } from "@/components/ui/text";
 import { openProfile, useProfiles } from "@/lib/profile";
 import { space, useIsTablet } from "@/theme/theme";
 
-// "Who's learning?": after Log out or Switch profile, until someone is picked.
+// "Who's learning?": after Switch profile, until someone is picked.
 // The root layout shows it while no profile is open but there are some.
 export default function ProfilesScreen() {
   const { t } = useTranslation();
