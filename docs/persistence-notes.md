@@ -43,7 +43,7 @@ The database should reference courses by stable identifiers such as `courseId`, 
 
 **A student's progress (SLJ-50)** is the first of these to exist: `course-progress.json` in
 the profile's folder (an `electron-store` file, like `config.json` and `course-sharing.json`),
-read and written only by `electron/course-progress.ts` and reached from the renderer through
+changed only by `packages/course/src/course-progress-store.ts` and reached from the renderer through
 `window.progress`. Per course: started and last-opened times, the favorite star, and per step
 (a lesson, or a test by its own id) when it was done and, for a test, the latest and best
 first-try score with its longest streak and the number of attempts (a graded test's attempt

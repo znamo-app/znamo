@@ -5,11 +5,13 @@ import {
   isBetterAttempt,
   nextSpree,
   type TestAttemptResult,
-} from '@znamo/course/course-progress'
+} from './course-progress'
 
-// A student's progress through their courses (SLJ-50): the only code that
-// reads or writes `course-progress.json` (see packages/course/src/course-progress.ts for
-// what's kept and why there). Kept to this narrow API so the file could be
+// A student's progress through their courses (SLJ-50): what changes in
+// `course-progress.json` when they open, finish or star something (see
+// course-progress.ts for what's kept and why there). Each app reads and writes
+// the file its own way (`CourseProgressStore`): electron/main.ts, and
+// mobile/src/lib/progress.ts. Kept to this narrow API so the file could be
 // swapped for a database later without touching anything else.
 
 export type CourseProgressStore = {

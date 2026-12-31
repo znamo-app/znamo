@@ -15,6 +15,7 @@ import { documentPath } from "./paths";
 //     profile.json       name, avatar (@znamo/profile, the desktop's format)
 //     avatar.webp        their own picture, if they added one
 //     preferences.json   student or teacher
+//     course-progress.json   what they've done and starred (src/lib/progress.ts)
 //     courses/ programs/ p2p/ p2p-gated/ p2p-boards/
 //
 // One is open at a time. Going from one to another also stops the P2P worker
@@ -68,6 +69,20 @@ export function useProfiles(): Profile[] {
 export function profilePath(name: string): string {
   if (!current) throw new Error("No profile is open");
   return `${documentPath()}/profiles/${current.id}/${name}`;
+}
+
+// A small file of the open profile: null when there's none yet.
+export function readProfileFile(name: string): string | null {
+  return readText(currentFolder(), name);
+}
+
+export function writeProfileFile(name: string, text: string): void {
+  writeText(currentFolder(), name, text);
+}
+
+function currentFolder(): Directory {
+  if (!current) throw new Error("No profile is open");
+  return new Directory(profilesFolder(), current.id);
 }
 
 // Opens the profile used last, if it wasn't logged out. Called once, before the

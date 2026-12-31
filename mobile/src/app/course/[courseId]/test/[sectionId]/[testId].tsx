@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { router, useLocalSearchParams } from "expo-router";
+import { useEffect } from "react";
 
 import { TestPlayer } from "@/components/test-player";
 import { Alert } from "@/components/ui/alert";
@@ -10,6 +11,7 @@ import { ScreenHeader, ScreenHeaderLeave } from "@/components/ui/screen-header";
 import { coursePath, neighbours, stepRoute } from "@/lib/course-path";
 import { readCourse, readTest } from "@/lib/courses";
 import { currentLocale } from "@/lib/i18n";
+import { progress } from "@/lib/progress";
 import { useLoaded } from "@/lib/use-loaded";
 
 // A lesson's test (test-<…>) or a section's own test (section-test-<…>).
@@ -21,6 +23,13 @@ export default function TestScreen() {
   // What comes after this test in the course, for Next after the result.
   const next = loadedCourse.status === "done" && loadedCourse.value ? neighbours(coursePath(loadedCourse.value), "test", sectionId, testId).next : undefined;
 
+  const isShown = loaded.status === "done" && loaded.value !== null;
+  const goOn = () => (next ? router.replace(stepRoute(courseId, next)) : router.back());
+
+  useEffect(() => {
+    if (isShown) progress.recordOpened(courseId);
+  }, [courseId, isShown, testId]);
+
   if (loaded.status === "done" && loaded.value) {
     // Keyed so another test opened in its place starts afresh.
     return (
@@ -29,7 +38,12 @@ export default function TestScreen() {
         isLessonTest={testId.startsWith("test-")}
         key={`${sectionId}/${testId}`}
         next={next}
-        onNext={() => (next ? router.replace(stepRoute(courseId, next)) : router.back())}
+        onFinished={(result) => progress.recordTestResult(courseId, testId, result)}
+        onNext={goOn}
+        onSkip={() => {
+          progress.recordStepDone(courseId, testId);
+          goOn();
+        }}
       />
     );
   }

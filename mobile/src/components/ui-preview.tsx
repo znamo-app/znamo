@@ -18,8 +18,11 @@ import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/comp
 import { ChoiceCard } from "@/components/ui/choice-card";
 import { ColumnBox, ColumnCell, ColumnRule } from "@/components/ui/column-sum";
 import { EmptyState, EmptyStateActions, EmptyStateDescription, EmptyStateMedia, EmptyStateTitle } from "@/components/ui/empty-state";
+import { Cover } from "@/components/ui/cover";
+import { FavoriteMark, FavoriteToggle } from "@/components/ui/favorite";
+import { FilterChip, FilterChips } from "@/components/ui/filter-chips";
 import { Icon } from "@/components/ui/icon";
-import { Input } from "@/components/ui/input";
+import { Input, SearchInput } from "@/components/ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Logo, Wordmark } from "@/components/ui/logo";
 import { Menu, MenuContent, MenuHeader, MenuItem, MenuItemContent, MenuItemDescription, MenuItemTitle, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
@@ -62,10 +65,8 @@ export function UiPreview() {
         <Text variant="eyebrow">Button</Text>
         <Button size="lg">default · lg</Button>
         <Button variant="secondary">secondary</Button>
-        <Button variant="subtle">subtle</Button>
         <Button variant="ghost">ghost</Button>
         <Button variant="destructive">destructive</Button>
-        <Button variant="success">success</Button>
         <View style={{ flexDirection: "row", gap: space[2], alignItems: "center" }}>
           <Button size="sm">sm</Button>
           <Button size="sm" variant="secondary">
@@ -127,6 +128,22 @@ export function UiPreview() {
             <Button style={{ flex: 1 }}>Resume lesson</Button>
           </CardFooter>
         </Card>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
+          <Cover kind="course" />
+          <Cover kind="program" />
+          <FavoriteMark label="Favorite" />
+          <FavoriteToggle favorite label="Remove from favorites" onPress={() => {}} />
+          <FavoriteToggle favorite={false} label="Add to favorites" onPress={() => {}} />
+        </View>
+        <SearchInput accessibilityLabel="Search" placeholder="Search" />
+        <FilterChips>
+          <FilterChip onPress={() => {}} selected>
+            All
+          </FilterChip>
+          <FilterChip onPress={() => {}} selected={false}>
+            Courses
+          </FilterChip>
+        </FilterChips>
         <ItemGroup>
           <Item onPress={() => {}}>
             <ItemMedia>

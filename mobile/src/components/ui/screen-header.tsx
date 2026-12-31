@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 import { View, type ViewProps } from "react-native";
 
 import { createVariants, type VariantProps } from "@/theme/create-variants";
-import { control, fontWeight, space } from "@/theme/theme";
+import { control, fontWeight, space, useIsTablet } from "@/theme/theme";
 
 import { Button } from "./button";
 import { Icon } from "./icon";
@@ -12,9 +12,9 @@ import { Text, type TextProps, TextStyleProvider } from "./text";
 
 // The top of a screen, for Screen's `header`.
 //
-// A tab's, with a big title:
-//   <ScreenHeader variant="tab">
-//     <ScreenHeaderTitle>Learn</ScreenHeaderTitle>
+// A main page's, with a big title:
+//   <ScreenHeader variant="main">
+//     <ScreenHeaderTitle>Znamo</ScreenHeaderTitle>
 //     <ScreenHeaderActions>…</ScreenHeaderActions>
 //   </ScreenHeader>
 //
@@ -31,7 +31,7 @@ const useHeader = createVariants(() => ({
   variants: {
     variant: {
       stack: { gap: space[1], paddingHorizontal: space[2], paddingVertical: space[1], minHeight: control.lg + space[2] },
-      tab: { justifyContent: "space-between", gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2] },
+      main: { justifyContent: "space-between", gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2] },
     },
   },
   defaultVariants: { variant: "stack" },
@@ -42,9 +42,11 @@ const HeaderVariantContext = createContext<HeaderVariant>("stack");
 
 export function ScreenHeader({ variant = "stack", style, ...props }: ViewProps & { variant?: HeaderVariant }) {
   const look = useHeader({ variant });
+  // In line with Screen's wider margins there.
+  const isWide = useIsTablet() && variant === "main";
   return (
     <HeaderVariantContext value={variant}>
-      <View style={[look, style]} {...props} />
+      <View style={[look, isWide && { paddingHorizontal: space[8], paddingTop: space[4] }, style]} {...props} />
     </HeaderVariantContext>
   );
 }
@@ -65,7 +67,7 @@ export function ScreenHeaderContent({ style, ...props }: ViewProps) {
 const STACK_TITLE = { fontSize: 15, lineHeight: 20, fontWeight: fontWeight.semibold } as const;
 
 export function ScreenHeaderTitle(props: Omit<TextProps, "variant" | "weight">) {
-  if (useContext(HeaderVariantContext) === "tab") return <Text numberOfLines={1} variant="title" {...props} />;
+  if (useContext(HeaderVariantContext) === "main") return <Text numberOfLines={1} variant="title" {...props} />;
   return (
     <TextStyleProvider value={STACK_TITLE}>
       <Text accessibilityRole="header" numberOfLines={1} {...props} />
@@ -79,5 +81,5 @@ export function ScreenHeaderDescription(props: Omit<TextProps, "variant">) {
 }
 
 export function ScreenHeaderActions({ style, ...props }: ViewProps) {
-  return <View style={[{ flexDirection: "row", alignItems: "center", gap: space[2] }, style]} {...props} />;
+  return <View style={[{ marginLeft: "auto", flexDirection: "row", alignItems: "center", gap: space[2] }, style]} {...props} />;
 }

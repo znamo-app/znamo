@@ -1,3 +1,6 @@
+import type { CourseProgress } from "@znamo/course/course-progress";
+import type { TFunction } from "i18next";
+
 import type { Course } from "./courses";
 
 // The way through a course, as Previous and Next follow it: each section's
@@ -17,8 +20,19 @@ export function coursePath(course: Course): PathStep[] {
   });
 }
 
+// The first lesson or test not done yet, as on the desktop: someone who skipped
+// ahead goes back to what they missed. Undefined when all are done.
+export function nextStep(path: PathStep[], progress: CourseProgress | undefined): PathStep | undefined {
+  return path.find(({ id }) => !progress?.steps[id]?.doneAt);
+}
+
 export function stepRoute(courseId: string, step: PathStep): string {
   return step.kind === "lesson" ? `/course/${courseId}/${step.sectionId}/${step.id}` : `/course/${courseId}/test/${step.sectionId}/${step.id}`;
+}
+
+// A step's name in a list or on a button. A lesson's own test is named after it.
+export function stepTitle(t: TFunction, { id, kind, title }: PathStep): string {
+  return kind === "test" && id.startsWith("test-") ? t("mobile.course.lessonTest", { lesson: title }) : title;
 }
 
 // The steps either side of one.

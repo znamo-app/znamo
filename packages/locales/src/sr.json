@@ -2488,27 +2488,44 @@
       "yourPicture": "Tvoja slika",
       "unreadablePicture": "Ova slika ne može da se otvori. Probaj neku drugu."
     },
-    "tabs": {
-      "learn": "Učenje",
-      "programs": "Programi",
-      "channels": "Kanali"
-    },
     "learn": {
       "importAction": "Uvezi kurs ili program",
       "importLabel": "Uvezi",
       "myCourses": "Moji kursevi",
-      "emptyTitle": "Još nema kurseva",
-      "emptyDescription": "Zatraži od nastavnika kod kursa ili skeniraj njegov QR kod i uvezi ga ovde.",
       "uiKit": "UI komplet",
       "loadFailed": "Kursevi nisu mogli da se pročitaju: {{message}}",
-      "scan": "Skeniraj QR kod",
+      "scan": "Skeniraj",
       "paste": "Nalepi kod ili link",
-      "emptyTeacher": "Na računaru otvori objavljen kurs, izaberi „Podeli kurs“ i skeniraj njegov QR kod."
+      "firstTitle": "Zdravo, {{name}}! Imaš li kod nekog kursa?",
+      "scanTitle": "Skeniraj QR kod",
+      "scanDescription": "Nalazi se na tabli, na papiru ili na ekranu tvog nastavnika.",
+      "continue": "Nastavi",
+      "next": "Dalje: {{step}}",
+      "search": "Pretraži kurseve i programe",
+      "filterAll": "Sve",
+      "filterCourses": "Kursevi",
+      "filterPrograms": "Programi",
+      "filterFavorites": "Omiljeni",
+      "nothingFound": "Ništa nije pronađeno.",
+      "noFavorites": "Još nema omiljenih. Dodirni zvezdicu na stranici kursa ili programa.",
+      "favorite": "Omiljeni",
+      "addFavorite": "Dodaj u omiljene",
+      "removeFavorite": "Ukloni iz omiljenih",
+      "finished": "Završen",
+      "notStarted": "Nije započet",
+      "lessonsDone": "Lekcije: {{done}} od {{total}}",
+      "testsDone": "Testovi: {{done}} od {{total}}",
+      "inProgram": "U programu {{program}}",
+      "program": "Program",
+      "programCourses": "završeni kursevi: {{done}} od {{total}}",
+      "programFinished": "završen",
+      "programNotStarted": "nije započet",
+      "scanTeacher": "Na računaru otvori objavljen kurs, izaberi „Podeli kurs“ i skeniraj njegov QR kod.",
+      "startCourse": "Započni kurs",
+      "allFinishedTitle": "Svi kursevi su završeni",
+      "allFinishedDescription": "Imaš novi kod? Dodirni Uvezi."
     },
     "programs": {
-      "emptyTitle": "Još nema programa",
-      "emptyDescription": "Program je niz kurseva jednog nastavnika koje prolaziš redom.",
-      "importButton": "Uvezi program",
       "loadFailed": "Programi nisu mogli da se pročitaju: {{message}}",
       "notFound": "Ovaj program nije na ovom telefonu.",
       "courses": "Kursevi",
@@ -2521,10 +2538,6 @@
       "getting": "Preuzimam ili čekam nekoga ko ga ima…",
       "cancelGet": "Prekini preuzimanje: {{course}}",
       "getFailed": "Preuzimanje nije uspelo: {{message}}"
-    },
-    "channels": {
-      "emptyTitle": "Još nema kanala",
-      "emptyDescription": "Kanal je stranica nastavnika sa njegovim kursevima i programima. Naći ćeš ga na njegovim kursevima."
     },
     "import": {
       "title": "Uvoz",
@@ -2575,9 +2588,13 @@
       "notFound": "Ovog kursa nema na ovom telefonu.",
       "loadFailed": "Ovaj kurs nije mogao da se pročita: {{message}}",
       "lessons": "Lekcije: {{count}}",
-      "start": "Počni: {{lesson}}",
+      "start": "Počni: {{step}}",
       "lessonTest": "Test: {{lesson}}",
-      "testBadge": "Test"
+      "testBadge": "Test",
+      "continue": "Nastavi: {{step}}",
+      "again": "Ponovo: {{step}}",
+      "done": "Gotovo",
+      "progress": "Napredak kroz kurs"
     },
     "lesson": {
       "close": "Zatvori lekciju",
