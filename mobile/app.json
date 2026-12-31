@@ -41,6 +41,14 @@
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Znamo opens your photos to let you pick one as your profile picture.",
+          "cameraPermission": "Znamo uses the camera to scan the QR code of a course your teacher shares.",
+          "microphonePermission": false
+        }
       ]
     ],
     "scheme": "znamo"

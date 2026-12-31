@@ -30,8 +30,8 @@ a fixed commit, so anyone can check or regenerate them.
 
 ## Images
 
-The avatars (`src/assets/avatars/`) were generated with ChatGPT (OpenAI). They're part
-of Znamo and shared under the same licence as the rest of it.
+The avatars (`src/assets/avatars/`, and smaller in `mobile/assets/avatars/`) were generated with
+ChatGPT (OpenAI). They're part of Znamo and shared under the same licence as the rest of it.
 
 Znamo's logo is `build/logo.svg`; every app icon (`build/`, `public/`, `mobile/assets/`) is made
 from it by `scripts/app-icons.cjs`.

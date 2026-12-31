@@ -33,7 +33,8 @@ type Step =
   | { kind: "problem"; code: string; message: string }
   | { kind: "importing"; code: string; found: Found };
 
-export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
+// `pasting`: opened to paste a code, so the field is ready for it.
+export function ImportScreen({ initialCode = "", pasting = false }: { initialCode?: string; pasting?: boolean }) {
   const { t } = useTranslation();
   const [step, setStep] = useState<Step>({ kind: "scan" });
   const [pasted, setPasted] = useState("");
@@ -132,6 +133,7 @@ export function ImportScreen({ initialCode = "" }: { initialCode?: string }) {
               accessibilityLabel={t("mobile.import.codeLabel")}
               autoCapitalize="none"
               autoCorrect={false}
+              autoFocus={pasting}
               onChangeText={setPasted}
               placeholder={t("mobile.import.codePlaceholder")}
               value={pasted}

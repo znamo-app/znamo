@@ -278,11 +278,11 @@ export default [
     },
   },
   {
-    // @znamo/course and @znamo/locales are shared by the desktop app, the phone app and the
-    // seeder (SLJ-187), so it runs anywhere: no Node, Electron, React or DOM,
+    // @znamo/course, @znamo/profile and @znamo/locales are shared by the desktop app, the
+    // phone app and the seeder (SLJ-187), so they run anywhere: no Node, Electron, React or DOM,
     // and nothing from the desktop app (`@/…`). An app adapts the package to
     // its platform, never the other way round.
-    files: ["packages/course/**/*.{ts,tsx}", "packages/locales/**/*.{ts,tsx}"],
+    files: ["packages/course/**/*.{ts,tsx}", "packages/locales/**/*.{ts,tsx}", "packages/profile/**/*.{ts,tsx}"],
     plugins: { znamo: { rules: { "no-import-extensions": noImportExtensions } } },
     rules: {
       "znamo/no-import-extensions": "error",
@@ -293,7 +293,11 @@ export default [
             {
               group: ["@/*", "node:*", "electron", "electron/*", "react", "react-*", "react/*", "i18next", "react-i18next", "@tanstack/*"],
               message:
-                "@znamo/course runs in every Znamo app (desktop, phone, seeder): it can't import the desktop app, Node, Electron, React or i18next. Keep platform code in the app and pass what the package needs in.",
+                "The shared packages run in every Znamo app (desktop, phone, seeder): they can't import the desktop app, Node, Electron, React or i18next. Keep platform code in the app and pass what the package needs in.",
+            },
+            {
+              group: ["@znamo/profile/*"],
+              message: "@znamo/profile may use @znamo/course, never the other way round.",
             },
           ],
         },
@@ -302,7 +306,7 @@ export default [
         "error",
         ...["window", "document", "navigator", "localStorage", "sessionStorage", "process", "require", "Buffer"].map((name) => ({
           name,
-          message: "@znamo/course runs in every Znamo app: no browser, Node or Electron globals. Pass what the package needs in.",
+          message: "The shared packages run in every Znamo app: no browser, Node or Electron globals. Pass what the package needs in.",
         })),
       ],
     },

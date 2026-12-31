@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { useAppState } from "@/lib/use-app-state";
-import type { UserRole } from "@/lib/preferences";
+import type { UserRole } from "@znamo/profile/profile";
 
 type RoleGuardProps = {
   children: ReactNode;

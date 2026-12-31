@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { checkProfileName, MAX_PROFILE_NAME_LENGTH } from "@/lib/profiles";
+import { checkProfileName, MAX_PROFILE_NAME_LENGTH } from "@znamo/profile/profile";
 import { queryClient } from "@/lib/query-client";
 import { useAppState } from "@/lib/use-app-state";
 

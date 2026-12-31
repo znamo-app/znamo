@@ -30,8 +30,9 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 - **Primitives first.** `src/components/ui/` holds the app's building blocks: Logo/Wordmark, Text,
   Icon, Button, Badge, Card, Item (rows), Alert, EmptyState, Progress, Input, ChoiceCard, Spinner,
   Picture, Viewfinder, the column-sum cells and boxes (ColumnCell, ColumnBox, ColumnRule), the
-  marked-word passage (WordPassage, MarkableWord, WordTypeChip), and the screen frame (Screen,
-  ScreenHeader, the tab bar's options). They're named and varied like the desktop's and shadcn's.
+  marked-word passage (WordPassage, MarkableWord, WordTypeChip), Avatar, RadioSwatch and RadioRing,
+  ActionCard, and the screen frames (Screen, ScreenHeader, the tab bar's options, and SplitScreen
+  for the first start). They're named and varied like the desktop's and shadcn's.
   The UI kit screen (`src/app/ui-kit.tsx`, from Learn's "UI kit" button in development builds)
   shows every one of them; add new ones there.
 - **Compose, don't configure.** As in shadcn, a component with several parts exports them
@@ -78,9 +79,21 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   `import/[code]` (a tapped `znamo://import/<code>` link, the code filled in, never imported by
   itself), `course/[courseId]`, `course/[courseId]/[sectionId]/[lessonId]` and
   `course/[courseId]/test/[sectionId]/[testId]` (a lesson's or a section's test) sit on
-  the root stack. Every screen draws its own header, so the navigators' headers are off.
+  the root stack. A new route on it needs a line in `src/app/_layout.tsx`, inside the guard that
+  keeps the app closed until there's a profile.
+- **The first start** (SLJ-272) is `onboarding/` (name, avatar, role; the answers are kept in
+  `src/lib/onboarding.tsx` and saved together at the last step), and ends in Learn, whose empty state offers to scan or paste a
+  first course. Someone who came by a tapped course link gets that course opened over it. Every screen draws its own header, so the navigators' headers are off.
+- **Data belongs to the profile** (`src/lib/profile.ts`): one per phone, in
+  `profiles/<slug>-<16 characters>/` like the desktop's, with `profile.json` (`@znamo/profile`'s
+  format), `avatar.webp` (their own picture, made small by `src/lib/avatar-picture.ts`), `preferences.json` (the role), the courses and the P2P stores. Get a folder from
+  `profilePath(name)`, never from the documents folder. What versions before profiles kept there is
+  moved in when the profile opens.
+- A tab that lists something reads it with `useOnShow` (`src/lib/use-on-show.ts`), not `useFocusEffect`
+  alone: the first tab after the first start gets no focus event.
 - Data comes from `src/lib`: `worker.ts` (the desktop's P2P worker through Bare Kit, started once
-  in the root layout) and `courses.ts` (imported courses read through @znamo/course's
+  in the root layout when there's a profile; Bare Kit pauses it while the app is in the background,
+  and the worker closes its connections for that time, `packages/p2p/src/pause.cjs`) and `courses.ts` (imported courses read through @znamo/course's
   shared course reader, over `course-files.ts`, the phone's CourseFiles). Tests run through
   `test-run.ts`: @znamo/course picks the questions and checks the answers, as on the desktop;
   `phoneCanShow` lists the question kinds the phone has an input for
@@ -90,11 +103,11 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 ## Shared packages (SLJ-187)
 
 The phone uses the repo's shared packages **by path**, not as an npm workspace member: mobile/
-keeps its own install and lockfile. tsconfig `paths` map `@znamo/course/*`, `@znamo/locales`
-and `@znamo/p2p/*` to `../packages/*/src`, and `metro.config.js` watches those folders. Use
+keeps its own install and lockfile. tsconfig `paths` map `@znamo/course/*`, `@znamo/profile/*`,
+`@znamo/locales` and `@znamo/p2p/*` to `../packages/*/src`, and `metro.config.js` watches those folders. Use
 them rather than copying desktop logic: course types, reading and ordering, share codes and
 links (`@znamo/course/app-links`), a code's look-up (`@znamo/course/found-code`), the worker's
-command numbers (`@znamo/p2p/protocol.json`) and the words (`@znamo/locales`). What the phone
+command numbers (`@znamo/p2p/protocol.json`), profile names, `profile.json` and avatars (`@znamo/profile`) and the words (`@znamo/locales`). What the phone
 imports from them must stay free of Node, DOM and React and of runtime dependencies; if a
 package ever needs one, the phone has to join the workspace properly first.
 - Docs: https://docs.expo.dev/router/introduction.md

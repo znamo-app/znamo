@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import type { ProfileAvatar } from '@/lib/avatar'
+import type { ProfileAvatar } from '@znamo/profile/avatar'
 import { useProfilesStateQuery } from '@/lib/profiles-queries'
 import { useAppState } from '@/lib/use-app-state'
 

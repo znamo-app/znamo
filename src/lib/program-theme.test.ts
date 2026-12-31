@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 
-import { contrastRatio, readableTextOn, resolveProgramTheme } from "@/lib/program-theme"
+import { contrastRatio } from "@znamo/profile/color"
+
+import { readableTextOn, resolveProgramTheme } from "@/lib/program-theme"
 
 const terminal = { background: "#0b0f0c", foreground: "#d1fae5", primary: "#22c55e" }
 
