@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { CourseChannelLink } from "@/components/course-channel-link";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ import { space } from "@/theme/theme";
 
 // A course: its title and description, then its sections with their
 // lessons (each followed by its test, if it has one) and its own tests.
-// (The Update banner and the channel line come with following.)
+// (The Update banner comes with following a course's versions.)
 export default function CourseScreen() {
   const { t } = useTranslation();
   const { courseId } = useLocalSearchParams<{ courseId: string }>();
@@ -97,6 +98,7 @@ export default function CourseScreen() {
         <Text variant="title">{course.title}</Text>
         {course.description !== "" && <Text tone="muted">{course.description}</Text>}
       </View>
+      <CourseChannelLink courseId={course.id} />
       {done?.startedAt && path.length > 0 && (
         <View style={{ gap: space[2] }}>
           <Progress accessibilityLabel={t("mobile.course.progress")} value={(path.filter(isDone).length / path.length) * 100} />

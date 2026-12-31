@@ -43,6 +43,19 @@ export async function listProgramManifests(files: CourseFiles, programsRoot: str
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
 }
 
+// Where an imported program is shared from (its source.json): its code and who
+// published it, as it says. Null when it isn't imported.
+export async function readProgramSource(files: CourseFiles, programsRoot: string, programId: string): Promise<{ driveKey: string; publisherId: string } | null> {
+  try {
+    const text = await files.readText(joinPath(programDirectory(programsRoot, programId), "source.json"));
+    const source = JSON.parse(text ?? "null") as { driveKey?: unknown; publisher?: { id?: unknown } } | null;
+    if (typeof source?.driveKey !== "string" || !/^[a-z0-9]{52,64}$/i.test(source.driveKey)) return null;
+    return { driveKey: source.driveKey, publisherId: typeof source.publisher?.id === "string" ? source.publisher.id : "" };
+  } catch {
+    return null;
+  }
+}
+
 // Who an imported program says publishes it (its source.json): its publisher,
 // then the other maintainers of one maintained together (SLJ-268), each with
 // the name they gave. Claims, like a course's. Empty when it isn't imported.

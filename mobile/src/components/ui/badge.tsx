@@ -9,7 +9,7 @@ import { TextStyleProvider, withText } from "./text";
 
 // The desktop's Badge: a short status on a row or card ("Update",
 // "Finished"). Same variant names; the tinted ones are a tenth of their
-// colour, with a third of it for the border.
+// colour, with a third of it for the border. `notice`: something new.
 const useBadge = createVariants(({ colors }) => {
   const tinted = (color: string) => ({ backgroundColor: tint(color, colors.card), borderColor: withAlpha(color, 0.3) });
   return {
@@ -33,6 +33,7 @@ const useBadge = createVariants(({ colors }) => {
         success: tinted(colors.success),
         warning: tinted(colors.warning),
         info: tinted(colors.info),
+        notice: { backgroundColor: colors.notice },
       },
     },
     defaultVariants: { variant: "default" },
@@ -50,6 +51,7 @@ const useLabel = createVariants(({ colors }) => ({
       success: { color: colors.success },
       warning: { color: colors.warning },
       info: { color: colors.info },
+      notice: { color: colors.noticeForeground, fontWeight: fontWeight.bold },
     },
   },
   defaultVariants: { variant: "default" },

@@ -1,5 +1,4 @@
 import { router } from "expo-router";
-import LogOut from "lucide-react-native/icons/log-out";
 import UserRound from "lucide-react-native/icons/user-round";
 import UsersRound from "lucide-react-native/icons/users-round";
 import { useTranslation } from "react-i18next";
@@ -8,7 +7,7 @@ import { ProfileAvatar } from "@/components/profile-avatar";
 import { Icon } from "@/components/ui/icon";
 import { Menu, MenuContent, MenuHeader, MenuItem, MenuItemContent, MenuItemDescription, MenuItemTitle, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { useProfile } from "@/lib/profile";
-import { logOut, switchProfile } from "@/lib/switch-profile";
+import { switchProfile } from "@/lib/switch-profile";
 
 // The person's avatar at the top of Learn, and the menu it opens.
 export function ProfileMenu() {
@@ -39,14 +38,6 @@ export function ProfileMenu() {
           <Icon as={UsersRound} />
           <MenuItemContent>
             <MenuItemTitle>{t("mobile.profile.switch")}</MenuItemTitle>
-          </MenuItemContent>
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem onPress={logOut}>
-          <Icon as={LogOut} />
-          <MenuItemContent>
-            <MenuItemTitle>{t("mobile.profile.logOut")}</MenuItemTitle>
-            <MenuItemDescription>{t("mobile.profile.logOutHint")}</MenuItemDescription>
           </MenuItemContent>
         </MenuItem>
       </MenuContent>

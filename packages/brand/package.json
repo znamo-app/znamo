@@ -2,7 +2,7 @@
   "name": "@znamo/brand",
   "private": true,
   "version": "0.0.0",
-  "description": "Znamo's look, shared by its apps: the brand's palette, and the light, dark and print colours made from it, with what the phone does differently. No Node, Electron, React or DOM (SLJ-266).",
+  "description": "Znamo's look, shared by its apps: the brand's palette, and the light, dark and print colours made from it, the look of a channel without pictures, with what the phone does differently. No Node, Electron, React or DOM (SLJ-266).",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "exports": {

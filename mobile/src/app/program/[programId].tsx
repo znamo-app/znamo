@@ -1,12 +1,11 @@
 import { router, useLocalSearchParams } from "expo-router";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
-import X from "lucide-react-native/icons/x";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { downloadText, GetButton } from "@/components/get-button";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { EmptyState, EmptyStateTitle } from "@/components/ui/empty-state";
 import { FavoriteToggle } from "@/components/ui/favorite";
 import { Icon } from "@/components/ui/icon";
@@ -16,7 +15,8 @@ import { Screen } from "@/components/ui/screen";
 import { ScreenHeader, ScreenHeaderActions, ScreenHeaderLeave } from "@/components/ui/screen-header";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/text";
-import { cancelDownload, download, useDownloads } from "@/lib/downloads";
+import { useDownloads } from "@/lib/downloads";
+import { useFollowedChange } from "@/lib/following";
 import { currentLocale } from "@/lib/i18n";
 import { type Program, type ProgramCourse, readProgram } from "@/lib/programs";
 import { progress } from "@/lib/progress";
@@ -40,6 +40,7 @@ export default function ProgramScreen() {
     );
   }
   useOnShow(load);
+  useFollowedChange(load);
 
   const [isFavorite, setIsFavorite] = useState(() => progress.read().programs?.[programId]?.favorite === true);
   function toggleFavorite() {
@@ -91,7 +92,7 @@ export default function ProgramScreen() {
             ) : (
               <ItemGroup>
                 {program.courses.map((course, index) => (
-                  <CourseItem course={course} key={course.id} number={index + 1} onArrived={load} />
+                  <CourseItem course={course} key={course.id} number={index + 1} onArrived={() => load()} />
                 ))}
               </ItemGroup>
             )}
@@ -104,55 +105,26 @@ export default function ProgramScreen() {
 
 function CourseItem({ course, number, onArrived }: { course: ProgramCourse; number: number; onArrived: () => void }) {
   const { t } = useTranslation();
-  const { code } = course;
+  const { code, here } = course;
   const state = useDownloads()[code ?? ""];
   const title = course.title || t("mobile.import.untitled");
-
-  function get() {
-    if (!code) return;
-    // A failure shows in the row, from useDownloads.
-    download(code).then((imported) => imported && onArrived(), () => {});
-  }
-
-  const status = course.here
-    ? course.publisher && publisherText(t, course.publisher)
-    : !code
-      ? t("mobile.programs.notPublished")
-      : state?.status === "running"
-        ? t("mobile.programs.getting")
-        : state?.status === "failed"
-          ? t("mobile.programs.getFailed", { message: state.message })
-          : course.publisher && publisherText(t, course.publisher);
+  const publisher = course.publisher && publisherText(t, course.publisher);
+  const status = here ? publisher : code ? (downloadText(t, state) ?? publisher) : t("mobile.programs.notPublished");
 
   return (
-    <Item onPress={course.here ? () => router.push(`/course/${course.id}`) : undefined}>
+    <Item onPress={here ? () => router.push(`/course/${course.id}`) : undefined}>
       <Text style={{ minWidth: space[5] }} tone="muted" weight="semibold">
         {number}
       </Text>
       <ItemContent>
         <ItemTitle>{title}</ItemTitle>
         {status ? (
-          <ItemDescription numberOfLines={2} tone={!course.here && state?.status === "failed" ? "destructive" : "muted"}>
+          <ItemDescription numberOfLines={2} tone={!here && state?.status === "failed" ? "destructive" : "muted"}>
             {status}
           </ItemDescription>
         ) : null}
       </ItemContent>
-      <ItemActions>
-        {course.here ? (
-          <Icon as={ChevronRight} tone="muted" />
-        ) : code && state?.status === "running" ? (
-          <>
-            <Spinner />
-            <Button accessibilityLabel={t("mobile.programs.cancelGet", { course: title })} onPress={() => cancelDownload(code)} shape="circle" size="icon" variant="ghost">
-              <Icon as={X} />
-            </Button>
-          </>
-        ) : code ? (
-          <Button accessibilityLabel={t("mobile.programs.getCourse", { course: title })} onPress={get} variant="secondary">
-            {t("mobile.programs.get")}
-          </Button>
-        ) : null}
-      </ItemActions>
+      <ItemActions>{here ? <Icon as={ChevronRight} tone="muted" /> : code && <GetButton code={code} onArrived={onArrived} title={title} />}</ItemActions>
     </Item>
   );
 }

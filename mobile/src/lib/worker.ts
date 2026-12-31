@@ -24,7 +24,8 @@ import { profilePath } from "./profile";
 
 // The worker's command numbers, shared with the desktop and the seeder
 // (contract 12 in docs/contracts.md).
-const { CANCEL_TRANSFER: CMD_CANCEL_TRANSFER, IMPORT_COURSE: CMD_IMPORT_COURSE, PEEK_COURSE: CMD_PEEK_COURSE } = protocol.commands;
+const CMD = protocol.commands;
+const EVENT = protocol.events;
 
 type Rpc = { request(command: number): { send(data: string): void; reply(encoding: string): Promise<string> } };
 
@@ -42,7 +43,16 @@ function worker(): Rpc {
   worklet.start("/worker.bundle", bundle, ["--znamo-worker", profilePath("p2p"), DHT_BOOTSTRAP]);
   running = worklet;
   // Bare Kit's IPC is a streamx Duplex; its typings differ from bare-stream's.
-  rpc = new RPC(worklet.IPC as unknown as ConstructorParameters<typeof RPC>[0], () => {}) as unknown as Rpc;
+  rpc = new RPC(worklet.IPC as unknown as ConstructorParameters<typeof RPC>[0], (request) => {
+    // What the worker says by itself. One from a worker that was stopped
+    // meanwhile is about another profile. Its data is plain bytes here, whose
+    // toString() isn't their text as a Buffer's is.
+    if (running === worklet && request.command === EVENT.DRIVE_CHANGED) {
+      const { driveKey } = JSON.parse(request.data ? new TextDecoder().decode(request.data) : "{}") as { driveKey?: unknown };
+      if (typeof driveKey === "string") driveChanged(driveKey);
+    }
+    if ("reply" in request) request.reply("");
+  }) as unknown as Rpc;
   return rpc;
 }
 
@@ -60,6 +70,32 @@ export function startWorker(): void {
   worker();
 }
 
+// Called with the code of something followed when its publisher changed it.
+let driveChanged: (driveKey: string) => void = () => {};
+
+export function onDriveChanged(listener: (driveKey: string) => void): void {
+  driveChanged = listener;
+}
+
+// Following a program or channel (src/lib/following.ts): shared with others
+// from this phone too, and told about when it changes.
+export async function followDrive(driveKey: string): Promise<void> {
+  await sendCommand(CMD.FOLLOW_COURSE, { driveKey });
+}
+
+export async function stopFollowingDrive(driveKey: string): Promise<void> {
+  await sendCommand(CMD.STOP_SHARING, { driveKey });
+}
+
+export async function checkUpdate(driveKey: string): Promise<{ movedTo?: string | null }> {
+  return sendCommand(CMD.CHECK_UPDATE, { driveKey });
+}
+
+// The newest version of something followed, into the folder `targetPath`.
+export async function downloadUpdate(driveKey: string, targetPath: string): Promise<void> {
+  await sendCommand(CMD.DOWNLOAD_UPDATE, { driveKey, targetPath });
+}
+
 // Before the profile closes, so the next one's starts on its own data. What
 // was still waiting for an answer fails.
 export function stopWorker(): void {
@@ -68,8 +104,9 @@ export function stopWorker(): void {
   running = null;
 }
 
-// What an import brought: a course into courses/, or a program into programs/.
-export type Imported = { kind: "course" | "program"; id: string };
+// What an import brought: a course into courses/, or a program or channel into
+// programs/, with the code it's shared by (a new one, if it moved).
+export type Arrived = { id: string; kind: "course" } | { driveKey: string; id: string; kind: "program"; publisherId: string };
 
 export function isCancelled(failure: unknown): boolean {
   return (failure as { code?: unknown } | null)?.code === "CANCELLED";
@@ -78,18 +115,20 @@ export function isCancelled(failure: unknown): boolean {
 // Finds a course or program among peers by its code (or znamo://import/<code>
 // link) and downloads it. With nobody sharing it online it keeps looking,
 // until `cancelImport` with the same transfer id.
-export async function importCode(code: string, transferId: string): Promise<Imported> {
-  const result = await sendCommand<{ courseId?: string; kind?: string; programId?: string }>(CMD_IMPORT_COURSE, {
+export async function importCode(code: string, transferId: string): Promise<Arrived> {
+  const result = await sendCommand<{ courseId?: string; driveKey: string; kind?: string; programId?: string; publisherId?: string }>(CMD.IMPORT_COURSE, {
     coursesRoot: profilePath("courses"),
     driveKey: shareCodeFromText(code) ?? code.trim(),
     programsRoot: profilePath("programs"),
     transferId,
   });
-  return result.kind === "program" ? { id: result.programId ?? "", kind: "program" } : { id: result.courseId ?? "", kind: "course" };
+  return result.kind === "program"
+    ? { driveKey: result.driveKey, id: result.programId ?? "", kind: "program", publisherId: result.publisherId ?? "" }
+    : { id: result.courseId ?? "", kind: "course" };
 }
 
 export async function cancelImport(transferId: string): Promise<void> {
-  await sendCommand(CMD_CANCEL_TRANSFER, { transferId });
+  await sendCommand(CMD.CANCEL_TRANSFER, { transferId });
 }
 
 // What a code is, read from those sharing it, without importing anything
@@ -113,7 +152,7 @@ export class PeekError extends Error {
 }
 
 export async function peekCode(code: string): Promise<Found> {
-  const request = worker().request(CMD_PEEK_COURSE);
+  const request = worker().request(CMD.PEEK_COURSE);
   request.send(JSON.stringify({ driveKey: code, withContents: true }));
   const result = JSON.parse((await request.reply("utf-8")) || "{}");
   if (result.error) throw new PeekError(result.code ?? "ERROR", result.error);

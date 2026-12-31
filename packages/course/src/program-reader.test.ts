@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { memoryCourseFiles } from "./course-files";
 import type { ProgramManifest } from "./program-package";
-import { listProgramManifests, NewerProgramFormatError, readProgramManifest, readProgramPublishers } from "./program-reader";
+import { listProgramManifests, NewerProgramFormatError, readProgramManifest, readProgramPublishers, readProgramSource } from "./program-reader";
 
 const A = "aaaaaaaaaaaaaaaa";
 const B = "bbbbbbbbbbbbbbbb";
@@ -55,5 +55,16 @@ describe("reading programs", () => {
     });
     expect(await readProgramPublishers(files, "/programs", A)).toEqual([{ name: "Ana", publisherId }]);
     expect(await readProgramPublishers(files, "/programs", B)).toEqual([]);
+  });
+
+  it("says where an imported one is shared from, unless its source.json is damaged", async () => {
+    const driveKey = "k".repeat(52);
+    const files = memoryCourseFiles({
+      [`/programs/${A}/source.json`]: JSON.stringify({ driveKey, publisher: { id: "publisher" } }),
+      [`/programs/${B}/source.json`]: JSON.stringify({ driveKey: "not a code" }),
+    });
+    expect(await readProgramSource(files, "/programs", A)).toEqual({ driveKey, publisherId: "publisher" });
+    expect(await readProgramSource(files, "/programs", B)).toBeNull();
+    expect(await readProgramSource(files, "/programs", "cccccccccccccccc")).toBeNull();
   });
 });

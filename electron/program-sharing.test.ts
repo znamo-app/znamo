@@ -51,8 +51,8 @@ describe('program sharing (SLJ-32)', () => {
     expect(await sharing.publish('prog-b')).toEqual({ code: 'code-1' })
   })
 
-  it('shares published programs and follows imported ones at startup', async () => {
-    const { sharing, worker } = setup({
+  it('shares published programs, and follows imported ones and takes their latest, at startup', async () => {
+    const { applyUpdate, sharing, worker } = setup({
       followed: { 'prog-x': { driveKey: 'drive-x', followedSince: '2026-10-01', publisherId: 'p' } },
       nextPublicIndex: 1,
       published: { 'prog-a': { code: 'code-0', publicIndex: 0 } },
@@ -61,6 +61,8 @@ describe('program sharing (SLJ-32)', () => {
 
     expect(worker.seedProgram).toHaveBeenCalledWith('prog-a', 'code-0')
     expect(worker.followCourse).toHaveBeenCalledWith('drive-x')
+    await flush()
+    expect(applyUpdate.mock.calls).toEqual([['prog-x', 'drive-x']])
   })
 
   it('takes an imported program’s latest when its drive changes, and ignores other drives', async () => {

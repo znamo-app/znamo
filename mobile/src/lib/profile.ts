@@ -85,8 +85,8 @@ function currentFolder(): Directory {
   return new Directory(profilesFolder(), current.id);
 }
 
-// Opens the profile used last, if it wasn't logged out. Called once, before the
-// first screen, so it reads synchronously.
+// Opens the profile used last. Called once, before the first screen, so it reads
+// synchronously.
 export function openLastProfile(): void {
   if (current) return;
   everyone = readProfiles();
@@ -105,11 +105,9 @@ export function openProfile(id: string): void {
   changed();
 }
 
-// `ask`: at the next start too, ask who's learning (Log out). Without it that
-// start opens this profile again, unless another was opened meanwhile.
-export function closeProfile({ ask }: { ask: boolean }): void {
+// The next start opens this profile again, unless another was opened meanwhile.
+export function closeProfile(): void {
   if (!current) return;
-  if (ask) writeLast(null);
   current = null;
   changed();
 }
@@ -175,16 +173,16 @@ function readProfiles(): Profile[] {
 
 // The profile to open at the next start: null to ask, undefined if nothing
 // (readable) says.
-function readLast(): string | null | undefined {
+function readLast(): string | undefined {
   try {
     const { id } = JSON.parse(readText(profilesFolder(), LAST_FILE) ?? "") as { id?: unknown };
-    return typeof id === "string" || id === null ? id : undefined;
+    return typeof id === "string" ? id : undefined;
   } catch {
     return undefined;
   }
 }
 
-function writeLast(id: string | null): void {
+function writeLast(id: string): void {
   writeText(profilesFolder(), LAST_FILE, JSON.stringify({ id }));
 }
 

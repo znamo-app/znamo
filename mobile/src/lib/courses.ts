@@ -213,3 +213,21 @@ export async function readTest(courseId: string, sectionId: string, testId: stri
     assetsPath: joinPath(packageDirectoryPath, "assets"),
   };
 }
+
+// The code of the channel a course says it's shown on (its source.json), or
+// null. Only the channel listing it back makes that true (src/lib/channels.ts).
+export async function readCourseChannelCode(courseId: string): Promise<string | null> {
+  const coursePackage = await openCourse(courseId).catch(() => null);
+  if (!coursePackage) return null;
+  for (const folder of [coursePackage.packageDirectoryPath, joinPath(coursesRoot(), courseId)]) {
+    const text = await files.readText(joinPath(folder, "source.json"));
+    if (text === null) continue;
+    try {
+      const code: unknown = (JSON.parse(text) as { channel?: { driveKey?: unknown } } | null)?.channel?.driveKey;
+      return typeof code === "string" && /^[a-z0-9]{52,64}$/i.test(code) ? code : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
