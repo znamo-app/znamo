@@ -20,7 +20,7 @@
 
 ## Brand and theme
 
-The app wears Znamo's brand (SLJ-266): green, paper and three light accents, Manrope for headings, Inter for everything else. The tokens are in [src/index.css](../src/index.css:1), for light, dark and print.
+The app wears Znamo's brand (SLJ-266): green, paper and three light accents, Manrope for headings, Inter for everything else. The colors, for light, dark and print, are in [packages/brand/src/theme.ts](../packages/brand/src/theme.ts:1), shared with the phone. Change one there and run `npm run brand`, which writes the CSS variables the app uses; a test fails if that was forgotten.
 
 - **Use the theme tokens** (`bg-primary`, `text-muted-foreground`, …): they change with dark mode and with a program's theme. The `brand-*` ones never change. They're for decoration and as fills under dark green text; sage, apricot and cornflower are too pale to be text on white.
 - **Right and wrong are `success` and `destructive`**, never a brand color. A picked answer that isn't checked yet is `picked`.

@@ -278,11 +278,11 @@ export default [
     },
   },
   {
-    // @znamo/course, @znamo/profile and @znamo/locales are shared by the desktop app, the
+    // @znamo/brand, @znamo/course, @znamo/profile and @znamo/locales are shared by the desktop app, the
     // phone app and the seeder (SLJ-187), so they run anywhere: no Node, Electron, React or DOM,
     // and nothing from the desktop app (`@/…`). An app adapts the package to
     // its platform, never the other way round.
-    files: ["packages/course/**/*.{ts,tsx}", "packages/locales/**/*.{ts,tsx}", "packages/profile/**/*.{ts,tsx}"],
+    files: ["packages/brand/**/*.{ts,tsx}", "packages/course/**/*.{ts,tsx}", "packages/locales/**/*.{ts,tsx}", "packages/profile/**/*.{ts,tsx}"],
     plugins: { znamo: { rules: { "no-import-extensions": noImportExtensions } } },
     rules: {
       "znamo/no-import-extensions": "error",
@@ -297,7 +297,7 @@ export default [
             },
             {
               group: ["@znamo/profile/*"],
-              message: "@znamo/profile may use @znamo/course, never the other way round.",
+              message: "@znamo/profile may use @znamo/brand and @znamo/course, never the other way round.",
             },
           ],
         },

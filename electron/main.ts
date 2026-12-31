@@ -200,6 +200,7 @@ import type {
   ImportCourseResult,
   RunningImport,
 } from '@znamo/course/sharing'
+import { darkTheme, lightTheme } from '@znamo/brand/theme'
 import { foundCodeFromPeek } from '@znamo/course/found-code'
 
 // First: choose the profile and move Chromium's own data into the data
@@ -2217,10 +2218,10 @@ async function handleCourseAssetRequest(request: Request): Promise<Response> {
 }
 
 // The window's color before the app has drawn (at start, and while a profile
-// switch reloads it): the app frame's (`--sidebar` in src/index.css, as hex)
+// switch reloads it): the app frame's (`sidebar` in @znamo/brand)
 // in the profile's theme, else the system's, as the window picks it
 // (src/lib/app-state.tsx). Electron's default is white, which flashed.
-const WINDOW_BACKGROUND = { dark: '#141c17', light: '#f1ece2' } as const
+const WINDOW_BACKGROUND = { dark: darkTheme.sidebar, light: lightTheme.sidebar } as const
 
 function windowTheme(): Theme {
   let theme: Theme | undefined

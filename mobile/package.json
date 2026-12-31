@@ -42,9 +42,7 @@
     "link:android": "bare-link --preset android --out node_modules/react-native-bare-kit/android/src/main/addons ../packages/p2p/src/main.cjs",
     "postinstall": "npm run link:android",
     "typecheck": "tsc --noEmit",
-    "tokens": "node scripts/generate-tokens.mjs",
-    "check:tokens": "node scripts/generate-tokens.mjs --check",
-    "check": "npm run typecheck && npm run check:tokens"
+    "check": "npm run typecheck"
   },
   "private": true
 }

@@ -1,12 +1,12 @@
+import { darkColors, lightColors } from "@znamo/brand/phone";
+import { baseRadius, type Theme as Colors } from "@znamo/brand/theme";
 import { useColorScheme, useWindowDimensions } from "react-native";
 
-import { baseRadius, darkColors, lightColors } from "./tokens.generated";
-
-// The phone app's design tokens. Colours come from the desktop theme
-// (tokens.generated.ts); sizes are the desktop's, scaled for fingers: every
+// The phone app's design tokens. Colours come from the brand package
+// (@znamo/brand/phone); sizes are the desktop's, scaled for fingers: every
 // control is at least 44pt tall (Apple's and Material's minimum touch target).
 
-export type Colors = Record<keyof typeof lightColors, string>;
+export type { Colors };
 
 export const space = {
   0: 0,

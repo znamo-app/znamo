@@ -21,7 +21,7 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run `npm run check` (typecheck and the tokens check) before declaring any task done.
+Run `npm run check` (typecheck) before declaring any task done.
 
 ## Design system
 
@@ -42,10 +42,10 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
 - **Visual styling lives only in `ui`.** Colours, borders, radius, shadows and type are set there,
   as variants (`variant`, `size`, `tone` props). Screens and feature components only lay out:
   `flex`, `gap`, padding, margins, sizes. Need a new look? Add a variant to the primitive.
-- **Tokens come from the desktop theme.** `src/theme/tokens.generated.ts` is written from
-  `../src/index.css` by `npm run tokens`; never edit it by hand. `npm run check:tokens` fails when
-  the desktop theme changed and the file wasn't regenerated. Spacing, radius and touch-target sizes
-  are in `src/theme/theme.ts`.
+- **Colours come from the brand package** (`@znamo/brand`, shared with the desktop). A colour both
+  apps have is in `../packages/brand/src/theme.ts`; one that's different here on purpose is in
+  `../packages/brand/src/phone.ts`. Spacing, radius and touch-target sizes are in
+  `src/theme/theme.ts`.
 - **Variants** come from `createVariants` (`src/theme/create-variants.ts`), the phone's `cva`; styles
   without variants from `createStyles` (`src/theme/create-styles.ts`). Both follow the phone's
   light/dark setting once app.json allows dark.
@@ -68,7 +68,7 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   (`lucide-react-native/icons/qr-code`): Metro would bundle the whole set from the package's root.
 - Imports use `@/` for `src/` (tsconfig `paths`, which Expo's Metro reads).
 
-`npm run check` (typecheck + tokens) is the mobile app's gate.
+`npm run check` (typecheck) is the mobile app's gate.
 
 ## Navigation & Routing
 
@@ -116,7 +116,7 @@ only; the desktop's is `ZNAMO_DHT_BOOTSTRAP`).
 ## Shared packages (SLJ-187)
 
 The phone uses the repo's shared packages **by path**, not as an npm workspace member: mobile/
-keeps its own install and lockfile. tsconfig `paths` map `@znamo/course/*`, `@znamo/profile/*`,
+keeps its own install and lockfile. tsconfig `paths` map `@znamo/brand/*`, `@znamo/course/*`, `@znamo/profile/*`,
 `@znamo/locales` and `@znamo/p2p/*` to `../packages/*/src`, and `metro.config.js` watches those folders. Use
 them rather than copying desktop logic: course types, reading and ordering, share codes and
 links (`@znamo/course/app-links`), a code's look-up (`@znamo/course/found-code`), the worker's

@@ -30,7 +30,7 @@ const useStyles = createStyles(({ colors }) => ({
   correct: { borderColor: colors.success, backgroundColor: tint(colors.success, colors.card) },
   wrong: { borderColor: colors.destructive, backgroundColor: tint(colors.destructive, colors.card, 0.05) },
   disabled: { opacity: 0.6 },
-  marker: { width: 28, height: 28, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.secondary },
+  marker: { width: 28, height: 28, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.sidebar },
   markerText: { fontSize: 14, fontWeight: fontWeight.semibold, color: colors.mutedForeground },
   label: { flex: 1, fontSize: 16, lineHeight: 22, color: colors.foreground },
   // A picture card stacks its marker over the picture, so it fits a grid.

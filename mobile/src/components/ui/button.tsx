@@ -19,9 +19,7 @@ const useButton = createVariants(({ colors }) => ({
   variants: {
     variant: {
       default: { backgroundColor: colors.primary },
-      // A step darker than the desktop's `secondary`, which is the colour of
-      // the screen behind it here.
-      secondary: { backgroundColor: colors.sidebarAccent },
+      secondary: { backgroundColor: colors.secondary },
       subtle: { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
       ghost: { backgroundColor: "transparent" },
       destructive: { backgroundColor: tint(colors.destructive, colors.card) },
