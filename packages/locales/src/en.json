@@ -444,13 +444,15 @@
     "english": "English",
     "serbian": "Srpski",
     "serbianCyrillic": "Српски",
-    "label": "Language"
+    "label": "Language",
+    "current": "Language: {{language}}"
   },
   "menu": {
-    "about": "About",
+    "about": "About Znamo",
     "settings": "Settings",
-    "open": "Open menu",
-    "switchProfile": "Switch profile"
+    "switchProfile": "Switch profile",
+    "editProfile": "Edit profile",
+    "editProfileDone": "Done"
   },
   "nameHint": "Only shown on this computer, so the people who use it can tell their profiles apart. It's never shared, not even with your students. A nickname like 'Lizard' or 'Quacky McDuck' works just as well as your name.",
   "nameLabel": "Profile name",
@@ -608,9 +610,8 @@
   "sidebar": {
     "createCourse": "Create new course",
     "createCourseDescription": "Start a new course workspace and build its package structure, lessons, tests, and metadata.",
-    "learning": "Learning",
     "myCourses": "My courses",
-    "teaching": "Teaching",
+    "teaching": "Teach",
     "home": "Home",
     "title": "Teacher workspace",
     "favorites": "Favorites",
@@ -618,7 +619,11 @@
     "approvals": "Approvals",
     "publishers": "Publishers",
     "myChannel": "My channel",
-    "activity": "Activity"
+    "activity": "Activity",
+    "channels": "Channels",
+    "showAllChannels": "Show all",
+    "showFewerChannels": "Show fewer",
+    "channelWithNews": "{{name}}, something new"
   },
   "testEditor": {
     "allowShowAnswer": "Let students show the correct answer",
@@ -2756,5 +2761,9 @@
       "firstLetter": "The large first letter"
     },
     "sample": "Aa Bb Čč Žž · Аа Бб Ђђ Жж · 1217"
+  },
+  "about": {
+    "description": "Make, take and share courses.",
+    "version": "Version {{version}}"
   }
 }

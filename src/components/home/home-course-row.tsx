@@ -8,7 +8,7 @@ import { ListRow, ListRowActions, ListRowLink, ListRowMeta } from "@/components/
 import { StatusIcon } from "@/components/ui/status-icon";
 import type { CourseSummary } from "@znamo/course/course-package";
 import type { CourseProgressSummary } from "@znamo/course/course-progress";
-import { getLocaleFlag } from "@/lib/locale-flags";
+import { localeCodesText } from "@znamo/course/locale";
 import { PublishedBy } from "@/components/publishers/publisher-name";
 import type { CourseUpdateInfo } from "@znamo/course/sharing";
 import { useNewTabLink } from "@/lib/use-new-tab-link";
@@ -56,8 +56,8 @@ export function HomeCourseRow({
       <ListRowMeta align="end" className="w-28" data-testid="course-progress-label">
         {progressLabel}
       </ListRowMeta>
-      <ListRowMeta align="end" aria-label={t("courseSearch.localesLabel")} className="w-14">
-        {[...new Set(course.supportedLocales.map((supportedLocale) => getLocaleFlag(supportedLocale)))].join(" ")}
+      <ListRowMeta align="end" aria-label={t("courseSearch.localesLabel")} className="w-16">
+        {localeCodesText(course.supportedLocales)}
       </ListRowMeta>
       <ListRowMeta align="end" className="w-12">
         {course.version}

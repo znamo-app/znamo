@@ -4,10 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const avatarVariants = cva(
-  "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted",
+  "relative inline-flex shrink-0 items-center justify-center overflow-hidden bg-muted",
   {
     variants: {
+      shape: {
+        circle: "rounded-full",
+        // A program's logo: circles are for people and channels.
+        square: "rounded-sm",
+      },
+      // A hairline around it, for a color that may be the surface's own.
+      outlined: { false: "", true: "ring-1 ring-foreground/15" },
       size: {
+        // In place of an icon, e.g. in the sidebar.
+        xs: "size-5.5",
         // Beside a line of text.
         sm: "size-7",
         default: "size-10",
@@ -18,7 +27,7 @@ const avatarVariants = cva(
         fill: "aspect-square w-full",
       },
     },
-    defaultVariants: { size: "default" },
+    defaultVariants: { outlined: false, shape: "circle", size: "default" },
   }
 )
 
@@ -32,6 +41,8 @@ const avatarVariants = cva(
 function Avatar({
   className,
   color,
+  outlined,
+  shape,
   size,
   style,
   ...props
@@ -39,7 +50,7 @@ function Avatar({
   return (
     <span
       data-slot="avatar"
-      className={cn(avatarVariants({ size }), className)}
+      className={cn(avatarVariants({ outlined, shape, size }), className)}
       style={{ backgroundColor: color, ...style }}
       {...props}
     />

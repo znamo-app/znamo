@@ -302,7 +302,8 @@ describe('onboarding', () => {
 describe('sidebar by role', () => {
   const sidebarLinkTexts = () =>
     harness.page.evaluate(() =>
-      [...document.querySelectorAll('[data-sidebar=menu-button]')].map((item) => item.textContent),
+      // Not the bottom row (your name, the language).
+      [...document.querySelectorAll('[data-sidebar=content] [data-sidebar=menu-button]')].map((item) => item.textContent),
     )
 
   it('hides teacher pages from students; Settings switches the role', async () => {
@@ -326,7 +327,7 @@ describe('sidebar by role', () => {
     await waitFor(harness.page, () => Boolean(document.querySelector('#settings-role-teacher')))
     await harness.page.click('label[for="settings-role-teacher"]')
     await waitFor(harness.page, () => document.querySelectorAll('[data-sidebar=menu-button]').length > 1)
-    expect(await sidebarLinkTexts()).toEqual(['Home', 'My courses', 'My programs', 'My channel', 'Activity', 'Publishers'])
+    expect(await sidebarLinkTexts()).toEqual(['Home', 'My channel', 'My courses', 'My programs', 'Activity', 'Publishers'])
     const prefs = await harness.page.evaluate(() => window.preferences.get())
     expect(prefs.role).toBe('teacher')
 
@@ -887,7 +888,7 @@ describe('learner flow: attend a course and complete its test', () => {
     // Leave the player's BlankLayout (no locale picker/sidebar chrome) so
     // later describe blocks land back on normal app chrome.
     expect(await clickText(harness.page, 'Close course')).toContain('OK')
-    await waitForText(harness.page, 'English')
+    await harness.page.locator('[data-testid="language-menu"]').waitFor()
   })
 
   // SLJ-132: interactive mode reaches paper mode by its Print and Paper mode
@@ -2664,7 +2665,7 @@ describe('lessons from a newer app version', () => {
     await page.evaluate(() => {
       location.hash = '#/'
     })
-    await waitForText(page, 'English')
+    await page.locator('[data-testid="language-menu"]').waitFor()
   })
 })
 
@@ -3192,8 +3193,7 @@ describe('discard changes', () => {
     await page.getByRole('button', { name: 'Edit Latin' }).click()
     await page.locator('#draft-course-title-sr').waitFor()
 
-    // Leave the course: its language picker would otherwise be what the i18n
-    // tests below find when they look for "English".
+    // Leave the course for the tests below.
     await page.evaluate(() => {
       location.hash = '#/'
     })
@@ -3202,14 +3202,8 @@ describe('discard changes', () => {
 
 describe('i18n', () => {
   it('translates the app when the locale is switched and persists the choice', async () => {
-    const pickerIdx = await findIndex(harness.page, (e) => e.text.includes('English'))
-    expect(pickerIdx).toBeGreaterThanOrEqual(0)
-    await clickIndex(harness.page, pickerIdx)
-    await waitForText(harness.page, 'Srpski')
-
-    const serbianIdx = await findIndex(harness.page, (e) => e.text.includes('Srpski'))
-    expect(serbianIdx).toBeGreaterThanOrEqual(0)
-    await clickIndex(harness.page, serbianIdx)
+    await harness.page.locator('[data-testid="language-menu"]').click()
+    await harness.page.getByRole('menuitemradio', { name: 'Srpski' }).click()
     await waitForText(harness.page, 'Početna')
 
     const text = await bodyText(harness.page)

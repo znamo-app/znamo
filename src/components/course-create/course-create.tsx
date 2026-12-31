@@ -46,7 +46,6 @@ import type { ContentRating, LocalizedCourseMetadata } from "@znamo/course/cours
 import { useCreateCourseDraftMutation } from "@/lib/course-queries";
 import { getContentRatingLabelKey } from "@znamo/course/course-utils";
 import { locales, type Locale } from "@/lib/i18n";
-import { getLocaleFlag } from "@/lib/locale-flags";
 import { useAppState } from "@/lib/use-app-state";
 
 const selectableLocales: Locale[] = ["en", "sr"];
@@ -300,9 +299,6 @@ function CourseCreate() {
                   <ComboboxValue>
                     {supportedLocales.map((locale) => (
                       <ComboboxChip key={locale} showRemove>
-                        <span className="text-base leading-none">
-                          {getLocaleFlag(locale)}
-                        </span>
                         <span>{getLocaleLabel(locale, t)}</span>
                       </ComboboxChip>
                     ))}
@@ -320,9 +316,6 @@ function CourseCreate() {
                   <ComboboxList>
                     {(locale) => (
                       <ComboboxItem key={locale} value={locale}>
-                        <span className="text-lg leading-none">
-                          {getLocaleFlag(locale)}
-                        </span>
                         <span>{getLocaleLabel(locale, t)}</span>
                       </ComboboxItem>
                     )}

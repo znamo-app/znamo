@@ -1,8 +1,10 @@
-import { BookOpen, Library, Radio } from "lucide-react";
+import { BookOpen, Library } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
 import { AppSidebarItem } from "@/components/app-sidebar-item";
+import { Avatar, AvatarPicture } from "@/components/ui/avatar";
 import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu } from "@/components/ui/sidebar";
 import {
   useCourseProgressQuery,
@@ -10,22 +12,23 @@ import {
   useSetProgramFavoriteMutation,
 } from "@/lib/course-progress-queries";
 import { useCoursesQuery } from "@/lib/course-queries";
-import { useProgramsQuery } from "@/lib/program-queries";
+import { programAssetUrl, useProgramsQuery } from "@/lib/program-queries";
 import { useAppState } from "@/lib/use-app-state";
 
 // A starred course or program (SLJ-32) in the sidebar.
 type FavoriteItem = {
   favoritedAt: string;
   href: string;
-  icon: typeof BookOpen;
   id: string;
+  // A program's logo if it has one, else an icon.
+  picture: ReactNode;
   title: string;
   unfavorite: () => void;
 };
 
 // The sidebar's Favorites (SLJ-50): everything the student starred, in the
 // order they starred it (newest last), each opening its page. Not shown at
-// all until something is starred.
+// all until something is starred. Starred channels are under Channels.
 export function AppSidebarFavorites() {
   const { t } = useTranslation();
   const location = useLocation();
@@ -42,18 +45,24 @@ export function AppSidebarFavorites() {
       .map((course) => ({
         favoritedAt: progress?.courses[course.id]?.favoritedAt ?? "",
         href: `/courses/${course.id}`,
-        icon: BookOpen,
         id: course.id,
+        picture: <BookOpen aria-hidden="true" className="h-4 w-4 shrink-0" />,
         title: course.title,
         unfavorite: () => setFavorite.mutate({ courseId: course.id, favorite: false }),
       })),
     ...programs
-      .filter((program) => progress?.programs?.[program.id]?.favorite === true)
+      .filter((program) => program.kind !== "channel" && progress?.programs?.[program.id]?.favorite === true)
       .map((program) => ({
         favoritedAt: progress?.programs?.[program.id]?.favoritedAt ?? "",
-        href: `/${program.kind === "channel" ? "channels" : "programs"}/${program.id}`,
-        icon: program.kind === "channel" ? Radio : Library,
+        href: `/programs/${program.id}`,
         id: program.id,
+        picture: program.logo ? (
+          <Avatar shape="square" size="xs">
+            <AvatarPicture src={programAssetUrl(program.id, program.logo)} />
+          </Avatar>
+        ) : (
+          <Library aria-hidden="true" className="h-4 w-4 shrink-0" />
+        ),
         title: program.title || t("programs.untitled"),
         unfavorite: () => setProgramFavorite.mutate({ favorite: false, programId: program.id }),
       })),
@@ -77,7 +86,7 @@ export function AppSidebarFavorites() {
               onUnfavorite={item.unfavorite}
               title={item.title}
             >
-              <item.icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+              {item.picture}
               <span>{item.title}</span>
             </AppSidebarItem>
           ))}

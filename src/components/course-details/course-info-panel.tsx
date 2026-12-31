@@ -9,7 +9,7 @@ import type { CourseDetails } from "@znamo/course/course-package";
 import type { Locale } from "@/lib/i18n";
 import { useCourseDiskUsageQuery, useCourseVersionHistoryQuery } from "@/lib/course-queries";
 import { useSidePanelPreference } from "@/lib/explorer-panel-queries";
-import { getLocaleFlag } from "@/lib/locale-flags";
+import { localeCodesText } from "@znamo/course/locale";
 import { useCourseSharingQuery } from "@/lib/sharing-queries";
 import { formatBytes } from "@znamo/course/transfer-progress";
 import { useAppState } from "@/lib/use-app-state";
@@ -79,7 +79,7 @@ export function CourseInfoCard({
           </PropertyRow>
         )}
         <PropertyRow label={t("courseInfo.languages")}>
-          {[...new Set(course.supportedLocales.map((supportedLocale) => getLocaleFlag(supportedLocale)))].join(" ")}
+          {localeCodesText(course.supportedLocales)}
         </PropertyRow>
         {diskUsage && (
           <PropertyRow label={t("courseInfo.size")}>

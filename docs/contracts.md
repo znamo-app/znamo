@@ -74,7 +74,8 @@ keys ending in a plural form, and each language has the forms of its own plural 
 `_few` (2–4, 22–24, …), without which i18next shows English for those numbers. The check
 requires exactly those forms in each file. Adding a locale is therefore a five-place change: the JSON
 file and its line in `translations`, the `locales` list, the `detectLocale()` and
-`phoneLocale()` branches, and `src/lib/locale-flags.ts`.
+`phoneLocale()` branches, and its name
+(`src/lib/locale-labels.ts`) and code (`localeCodes`), which don't compile without it.
 
 ## 4. Lesson block markers: known types are checked, unknown types are kept
 

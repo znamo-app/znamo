@@ -22,6 +22,7 @@ export function AppSidebarApprovals() {
       href="/approvals"
       isActive={location.pathname.startsWith("/approvals")}
       testId="sidebar-approvals"
+      title={t("sidebar.approvals")}
     >
       <CheckCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span>{t("sidebar.approvals")}</span>

@@ -84,7 +84,6 @@ import {
 } from "@znamo/course/course-tags";
 import { getContentRatingLabelKey } from "@znamo/course/course-utils";
 import { locales, type Locale } from "@/lib/i18n";
-import { getLocaleFlag } from "@/lib/locale-flags";
 import type { CourseMnemonic } from "@znamo/course/mnemonics";
 import { useCourseVersionHistoryQuery, useUpdateDraftMetadataMutation } from "@/lib/course-queries";
 import { useCommitBlockerMessage } from "@/lib/use-commit-blocker";
@@ -533,9 +532,6 @@ export function CourseMetadataEditor({
                   <ComboboxValue>
                     {draft.supportedLocales.map((locale) => (
                       <ComboboxChip key={locale} showRemove>
-                        <span className="text-base leading-none">
-                          {getLocaleFlag(locale)}
-                        </span>
                         <span>{getLocaleLabel(locale, t)}</span>
                       </ComboboxChip>
                     ))}
@@ -547,9 +543,6 @@ export function CourseMetadataEditor({
                   <ComboboxList>
                     {locales.map((locale) => (
                       <ComboboxItem key={locale} value={locale}>
-                        <span className="text-base leading-none">
-                          {getLocaleFlag(locale)}
-                        </span>
                         <span>{getLocaleLabel(locale, t)}</span>
                       </ComboboxItem>
                     ))}

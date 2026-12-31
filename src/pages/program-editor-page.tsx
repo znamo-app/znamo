@@ -26,7 +26,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { locales as appLocales, type Locale } from "@/lib/i18n";
-import { getLocaleFlag } from "@/lib/locale-flags";
 import type { ProgramManifest } from "@znamo/course/program-package";
 import { useMaintainersQuery } from "@/lib/maintainers-queries";
 import {
@@ -258,7 +257,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
                   disabled={program.supportedLocales.length === 1 && program.supportedLocales.includes(locale)}
                   onCheckedChange={(checked) => setLanguage(locale, checked === true)}
                 />
-                {getLocaleFlag(locale)} {t(`programs.language.${locale}`)}
+                {t(`programs.language.${locale}`)}
               </Label>
             ))}
           </div>

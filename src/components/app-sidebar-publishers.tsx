@@ -15,7 +15,7 @@ export function AppSidebarPublishers() {
     <SidebarGroup data-testid="sidebar-publishers">
       <SidebarGroupContent>
         <SidebarMenu>
-          <AppSidebarItem href="/publishers" isActive={location.pathname === "/publishers"}>
+          <AppSidebarItem href="/publishers" isActive={location.pathname === "/publishers"} title={t("sidebar.publishers")}>
             <Contact aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>{t("sidebar.publishers")}</span>
           </AppSidebarItem>

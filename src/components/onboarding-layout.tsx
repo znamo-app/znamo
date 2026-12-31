@@ -17,7 +17,7 @@ export const OnboardingLayout = () => {
 
   return (
     <PaperBackdrop>
-      <div className="flex min-h-full flex-col items-center justify-center gap-3 p-5">
+      <div className="relative flex min-h-full flex-col items-center justify-center gap-3 p-5">
         <Outlet />
         {profilesState?.active && (
           <Button

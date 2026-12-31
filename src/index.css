@@ -411,6 +411,8 @@ button:disabled {
   --color-orange: var(--orange);
   --color-purple: var(--purple);
   --color-info: var(--info);
+  --color-notice: var(--notice);
+  --color-notice-foreground: var(--notice-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);

@@ -3,6 +3,7 @@ import path from "node:path";
 import { dialog } from "electron";
 
 import { assetExtensionsByKind, assetMimeTypesByExtension, resolveAssetFilename } from "@znamo/course/course-asset-id";
+import { followedItemIds } from "@znamo/course/channel-contents";
 import { createCourseId } from "@znamo/course/course-id";
 import type { Locale } from "../src/lib/i18n";
 import {
@@ -84,7 +85,7 @@ export async function listPrograms(
         id: manifest.id,
         kind: manifest.kind ?? "program",
         logo: manifest.logo,
-        newCourseCount: newCourseIds(manifest.id, courseIds).length,
+        newCourseCount: newCourseIds(manifest.id, followedItemIds(manifest)).length,
         title,
         updatedAt: manifest.updatedAt,
       };

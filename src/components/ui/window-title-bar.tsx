@@ -1,6 +1,7 @@
 import * as React from "react";
 import { X } from "lucide-react";
 
+import { OverflowTooltip } from "@/components/ui/overflow-tooltip";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -113,16 +114,22 @@ function WindowTitleBarTab({
       }}
       {...props}
     >
-      <button
-        aria-selected={active}
-        className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md pr-6 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-        onClick={onSelect}
-        role="tab"
-        type="button"
+      <OverflowTooltip
+        content={children}
+        render={
+          <button
+            aria-selected={active}
+            className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-md pr-6 pl-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            onClick={onSelect}
+            role="tab"
+            type="button"
+          />
+        }
+        side="bottom"
       >
         <Icon aria-hidden className="size-3.5 shrink-0" />
         <span className="min-w-0 flex-1 truncate">{children}</span>
-      </button>
+      </OverflowTooltip>
       <button
         aria-label={closeLabel}
         className={cn(

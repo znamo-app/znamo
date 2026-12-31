@@ -444,13 +444,15 @@
     "english": "English",
     "serbian": "Srpski",
     "serbianCyrillic": "Српски",
-    "label": "Језик"
+    "label": "Језик",
+    "current": "Језик: {{language}}"
   },
   "menu": {
-    "about": "О апликацији",
+    "about": "О апликацији Znamo",
     "settings": "Подешавања",
-    "open": "Отвори мени",
-    "switchProfile": "Промени профил"
+    "switchProfile": "Промени профил",
+    "editProfile": "Измени профил",
+    "editProfileDone": "Готово"
   },
   "nameHint": "Види се само на овом рачунару, да би се профили на њему разликовали. Никад се не дели, чак ни са твојим ученицима. Надимак типа 'Гуштер 🦎' или 'Патак Квакановић' ради исто као и право име.",
   "nameLabel": "Име профила",
@@ -608,7 +610,6 @@
   "sidebar": {
     "createCourse": "Направи нови курс",
     "createCourseDescription": "Покрени нови радни простор за курс и направи његову структуру, лекције, тестове и метаподатке.",
-    "learning": "Учење",
     "myCourses": "Моји курсеви",
     "teaching": "Настава",
     "home": "Почетна",
@@ -618,7 +619,11 @@
     "approvals": "Одобрења",
     "publishers": "Издавачи",
     "myChannel": "Мој канал",
-    "activity": "Активност"
+    "activity": "Активност",
+    "channels": "Канали",
+    "showAllChannels": "Прикажи све",
+    "showFewerChannels": "Прикажи мање",
+    "channelWithNews": "{{name}}, има нечег новог"
   },
   "testEditor": {
     "allowShowAnswer": "Ученик може да види тачан одговор",
@@ -2759,5 +2764,9 @@
       "firstLetter": "Велико прво слово"
     },
     "sample": "Aa Bb Čč Žž · Аа Бб Ђђ Жж · 1217"
+  },
+  "about": {
+    "description": "Прави, учи и дели курсеве.",
+    "version": "Верзија {{version}}"
   }
 }

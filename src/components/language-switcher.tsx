@@ -1,3 +1,4 @@
+import { Globe } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -8,17 +9,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { locales, type Locale } from '@/lib/i18n'
-import { getLocaleFlag } from '@/lib/locale-flags'
+import { localeLabelKeys } from '@/lib/locale-labels'
 import { cn } from '@/lib/utils'
 
-// Each language is named in its own script, so a Serbian reader recognises
-// "Srpski" (Latin) and "Српски" (Cyrillic) whichever one the app is in.
-const localeLabelKeys: Record<Locale, string> = {
-  en: 'language.english',
-  sr: 'language.serbian',
-  'sr-Cyrl': 'language.serbianCyrillic',
-}
-
+// The app's language on the screens before the app itself (welcome steps,
+// "Who's learning?"). In the app it's the sidebar's `LanguageMenu`.
 type LanguageSwitcherProps = {
   className?: string
   locale: Locale
@@ -32,14 +27,13 @@ function LanguageSwitcher({ className, locale, onLocaleChange }: LanguageSwitche
     <Select onValueChange={(value) => onLocaleChange(value as Locale)} value={locale}>
       <SelectTrigger aria-label={t('language.label')} className={cn('h-8 w-36', className)}>
         <SelectValue>
-          <span className="text-base leading-none">{getLocaleFlag(locale)}</span>
+          <Globe aria-hidden="true" />
           <span className="truncate">{t(localeLabelKeys[locale])}</span>
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
         {locales.map((option) => (
           <SelectItem key={option} value={option}>
-            <span className="text-base leading-none">{getLocaleFlag(option)}</span>
             {t(localeLabelKeys[option])}
           </SelectItem>
         ))}
