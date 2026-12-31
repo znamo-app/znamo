@@ -32,7 +32,8 @@ Same rules as the desktop (docs/working-conventions.md), in React Native:
   Picture, Viewfinder, the column-sum cells and boxes (ColumnCell, ColumnBox, ColumnRule), the
   marked-word passage (WordPassage, MarkableWord, WordTypeChip), Avatar, RadioSwatch and RadioRing,
   AvatarTile, ActionCard, Menu, Cover (what a course or program looks like in a list), FavoriteMark and
-  FavoriteToggle, SearchInput, FilterChips, TileGrid, SquaredPaper, and the screen frames (Screen,
+  FavoriteToggle, AvatarButton (a round picture with its name), Banner,
+  SearchInput, FilterChips, TileGrid, SquaredPaper, and the screen frames (Screen,
   ScreenHeader, and SplitScreen for the first start). They're named and varied like the desktop's and shadcn's.
   The UI kit screen (`src/app/ui-kit.tsx`, from Learn's "UI kit" button in development builds)
   shows every one of them; add new ones there.

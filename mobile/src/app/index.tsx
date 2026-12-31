@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
+import { ChannelRow } from "@/components/channel-row";
 import { ContinueCard } from "@/components/continue-card";
 import { FirstCourse } from "@/components/first-course";
 import { ImportButton } from "@/components/import-button";
@@ -17,6 +18,7 @@ import { SearchInput } from "@/components/ui/input";
 import { Screen } from "@/components/ui/screen";
 import { ScreenHeader, ScreenHeaderActions, ScreenHeaderTitle } from "@/components/ui/screen-header";
 import { Text } from "@/components/ui/text";
+import { useFollowedChange } from "@/lib/following";
 import { currentLocale } from "@/lib/i18n";
 import { type Learn, readLearn } from "@/lib/learn";
 import { useOnShow } from "@/lib/use-on-show";
@@ -34,8 +36,7 @@ const FILTERS = {
 
 // Learn, the app's one main page (SLJ-279): the course to continue
 // (or start), then the
-// person's courses and programs in one list. (Followed channels get a row
-// between the two once the phone can follow them.)
+// channels they follow, then their courses and programs in one list.
 export default function LearnScreen() {
   const { t } = useTranslation();
   const [learn, setLearn] = useState<Learn | null>(null);
@@ -43,12 +44,14 @@ export default function LearnScreen() {
 
   // Read again each time it shows: something may have been imported, finished
   // or starred meanwhile.
-  useOnShow((isCurrent) => {
+  const load = (isCurrent = () => true) => {
     readLearn(currentLocale()).then(
       (found) => isCurrent() && (setLearn(found), setError(null)),
       (failure: unknown) => isCurrent() && setError((failure as Error).message),
     );
-  });
+  };
+  useOnShow(load);
+  useFollowedChange(load);
   const isEmpty = learn?.list.entries.length === 0;
 
   return (
@@ -66,7 +69,14 @@ export default function LearnScreen() {
       surface="squared"
     >
       {error && <Alert variant="destructive">{t("mobile.learn.loadFailed", { message: error })}</Alert>}
-      {learn && (isEmpty ? <FirstCourse /> : <MyCourses learn={learn} />)}
+      {learn && (isEmpty ? (
+          <>
+            <ChannelRow channels={learn.channels} />
+            <FirstCourse />
+          </>
+        ) : (
+          <MyCourses learn={learn} />
+        ))}
       {__DEV__ && (
         <Button onPress={() => router.push("/ui-kit")} variant="ghost">
           {t("mobile.learn.uiKit")}
@@ -76,7 +86,7 @@ export default function LearnScreen() {
   );
 }
 
-function MyCourses({ learn: { allFinished, list, logos, next } }: { learn: Learn }) {
+function MyCourses({ learn: { allFinished, channels, list, logos, next } }: { learn: Learn }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<LearnFilter>("all");
@@ -94,6 +104,7 @@ function MyCourses({ learn: { allFinished, list, logos, next } }: { learn: Learn
           </CardHeader>
         </Card>
       )}
+      <ChannelRow channels={channels} />
       <View style={{ gap: space[2.5] }}>
         <Text variant="caption" weight="semibold">
           {t("mobile.learn.myCourses")}

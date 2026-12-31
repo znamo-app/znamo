@@ -39,6 +39,8 @@ function titleIn(titles: Titles, locale: string | undefined, fallback: string): 
 // who published it (the name it claims with its Publisher ID, since a name
 // alone proves nothing), its description, what importing it brings and its
 // outline. `actions`: Import and Scan again, below.
+const KINDS = { channel: "mobile.channels.channel", course: "mobile.import.kindCourse", program: "mobile.import.kindProgram" } as const;
+
 export function FoundCard({ found, actions }: { found: Found; actions: ReactNode }) {
   const { t } = useTranslation();
   const locale = found.supportedLocales[0] ?? Object.keys(found.locales)[0];
@@ -48,7 +50,7 @@ export function FoundCard({ found, actions }: { found: Found; actions: ReactNode
 
   return (
     <Card>
-      <Badge variant="success">{t(found.kind === "program" ? "mobile.import.kindProgram" : "mobile.import.kindCourse")}</Badge>
+      <Badge variant="success">{t(KINDS[found.kind])}</Badge>
       <CardHeader>
         <CardTitle>{text?.title || t("mobile.import.untitled")}</CardTitle>
         <Text variant="caption">{t("mobile.import.publishedBy", { publisher })}</Text>

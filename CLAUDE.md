@@ -152,7 +152,7 @@ display was already off when the run started.
   and the download runs in the background under Home's Downloading group (SLJ-43, SLJ-49).
   A program (an ordered set of courses, SLJ-32) is published the same way with its own
   code, imported through the same box, and followed: students get its changes on their
-  own (`electron/program-sharing.ts`).
+  own (`electron/program-sharing.ts`, and on the phone `mobile/src/lib/following.ts`).
   Closing the window can keep sharing running in the background, with a menu bar icon
   (SLJ-129, `electron/background.ts`): asked once, saved per profile, macOS and Windows.
   A channel (SLJ-31) is stored and shared as a program marked `kind: "channel"`: one

@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 
 // Sets up the translations before any screen renders.
 import "@/lib/i18n";
+import { startFollowing } from "@/lib/following";
 import { markLinkSeen, usePendingLink } from "@/lib/pending-link";
 import { openLastProfile, useProfile, useProfiles } from "@/lib/profile";
-import { startWorker } from "@/lib/worker";
 import { useAppFonts } from "@/theme/fonts";
 
 // Before the first screen, which depends on whether one is open.
@@ -29,7 +29,7 @@ export default function RootLayout() {
       wasClosed.current = true;
       return;
     }
-    startWorker();
+    startFollowing();
     // Someone who tapped a course's link while no profile was open gets that
     // course now. While one is open, the router opens links by itself.
     if (wasClosed.current && code) router.push(`/import/${code}`);
@@ -55,6 +55,7 @@ export default function RootLayout() {
           <Stack.Screen name="course/[courseId]/[sectionId]/[lessonId]" />
           <Stack.Screen name="course/[courseId]/test/[sectionId]/[testId]" />
           <Stack.Screen name="program/[programId]" />
+          <Stack.Screen name="channel/[channelId]" />
           <Stack.Screen name="profile" />
           <Stack.Screen name="import/index" options={{ presentation: "modal" }} />
           <Stack.Screen name="import/[code]" options={{ presentation: "modal" }} />

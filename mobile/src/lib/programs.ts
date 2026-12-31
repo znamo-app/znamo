@@ -4,7 +4,7 @@ import { resolveAssetFilename } from "@znamo/course/course-asset-id";
 import { joinPath } from "@znamo/course/course-files";
 import type { LearnProgram } from "@znamo/course/learn-list";
 import type { Locale } from "@znamo/course/locale";
-import { localizeProgram, type ProgramCourseSnapshot, type ProgramManifest } from "@znamo/course/program-package";
+import { localizeProgram, localizeSnapshot, type ProgramManifest } from "@znamo/course/program-package";
 import { listProgramManifests, programDirectory, readProgramManifest, readProgramPublishers } from "@znamo/course/program-reader";
 import type { CoursePublisher } from "@znamo/course/publishers";
 
@@ -31,17 +31,13 @@ export type ProgramCourse = {
 
 export type Program = { courses: ProgramCourse[]; description: string; id: string; logoUri: string | null; publishers: CoursePublisher[]; title: string };
 
-const programsRoot = () => profilePath("programs");
+export const programsRoot = () => profilePath("programs");
 
-function logoUri({ id, logo }: ProgramManifest): string | null {
-  const filename = logo === null ? null : resolveAssetFilename(logo);
+// Its logo's or banner's address, if it has one.
+export function programPicture({ id, ...manifest }: ProgramManifest, picture: "banner" | "logo"): string | null {
+  const asset = manifest[picture];
+  const filename = asset === null ? null : resolveAssetFilename(asset);
   return filename === null ? null : `file://${encodeURI(joinPath(programDirectory(programsRoot(), id), "assets", filename))}`;
-}
-
-// What the program shows for a course: in the reader's language, else any the
-// course has.
-function courseText({ locales, supportedLocales }: ProgramCourseSnapshot, language: Locale) {
-  return [language, ...supportedLocales].map((locale) => locales[locale]).find((text) => text?.title) ?? { description: "", title: "" };
 }
 
 export async function listPrograms(language: Locale): Promise<ProgramSummary[]> {
@@ -51,12 +47,17 @@ export async function listPrograms(language: Locale): Promise<ProgramSummary[]> 
       // Channels (SLJ-31) are stored the same way, but never shown as programs.
       .filter(({ kind }) => kind !== "channel")
       .map((manifest) => ({
-        courses: manifest.courses.map(({ courseId, snapshot }) => ({ id: courseId, ...courseText(snapshot, language) })),
+        courses: manifest.courses.map(({ courseId, snapshot }) => ({ id: courseId, ...localizeSnapshot(snapshot, language) })),
         id: manifest.id,
-        logoUri: logoUri(manifest),
+        logoUri: programPicture(manifest, "logo"),
         ...localizeProgram(manifest, language),
       }))
   );
+}
+
+// Programs' own pictures, by their id.
+export function logosById(programs: ProgramSummary[]): Record<string, string> {
+  return Object.fromEntries(programs.flatMap(({ id, logoUri }) => (logoUri ? [[id, logoUri]] : [])));
 }
 
 // Null when it isn't on this phone (a link to one, say).
@@ -67,7 +68,7 @@ export async function readProgram(programId: string, language: Locale): Promise<
     courses: await Promise.all(
       manifest.courses.map(async ({ code, courseId, snapshot }) => ({
         code,
-        ...courseText(snapshot, language),
+        ...localizeSnapshot(snapshot, language),
         here: await hasCourse(courseId),
         id: courseId,
         publisher: snapshot.publisherId === null ? null : { name: snapshot.publisherName ?? null, publisherId: snapshot.publisherId },
@@ -75,7 +76,7 @@ export async function readProgram(programId: string, language: Locale): Promise<
     ),
     ...localizeProgram(manifest, language),
     id: manifest.id,
-    logoUri: logoUri(manifest),
+    logoUri: programPicture(manifest, "logo"),
     publishers: await readProgramPublishers(files, programsRoot(), programId),
   };
 }
@@ -85,11 +86,11 @@ export async function hasProgram(programId: string): Promise<boolean> {
 }
 
 // After an import: the worker checks only what decides where a program goes,
-// so one that turns out to be damaged is removed again rather than left
+// so a program or channel that turns out to be damaged is removed again rather than left
 // behind, invisible and in the way of a good copy.
-export async function checkImportedProgram(programId: string): Promise<void> {
+export async function checkImportedProgram(programId: string): Promise<ProgramManifest> {
   try {
-    await readProgramManifest(files, programsRoot(), programId);
+    return await readProgramManifest(files, programsRoot(), programId);
   } catch (error) {
     const folder = new Directory(`file://${encodeURI(programDirectory(programsRoot(), programId))}`);
     if (folder.exists) folder.delete();

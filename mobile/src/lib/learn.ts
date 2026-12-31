@@ -3,8 +3,9 @@ import { courseToContinue, createLearnList, type LearnCourseEntry, type LearnLis
 import type { Locale } from "@znamo/course/locale";
 
 import { coursePath, nextStep, type PathStep } from "./course-path";
+import { type FollowedChannel, listChannels } from "./channels";
 import { listCourses, readCourse } from "./courses";
-import { listPrograms } from "./programs";
+import { listPrograms, logosById } from "./programs";
 import { progress } from "./progress";
 
 // What the Learn page shows, read from the open profile's folder. The order,
@@ -12,6 +13,7 @@ import { progress } from "./progress";
 export type Learn = {
   // Everything here is finished, so a new code is what comes next.
   allFinished: boolean;
+  channels: FollowedChannel[];
   // The course to go on with (or start), at its next lesson or test.
   next: { course: LearnCourseEntry; step: PathStep } | null;
   list: LearnList;
@@ -25,8 +27,9 @@ export async function readLearn(language: Locale): Promise<Learn> {
   const list = createLearnList(courses, programs, state);
   return {
     allFinished: list.entries.length > 0 && list.entries.every(({ status }) => status === "finished"),
+    channels: await listChannels(list, language),
     list,
-    logos: Object.fromEntries(programs.flatMap(({ id, logoUri }) => (logoUri ? [[id, logoUri]] : []))),
+    logos: logosById(programs),
     next: await readNext(list, state, language),
   };
 }

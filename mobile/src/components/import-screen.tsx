@@ -15,19 +15,23 @@ import { ScreenHeader, ScreenHeaderContent, ScreenHeaderDescription, ScreenHeade
 import { Text } from "@/components/ui/text";
 import { Viewfinder } from "@/components/ui/viewfinder";
 import { shareCodeFromText } from "@znamo/course/app-links";
+import { hasChannel } from "@/lib/channels";
 import { hasCourse } from "@/lib/courses";
 import { cancelDownload, download } from "@/lib/downloads";
 import { hasProgram } from "@/lib/programs";
 import { type Found, PeekError, peekCode } from "@/lib/worker";
 import { space } from "@/theme/theme";
 
-// Import, like the desktop's (SLJ-153), for courses and programs: a code (scanned, pasted, or from a
-// tapped znamo://import/<code> link, `initialCode`) is first looked up among
+// Import, like the desktop's (SLJ-153), for courses, programs and channels
+// (importing one is following it): a code (scanned, pasted, or from a tapped
+// znamo://import/<code> link, `initialCode`) is first looked up among
 // those sharing it, and the course is shown; nothing downloads until the
 // student taps Import. Finding reads only the course's small files.
 //
 // For now the download runs on this screen; the desktop's background
 // download (SLJ-43) comes later.
+
+const IMPORT_LABELS = { channel: "mobile.channels.follow", course: "mobile.import.importButton", program: "mobile.import.importProgram" } as const;
 
 type Step =
   | { kind: "scan" }
@@ -57,11 +61,7 @@ export function ImportScreen({ initialCode = "", pasting = false }: { initialCod
     try {
       const found = await peekCode(code);
       if (id !== lookup.current) return;
-      if (found.kind === "channel") {
-        setStep({ kind: "problem", code, message: t("mobile.import.channelNotYet") });
-        return;
-      }
-      const here = await (found.kind === "program" ? hasProgram(found.id) : hasCourse(found.id));
+      const here = await { channel: hasChannel, course: hasCourse, program: hasProgram }[found.kind](found.id);
       if (id === lookup.current) setStep({ kind: "found", code, found, here });
     } catch (failure) {
       if (id !== lookup.current) return;
@@ -102,14 +102,14 @@ export function ImportScreen({ initialCode = "", pasting = false }: { initialCod
   }
 
   // Its own page, in place of Import.
-  const open = (kind: "course" | "program", id: string) => router.replace(kind === "program" ? `/program/${id}` : `/course/${id}`);
+  const open = ({ id, kind }: Pick<Found, "id" | "kind">) => router.replace(`/${kind}/${id}`);
 
   async function onImport(code: string, found: Found) {
     setStep({ kind: "importing", code, found });
     setError(null);
     try {
       const imported = await download(code);
-      if (imported) open(imported.kind, imported.id);
+      if (imported) open(imported);
       else setStep({ kind: "found", code, found, here: false });
     } catch (failure) {
       setError(t("mobile.import.failed", { message: (failure as Error).message }));
@@ -187,7 +187,7 @@ export function ImportScreen({ initialCode = "", pasting = false }: { initialCod
                   </Button>
                 )}
                 {step.kind === "found" && step.here ? (
-                  <Button onPress={() => open(step.found.kind === "program" ? "program" : "course", step.found.id)} size="lg" style={{ flex: 1 }}>
+                  <Button onPress={() => open(step.found)} size="lg" style={{ flex: 1 }}>
                     {t("mobile.import.open")}
                   </Button>
                 ) : (
@@ -197,7 +197,7 @@ export function ImportScreen({ initialCode = "", pasting = false }: { initialCod
                     size="lg"
                     style={{ flex: 1 }}
                   >
-                    {t(step.found.kind === "program" ? "mobile.import.importProgram" : "mobile.import.importButton")}
+                    {t(IMPORT_LABELS[step.found.kind])}
                   </Button>
                 )}
               </CardFooter>

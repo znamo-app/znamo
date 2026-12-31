@@ -13,6 +13,7 @@ import { radius } from "@/theme/theme";
 // rounded frame. PNG, JPEG and the like through Image; SVG drawn by
 // react-native-svg, which Image can't do on Android. `alt` for screen
 // readers; a decorative picture has none and is skipped by them.
+// `PictureFill` covers a box of a fixed size.
 // `PictureImage` is the picture alone, for a card that shows one (ChoiceCard).
 const MAX_HEIGHT = 320;
 
@@ -32,7 +33,7 @@ export function Picture({ uri, alt }: { uri: string; alt?: string }) {
 
 // The picture alone, as wide as its parent allows and at most `maxHeight` tall.
 export function PictureImage({ uri, alt, maxHeight }: { uri: string; alt?: string; maxHeight: number }) {
-  return /\.svg$/i.test(decodeURI(uri)) ? <SvgPicture alt={alt} maxHeight={maxHeight} uri={uri} /> : <RasterPicture alt={alt} maxHeight={maxHeight} uri={uri} />;
+  return isSvg(uri) ? <SvgPicture alt={alt} maxHeight={maxHeight} uri={uri} /> : <RasterPicture alt={alt} maxHeight={maxHeight} uri={uri} />;
 }
 
 // The picture's box: its parent's width, its aspect ratio, capped in height.
@@ -60,6 +61,19 @@ function RasterPicture({ uri, alt, maxHeight }: { uri: string; alt?: string; max
     />
   );
 }
+
+// Filling its parent, the edges that don't fit cut off: a banner, a round picture.
+export function PictureFill({ uri }: { uri: string }) {
+  return isSvg(uri) ? <SvgFill uri={uri} /> : <Image resizeMode="cover" source={{ uri }} style={{ width: "100%", height: "100%" }} />;
+}
+
+function SvgFill({ uri }: { uri: string }) {
+  const loaded = useLoaded(() => readSvgPicture(uri), [uri]);
+  if (loaded.status !== "done") return null;
+  return <SvgXml height="100%" preserveAspectRatio="xMidYMid slice" width="100%" xml={loaded.value.xml} />;
+}
+
+const isSvg = (uri: string) => /\.svg$/i.test(decodeURI(uri));
 
 function SvgPicture({ uri, alt, maxHeight }: { uri: string; alt?: string; maxHeight: number }) {
   const loaded = useLoaded(() => readSvgPicture(uri), [uri]);

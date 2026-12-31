@@ -266,6 +266,16 @@ export function localizeProgram(
   );
 }
 
+// What a program or channel shows for something in it, before it's on this
+// device: in the reader's language, else any it has.
+export function localizeSnapshot(
+  { locales, supportedLocales = [] }: { locales: ProgramCourseSnapshot["locales"]; supportedLocales?: Locale[] },
+  locale: Locale,
+): LocalizedProgramMetadata {
+  const texts = [locale, ...supportedLocales].map((candidate) => locales[candidate]).concat(Object.values(locales));
+  return texts.find((text) => text && text.title.trim().length > 0) ?? { description: "", title: "" };
+}
+
 // `peers` (SLJ-127): how many people who have the course this device reached,
 // i.e. who it could be downloaded from right now. `notFound`: nobody had it
 // online within the lookup's time.

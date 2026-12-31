@@ -12,7 +12,9 @@ import { ActionCard, ActionCardContent, ActionCardDescription, ActionCardIcon, A
 import { Alert, AlertContent, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFigure, AvatarInitials } from "@/components/ui/avatar";
 import { AvatarTile, AvatarTileDescription, AvatarTileGrid, AvatarTileTitle } from "@/components/ui/avatar-tile";
+import { AvatarButton, AvatarButtonRow } from "@/components/ui/avatar-button";
 import { Badge } from "@/components/ui/badge";
+import { Banner, BannerAvatar, BannerRow } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChoiceCard } from "@/components/ui/choice-card";
@@ -267,6 +269,32 @@ export function UiPreview() {
         <ChoiceCard marker="B" label="Two oxygen atoms" picked={picked === "b"} onPress={() => setPicked("b")} />
         <ChoiceCard marker="C" label="Checked: the right answer" correct />
         <ChoiceCard marker="D" label="Checked: a wrong pick" wrong />
+      </View>
+
+      <View style={{ gap: space[1.5] }}>
+        <Text variant="eyebrow">AvatarButton</Text>
+        <AvatarButtonRow>
+          {["Ana", "Hill School"].map((name, index) => (
+            <AvatarButton accessibilityLabel={name} isNew={index === 0} key={name} name={name} onPress={() => {}}>
+              <Avatar color={AVATAR_COLORS[index].hex} size="lg">
+                <AvatarInitials color="#2f4438">{name[0]}</AvatarInitials>
+              </Avatar>
+            </AvatarButton>
+          ))}
+        </AvatarButtonRow>
+      </View>
+
+      <View style={{ gap: space[4] }}>
+        <Text variant="eyebrow">Banner</Text>
+        <Banner uri={null} />
+        <BannerRow>
+          <BannerAvatar>
+            <Avatar color={AVATAR_COLORS[0].hex} size="lg">
+              <AvatarInitials color="#2f4438">H</AvatarInitials>
+            </Avatar>
+          </BannerAvatar>
+          <Badge variant="notice">New</Badge>
+        </BannerRow>
       </View>
 
       <View style={{ gap: space[1], alignItems: "flex-start" }}>

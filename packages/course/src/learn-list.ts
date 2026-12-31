@@ -142,6 +142,14 @@ const CYRILLIC: Record<string, string> = {
   н: "n", њ: "nj", о: "o", п: "p", р: "r", с: "s", т: "t", ћ: "c", у: "u", ф: "f", х: "h", ц: "c", ч: "c", џ: "dz", ш: "s",
 };
 
+// Whether every word of `query` is in `texts`. An empty one matches all.
+export function matchesSearch(query: string, texts: string[]): boolean {
+  const text = searchable(texts.join(" "));
+  return searchable(query)
+    .split(/\s+/)
+    .every((word) => text.includes(word));
+}
+
 // So "sadrzaj" finds "Sadržaj" and "Садржај".
 function searchable(text: string): string {
   return text
@@ -156,8 +164,7 @@ function searchable(text: string): string {
 // programs come up too, by themselves. A program is also found by its courses
 // that aren't on this device.
 export function searchLearnList({ courses, entries, programs }: LearnList, query: string, filter: LearnFilter): LearnEntry[] {
-  const words = searchable(query).split(/\s+/).filter(Boolean);
-  if (words.length === 0 && filter === "all") return entries;
+  if (query.trim() === "" && filter === "all") return entries;
 
   const everything: LearnEntry[] = [...entries, ...courses.filter(({ programTitle }) => programTitle !== null)];
   const kept = {
@@ -166,11 +173,9 @@ export function searchLearnList({ courses, entries, programs }: LearnList, query
     favorites: everything.filter(({ favorite }) => favorite),
     programs,
   }[filter];
-  const matches = (texts: string[]) => {
-    const text = searchable(texts.join(" "));
-    return words.every((word) => text.includes(word));
-  };
-  return kept.filter((entry) => matches([entry.title, entry.description, ...(entry.kind === "program" ? entry.missingCourseTexts : [])]));
+  return kept.filter((entry) =>
+    matchesSearch(query, [entry.title, entry.description, ...(entry.kind === "program" ? entry.missingCourseTexts : [])]),
+  );
 }
 
 // The course opened last, of those started and not finished. With none in

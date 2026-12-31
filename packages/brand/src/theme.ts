@@ -41,6 +41,9 @@ export const lightTheme = {
   orange: "oklch(0.646 0.222 41.116)",
   purple: "oklch(0.558 0.218 302.3)",
   info: LINK,
+  // Something new: a label, or a dot on a picture. A deeper apricot, for white words.
+  notice: "#c4581c",
+  noticeForeground: "#ffffff",
   border: "#e2dccf",
   input: "#d3ccbc",
   ring: LINK,

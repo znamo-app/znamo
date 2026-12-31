@@ -1,9 +1,11 @@
+import { channelItemIds } from "@znamo/course/channel-contents";
 import { useSyncExternalStore } from "react";
 
 import { hasCourse } from "./courses";
 import i18n from "./i18n";
+import { following } from "./following";
 import { checkImportedProgram } from "./programs";
-import { cancelImport, importCode, type Imported, isCancelled } from "./worker";
+import { cancelImport, importCode, isCancelled } from "./worker";
 
 // Downloads by code, for as long as the profile is open. Kept outside the
 // screens, so leaving a program's page and coming back shows what's still
@@ -11,6 +13,9 @@ import { cancelImport, importCode, type Imported, isCancelled } from "./worker";
 // open the same course twice).
 
 export type Download = { status: "running" } | { message: string; status: "failed" };
+
+// What a download brought.
+export type Imported = { id: string; kind: "channel" | "course" | "program" };
 
 type Running = { promise: Promise<Imported | null>; transferId: string };
 
@@ -36,8 +41,8 @@ export function useDownloads(): Readonly<Record<string, Download>> {
   );
 }
 
-// Downloads a course or program. Null when it was cancelled; a failure is
-// both thrown and shown by `useDownloads`.
+// Downloads a course or program, or follows a channel. Null when it was
+// cancelled; a failure is both thrown and shown by `useDownloads`.
 export function download(code: string): Promise<Imported | null> {
   const already = running.get(code);
   if (already) return already.promise;
@@ -47,11 +52,14 @@ export function download(code: string): Promise<Imported | null> {
   const isCurrent = () => running.get(code)?.transferId === transferId;
   const promise = (async () => {
     try {
-      const imported = await importCode(code, transferId);
-      if (imported.kind === "program") await checkImportedProgram(imported.id);
+      const arrived = await importCode(code, transferId);
+      const manifest = arrived.kind === "program" ? await checkImportedProgram(arrived.id) : null;
       // Made by a newer Znamo, or damaged: say so, rather than seem to do nothing.
-      else if (!(await hasCourse(imported.id))) throw new Error(i18n.t("mobile.import.unreadable"));
+      if (!manifest && !(await hasCourse(arrived.id))) throw new Error(i18n.t("mobile.import.unreadable"));
       if (!isCurrent()) return null;
+      // A program or channel is followed from now on.
+      if (manifest && arrived.kind === "program") following().recordImport({ ...arrived, programId: arrived.id }, channelItemIds(manifest));
+      const imported: Imported = { id: arrived.id, kind: manifest?.kind ?? arrived.kind };
       running.delete(code);
       show(code, null);
       return imported;

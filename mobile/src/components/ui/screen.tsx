@@ -28,6 +28,8 @@ const useStyles = createStyles(({ colors }) => ({
 }));
 
 export type ScreenProps = {
+  // From edge to edge above the content, scrolling with it (a banner).
+  banner?: ReactNode;
   // "center": in the middle of the screen when there's room.
   align?: "top" | "center";
   header?: ReactNode;
@@ -36,7 +38,7 @@ export type ScreenProps = {
   surface?: "frame" | "page" | "squared";
 };
 
-export function Screen({ align = "top", header, footer, children, surface = "frame" }: ScreenProps) {
+export function Screen({ align = "top", banner, header, footer, children, surface = "frame" }: ScreenProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { bottom } = insets;
@@ -49,6 +51,7 @@ export function Screen({ align = "top", header, footer, children, surface = "fra
         contentContainerStyle={[styles.content, isWide && styles.wide, align === "center" && styles.center, !footer && { paddingBottom: space[4] + bottom }]}
         keyboardShouldPersistTaps="handled"
       >
+        {banner && <View style={{ marginHorizontal: isWide ? -space[8] : -space[4], marginTop: -space[4] }}>{banner}</View>}
         {children}
       </ScrollView>
       {footer && <View style={[styles.footer, { paddingBottom: space[3] + bottom }]}>{footer}</View>}

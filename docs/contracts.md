@@ -806,6 +806,9 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
   tells them apart by `/program.json` in the drive and lands it under `programs/`. An
   imported program follows its publisher on its own (no versions to offer): a changed
   drive is mirrored into a copy, validated, and swapped in (`applyProgramUpdate`).
+  The following itself is `packages/course/src/program-following.ts`, shared with the
+  phone, which keeps the same `program-sharing.json` in its profile
+  (`mobile/src/lib/following.ts`).
   The courses a student has seen of it (`seenCourseIds`, in the `program-sharing` store)
   make the rest "New" until they open its page. `programs:peek-course` reads another
   publisher's `course.json` by its code, without importing it, to add the course to a
@@ -829,6 +832,9 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
   `channels:get-for-course` says `verified` only when the followed channel lists the
   course. The channel's name is the name the teacher's courses carry (`publisher.name`),
   so publishing the channel puts their courses online again.
+  The phone follows channels too (SLJ-279, `mobile/src/lib/channels.ts`), but can't have
+  one of its own yet. There `seenCourseIds` also holds the ids of a channel's programs,
+  so a new program is marked "New" too; unfollowing a channel removes its folder.
 - **Stars.** A starred program is kept in the student's progress store, beside the courses
   (`course-progress.json` `programs`, `progress:set-program-favorite`). It shows in the
   sidebar's Favorites and under Home's `:favorites`.
