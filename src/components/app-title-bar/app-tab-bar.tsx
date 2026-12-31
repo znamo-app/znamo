@@ -113,7 +113,6 @@ function AppTabItem({
       onPointerDown={onPointerDown}
       onSelect={() => tabs.activate(tab.id)}
       style={offset ? { transform: `translateX(${offset}px)` } : undefined}
-      title={label}
     >
       {label}
     </WindowTitleBarTab>

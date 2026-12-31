@@ -20,6 +20,7 @@ export function AppSidebarActivity() {
       href="/activity"
       isActive={location.pathname === "/activity"}
       testId="sidebar-activity"
+      title={t("sidebar.activity")}
     >
       <Activity aria-hidden="true" className="h-4 w-4 shrink-0" />
       <span>{t("sidebar.activity")}</span>

@@ -7,7 +7,8 @@ import type { PublisherEntry } from "@znamo/course/publishers";
 import { queryClient } from "@/lib/query-client";
 import { useAppState } from "@/lib/use-app-state";
 
-// Publishers (SLJ-108): the profile's address book of Publisher IDs.
+// The profile's address book of Publisher IDs (SLJ-108). It has no page: it
+// names publishers across the app, and the Invite dialog picks from it.
 
 export function usePublishersQuery() {
   const { locale } = useAppState();
@@ -36,8 +37,8 @@ export function useRemovePublisherMutation() {
 }
 
 // How the app names a publisher: "Ana (4y9dgb89…)" with a name (the label
-// you gave them in Publishers, else the Publisher name a course of theirs
-// carries: `courseName`, or the one Publishers knows), "4y9dgb89…" without.
+// you gave them, else the Publisher name a course of theirs carries:
+// `courseName`, or the one the address book knows), "4y9dgb89…" without.
 // The id is always there: a name proves nothing.
 export function usePublisherDisplay(): (publisherId: string, courseName?: string | null) => string {
   const { t } = useTranslation();

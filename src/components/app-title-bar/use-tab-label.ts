@@ -1,7 +1,6 @@
 import {
   BookOpen,
   CheckCheck,
-  Contact,
   FileText,
   FlaskConical,
   Folder,
@@ -34,7 +33,6 @@ type Match =
 const pages: { icon: LucideIcon; labelKey: string; pattern: string }[] = [
   { icon: Home, labelKey: "sidebar.home", pattern: "/" },
   { icon: Settings, labelKey: "menu.settings", pattern: "/settings" },
-  { icon: Contact, labelKey: "sidebar.publishers", pattern: "/publishers" },
   { icon: BookOpen, labelKey: "sidebar.myCourses", pattern: "/my-courses" },
   { icon: Library, labelKey: "sidebar.myPrograms", pattern: "/my-programs" },
   { icon: Radio, labelKey: "sidebar.myChannel", pattern: "/my-channel" },

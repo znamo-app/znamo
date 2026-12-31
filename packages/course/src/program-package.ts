@@ -128,7 +128,8 @@ export type ProgramSummary = {
   id: string;
   kind: ProgramKind;
   logo: string | null;
-  // An imported program's courses added since the student last opened it.
+  // An imported program's courses (and a channel's programs) added since the
+  // student last opened it.
   newCourseCount: number;
   title: string;
   updatedAt: string;
@@ -339,7 +340,8 @@ export type PublishProgramResult = {
 export type ProgramSharingInfo = {
   code: string | null;
   kind: "imported" | "local";
-  // An imported program's courses added since the student last opened it.
+  // An imported program's courses (and a channel's programs) added since the
+  // student last opened it.
   newCourseIds: string[];
   peers: number | null;
   publishedAt: string | null;

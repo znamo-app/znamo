@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { NameStep } from "@/components/onboarding/name-step";
 import { PersonaAvatar } from "@/components/persona-avatar";
 import { ActionCard, ActionCardTitle } from "@/components/ui/action-card";
@@ -35,10 +36,14 @@ export function ProfilesPage() {
 function ProfilePicker({ onCreate }: { onCreate: () => void }) {
   const { t } = useTranslation();
   const { data: state } = useProfilesStateQuery();
+  const { locale, setLocale } = useAppState();
   const [openingId, setOpeningId] = useState<string | null>(null);
 
   return (
     <div className="flex w-full max-w-205 flex-col items-center gap-8" data-testid="profile-picker">
+      <div className="absolute top-5 right-5">
+        <LanguageSwitcher locale={locale} onLocaleChange={setLocale} />
+      </div>
       <Logo />
       <div className="flex flex-col gap-2 text-center">
         <CardTitle render={<h1 />} size="xl">

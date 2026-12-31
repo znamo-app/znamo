@@ -74,7 +74,8 @@ keys ending in a plural form, and each language has the forms of its own plural 
 `_few` (2–4, 22–24, …), without which i18next shows English for those numbers. The check
 requires exactly those forms in each file. Adding a locale is therefore a five-place change: the JSON
 file and its line in `translations`, the `locales` list, the `detectLocale()` and
-`phoneLocale()` branches, and `src/lib/locale-flags.ts`.
+`phoneLocale()` branches, and its name
+(`src/lib/locale-labels.ts`) and code (`localeCodes`), which don't compile without it.
 
 ## 4. Lesson block markers: known types are checked, unknown types are kept
 
@@ -470,7 +471,7 @@ refuses a course without one, or one whose `driveKey` isn't the code actually us
 is proven only by the version's signature (next paragraph).
 `publisher.name` (optional) is the teacher's Publisher name from Settings, written by the
 worker at every publish when they have one; also a claim, so the app always shows it with
-the Publisher ID ("Ana (4y9dgb89…)"), and a name the student gave them in Publishers
+the Publisher ID ("Ana (4y9dgb89…)"), and a name the student gave them
 takes its place. Programs carry it the same way. A course maintained together carries every
 maintainer's: `maintainers.members[].name`, and the owner's as `publisher.name`. Each
 maintainer's app writes its own into its mailbox (`/profile.json`, `{ name }`), every
@@ -540,8 +541,8 @@ the original owner as `publisher.id`. How it fits together:
   The worker ops are `activity` and `activityTotals` under `CMD.BOARD`, the event
   `EVENT.ACTIVITY_CHANGED` (103). A course's "Collect activity" is a field of the
   moderation list (version 2).
-- **Publishers (SLJ-108):** the profile's address book, `electron/publishers.ts`, through
-  `window.publishers` (`publishers:*` IPC). It derives entries from the followed courses
+- **The address book (SLJ-108):** the publishers a profile knows, `electron/publishers.ts`,
+  through `window.publishers` (`publishers:*` IPC). It has no page (SLJ-283). It derives entries from the followed courses
   and programs and the maintainers state; renaming fields there changes what it lists.
 - **Mailboxes:** each maintainer has a mailbox drive per course (`/members.json` from the
   owner, `/proposal.json`, `/approvals/<hash>.json`, `/changes-requested/<hash>.json`) that
@@ -1021,7 +1022,9 @@ and **only the page's `PageBody` scrolls** — the window never does. Rules that
   (macOS, centred in the bar) in `main.ts` must match `--app-titlebar-height` in
   [src/index.css](../src/index.css:1). The desktop sidebar container is `fixed` between
   `--app-titlebar-height` and `--app-statusbar-height`, so both variables must stay the
-  real heights of those rows.
+  real heights of those rows. The app's own sidebar (`AppSidebar`) goes down to the
+  window's edge instead, so your name and the language sit at the bottom: it covers the
+  status bar's start, so put nothing there on its pages.
 - **Pages render inside `PagePanel` and scroll only through `PageBody`.** Use `<Page>`
   ([src/components/page/page.tsx](../src/components/page/page.tsx:1)), which adds the
   toolbar and the `PageBody`. Nothing should size itself to `100vh`/`min-h-screen` or use

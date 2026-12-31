@@ -7,12 +7,14 @@ import { cn } from "@/lib/utils"
 // corner, or after an explorer item. `warning` (amber): something to do
 // (e.g. "your identity isn't backed up"); `destructive` (red): something
 // missing (e.g. a title not written in one of the course's languages).
+// `notice` (dark orange): something new to see (e.g. on a channel).
 // Decorative: say what it means in the labelled element it marks, or a tooltip.
 const indicatorDotVariants = cva("inline-block size-2 shrink-0 rounded-full ring-2 ring-sidebar", {
   variants: {
     tone: {
       warning: "bg-warning",
       destructive: "bg-destructive",
+      notice: "bg-notice",
     },
   },
   defaultVariants: { tone: "warning" },

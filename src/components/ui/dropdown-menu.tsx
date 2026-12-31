@@ -80,6 +80,42 @@ function DropdownMenuLabel({
   )
 }
 
+// What the menu is about, above its items: a picture, then a title and a line
+// below it in a `DropdownMenuHeaderContent`.
+function DropdownMenuHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dropdown-menu-header"
+      className={cn("flex min-w-0 items-center gap-2.5 px-1.5 py-2", className)}
+      {...props}
+    />
+  )
+}
+
+function DropdownMenuHeaderContent({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="dropdown-menu-header-content" className={cn("min-w-0 flex-1", className)} {...props} />
+}
+
+function DropdownMenuHeaderTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dropdown-menu-header-title"
+      className={cn("font-heading text-base/6 font-bold wrap-anywhere", className)}
+      {...props}
+    />
+  )
+}
+
+function DropdownMenuHeaderDescription({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="dropdown-menu-header-description"
+      className={cn("text-xs text-muted-foreground", className)}
+      {...props}
+    />
+  )
+}
+
 function DropdownMenuItem({
   className,
   inset,
@@ -262,6 +298,10 @@ export {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuGroup,
+  DropdownMenuHeader,
+  DropdownMenuHeaderContent,
+  DropdownMenuHeaderDescription,
+  DropdownMenuHeaderTitle,
   DropdownMenuLabel,
   DropdownMenuItem,
   DropdownMenuCheckboxItem,

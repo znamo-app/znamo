@@ -1299,6 +1299,11 @@ students who followed it can seed the new drive from their old copy (`copyProlog
 
 ### Publishers: an address book of Publisher IDs (SLJ-108, 2026-10-12)
 
+**The page is gone since SLJ-283 (2026-12-31):** a publisher's channel shows who they are
+and what they made. The address book itself stays, behind the names shown across the app
+and the Invite dialog, which is now where someone is remembered by a name, renamed and
+removed. "Publishers" below means the page as it was, or the address book.
+
 - **What:** a "Publishers" page, its own sidebar section below Favorites, for teachers
   and students alike. It lists the people and groups the profile knows by their
   Publisher ID. Each row: the id shortened ("4y9dgb89…") with a button copying it whole,
@@ -1383,8 +1388,7 @@ students who followed it can seed the new drive from their old copy (`copyProlog
 
 - **What:** each teacher has a channel (My channel, in the sidebar): a name, description,
   logo, banner and colors, the courses they show on it (newest first) and their programs.
-  Students open it from a course's page or from Publishers ("Open channel", on the
-  row of a publisher whose course names a channel), see what's on it, get courses
+  Students open it from a course's page, see what's on it, get courses
   and programs from it, and follow it (Home → Channels; changes arrive on their own, new
   courses marked New, as in a program).
 - **Built on programs:** a channel is a program marked `kind: "channel"`, so it reuses the

@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppFrameStatusBar } from "@/components/app-frame/app-frame-status-bar";
 import { AppStatusBarProvider } from "@/components/app-frame/app-status-bar-provider";
@@ -33,7 +33,6 @@ import { ActivityPage } from "@/pages/activity-page";
 import { MyProgramsPage } from "@/pages/my-programs-page";
 import { ApprovalReviewPage } from "@/pages/approval-review-page";
 import { ApprovalsPage } from "@/pages/approvals-page";
-import { PublishersPage } from "@/pages/publishers-page";
 import { ProgramEditorPage } from "@/pages/program-editor-page";
 import { ProgramPage } from "@/pages/program-page";
 import { ProgramThemeScope } from "@/components/programs/program-theme-scope";
@@ -80,7 +79,8 @@ const AppRoutes = () => {
           <Route element={<ProgramPage />} path="/programs/:programId" />
           {/* A channel (SLJ-31) is stored as a program, and shown by the same page. */}
           <Route element={<ProgramPage />} path="/channels/:programId" />
-          <Route element={<PublishersPage />} path="/publishers" />
+          {/* A page until SLJ-283: a saved tab may still be on it. */}
+          <Route element={<Navigate replace to="/" />} path="/publishers" />
           {/* Teacher-only pages; see RoleRoute. */}
           <Route element={<RoleRoute roles="teacher" />}>
             <Route element={<MyCoursesPage />} path="/my-courses" />

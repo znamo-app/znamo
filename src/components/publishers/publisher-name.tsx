@@ -4,7 +4,7 @@ import type { CoursePublisher } from "@znamo/course/publishers";
 import { usePublisherDisplay } from "@/lib/publishers-queries";
 
 // Who made something, the same way everywhere: "Ana (4y9dgb89…)" with a name
-// (the one you gave them in Publishers, else the one their course or program
+// (the one you gave them, else the one their course or program
 // carries: `name`), "4y9dgb89…" without. The full Publisher ID on hover: a
 // name proves nothing, the ID is who they are.
 export function PublisherName({

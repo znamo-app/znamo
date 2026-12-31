@@ -18,7 +18,7 @@ import { PublishedBy } from "@/components/publishers/publisher-name";
 import type { CourseUpdateInfo } from "@znamo/course/sharing";
 import { formatShortDate } from "@/lib/format-date";
 import { useAppState } from "@/lib/use-app-state";
-import { getLocaleFlag } from "@/lib/locale-flags";
+import { localeCodesText } from "@znamo/course/locale";
 import { useNewTabLink } from "@/lib/use-new-tab-link";
 
 type CourseCardProps = {
@@ -39,7 +39,7 @@ type CourseCardProps = {
 
 export function CourseCard({ compact = false, course, href, leading, progress, update }: CourseCardProps) {
   const { t } = useTranslation();
-  // An imported course's publisher (SLJ-108): their name in Publishers, else the short id.
+  // An imported course's publisher (SLJ-108): the name you gave them, else the short id.
   const progressLabel = useCourseProgressLabel(progress?.summary, progress?.isStarted ?? false);
   const { locale } = useAppState();
   const newTabLink = useNewTabLink(href);
@@ -110,13 +110,7 @@ export function CourseCard({ compact = false, course, href, leading, progress, u
             {!compact && (
             <Badge className="max-w-full" variant="secondary">
               <span aria-label={t("courseSearch.localesLabel")}>
-                {[
-                  ...new Set(
-                    course.supportedLocales.map(
-                      (supportedLocale) => getLocaleFlag(supportedLocale),
-                    ),
-                  ),
-                ].join(" ")}
+                {localeCodesText(course.supportedLocales)}
               </span>
             </Badge>
             )}

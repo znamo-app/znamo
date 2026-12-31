@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { GeneratedLocaleNotice } from "@/components/generated-locale-notice";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Locale } from "@/lib/i18n";
-import { getLocaleFlag } from "@/lib/locale-flags";
 import {
   isGeneratedLocale,
   useGeneratedSerbianLocale,
@@ -38,9 +37,6 @@ export function LocaleTabsList({
     <TabsList aria-label="Course locales" className="flex-wrap">
       {locales.map((locale) => (
         <TabsTrigger key={locale} value={locale}>
-          <span className="text-base leading-none">
-            {getLocaleFlag(locale)}
-          </span>
           <span>{getLocaleLabel(locale, t)}</span>
           {!isGeneratedLocale(generatedLocale, locale) &&
             getIsIncomplete?.(locale) && (

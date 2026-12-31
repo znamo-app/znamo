@@ -68,6 +68,7 @@ import {
   uploadProgramImage,
 } from './program-paths'
 import { createProgramSharing, type ProgramSharingState } from './program-sharing'
+import { followedItemIds } from '@znamo/course/channel-contents'
 import { isProgramManifest, localizeProgram, programCourseFromManifest, type PeekCourseResult, type ProgramManifest } from '@znamo/course/program-package'
 import { createCourseSharing, type CourseSharing, type CourseSharingState } from './course-sharing'
 import { createChannels, describeForStudent, type ChannelsService } from './channels'
@@ -1539,7 +1540,7 @@ ipcMain.handle('programs:get-sharing', async (_event, programId: unknown) => {
   const program = await readProgram(programId)
   return profile.programSharing.getInfo(
     programId,
-    program.courses.map((course) => course.courseId),
+    followedItemIds(program),
   )
 })
 
@@ -1549,7 +1550,7 @@ ipcMain.handle('programs:mark-seen', async (_event, programId: unknown) => {
   const program = await readProgram(programId)
   profile.programSharing.markSeen(
     programId,
-    program.courses.map((course) => course.courseId),
+    followedItemIds(program),
   )
 })
 
@@ -2020,7 +2021,7 @@ function startImport(opened: ProfileServices, code: string, transferId: string):
       const program = await readProgram(result.programId)
       opened.programSharing.recordImport(
         result,
-        program.courses.map((course) => course.courseId),
+        followedItemIds(program),
       )
       return { programId: result.programId }
     }

@@ -52,3 +52,9 @@ export function searchChannelItems(items: ChannelItem[], query: string, filter: 
       matchesSearch(query, [item.title, item.description, ...(item.here?.kind === "program" ? item.here.missingCourseTexts : [])]),
   );
 }
+
+// What a student can find new in something they follow: a program's courses,
+// or all that's on a channel.
+export function followedItemIds(manifest: ProgramManifest): string[] {
+  return manifest.kind === "channel" ? channelItemIds(manifest) : manifest.courses.map(({ courseId }) => courseId);
+}

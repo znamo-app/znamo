@@ -27,7 +27,9 @@ The app wears Znamo's brand (SLJ-266): green, paper and three light accents, Man
 - **`font-heading`** comes with the components that hold a title (`CardTitle`, `DialogTitle`, …). `CardTitle` is a `div`: where it heads the page, pass `render={<h1 />}`.
 - **Full-screen moments** (onboarding, the profile picker) are built from `PaperBackdrop`, `SplitCard`, `Logo` and `CardTitle size="xl"`. The squared paper stays off working screens, where its lines compete with the content.
 - **A choice as a card:** `ActionCard` is one button that takes you on; `RadioCard`, in a `RadioGroup`, picks one of several to confirm. A student's answers are `ChoiceCard`s.
-- **A person's picture** is an `Avatar` with an `AvatarFigure`; for a profile's avatar (character, own picture or initials) use `PersonaAvatar`, and `AvatarPicker` to choose it.
+- **A person's picture** is an `Avatar` with an `AvatarFigure`; for a profile's avatar (character, own picture or initials) use `PersonaAvatar`, and `AvatarPicker` to choose it. A channel's is `ChannelAvatar`: its picture, or its first letter in the same color as on the phone.
+- **Languages have no flags** (SLJ-283): a flag is a country, and both Serbian scripts would get the same one. Write the language's own name (`localeLabelKeys`), or its code where that doesn't fit (`localeCodes`: EN, SR, СР).
+- **Names that may be cut short with "…"** show in full on hover and on keyboard focus: `OverflowTooltip`, not a `title`, which the keyboard never shows.
 
 ## Page structure
 

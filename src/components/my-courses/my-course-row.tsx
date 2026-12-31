@@ -6,7 +6,7 @@ import { CourseStatusIcon } from "@/components/my-courses/course-status-icon";
 import type { CourseSummary } from "@znamo/course/course-package";
 import type { Locale } from "@/lib/i18n";
 import { formatShortDate } from "@/lib/format-date";
-import { getLocaleFlag } from "@/lib/locale-flags";
+import { localeCodesText } from "@znamo/course/locale";
 import { useNewTabLink } from "@/lib/use-new-tab-link";
 
 type MyCourseRowProps = {
@@ -26,8 +26,8 @@ export function MyCourseRow({ course, locale }: MyCourseRowProps) {
       <ListRowLink render={<Link to={`/drafts/${course.id}`} {...newTabLink} />}>{course.title}</ListRowLink>
       {/* Fixed-width, right-aligned columns, so every row's columns line up
           whatever the text width ("Oct 1" vs "Sep 29"), like Linear. */}
-      <ListRowMeta align="end" aria-label={t("courseSearch.localesLabel")} className="w-14">
-        {[...new Set(course.supportedLocales.map((supportedLocale) => getLocaleFlag(supportedLocale)))].join(" ")}
+      <ListRowMeta align="end" aria-label={t("courseSearch.localesLabel")} className="w-16">
+        {localeCodesText(course.supportedLocales)}
       </ListRowMeta>
       <ListRowMeta align="end" className="w-12">
         {course.publishedVersion ?? course.version}

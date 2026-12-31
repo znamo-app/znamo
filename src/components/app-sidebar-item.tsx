@@ -10,6 +10,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { OverflowTooltip } from "@/components/ui/overflow-tooltip";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { useOptionalAppTabs } from "@/lib/use-app-tabs";
 import { useNewTabLink } from "@/lib/use-new-tab-link";
@@ -22,6 +23,7 @@ export function AppSidebarItem({
   children,
   href,
   isActive,
+  label,
   onUnfavorite,
   testId,
   title,
@@ -31,10 +33,13 @@ export function AppSidebarItem({
   children: ReactNode;
   href: string;
   isActive: boolean;
+  // Read out instead of the name, when a badge says something only by its look.
+  label?: string;
   // A favorite's star, taken off from the menu.
   onUnfavorite?: () => void;
   testId?: string;
-  title?: string;
+  // Its whole name, shown when the sidebar has to cut it short.
+  title: string;
 }) {
   const { t } = useTranslation();
   const tabs = useOptionalAppTabs();
@@ -44,9 +49,13 @@ export function AppSidebarItem({
     <SidebarMenuItem data-testid={testId}>
       <ContextMenu>
         <ContextMenuTrigger className="contents">
-          <SidebarMenuButton isActive={isActive} render={<Link to={href} {...newTabLink} />} title={title}>
+          <OverflowTooltip
+            content={title}
+            render={<SidebarMenuButton aria-label={label} isActive={isActive} render={<Link to={href} {...newTabLink} />} />}
+            side="right"
+          >
             {children}
-          </SidebarMenuButton>
+          </OverflowTooltip>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-52">
           <ContextMenuItem onClick={() => tabs?.open(href)}>

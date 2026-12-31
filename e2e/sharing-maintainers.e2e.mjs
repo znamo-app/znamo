@@ -63,10 +63,36 @@ describe('a course maintained by two teachers', () => {
     const markoPublisherId = await marko.evaluate(() => window.sharing.getCreatorKey())
     await ana.click('[data-testid="invite-maintainer"]')
     await ana.fill('[data-testid="maintainer-invitee"]', markoPublisherId)
+    await ana.fill('[data-testid="maintainer-save-as"]', 'Mrako')
     await ana.click('[data-testid="create-maintainer-invite"]')
     await waitFor(ana, () => Boolean(document.querySelector('[data-testid="maintainer-invite-code"]')?.value))
     const code = await ana.inputValue('[data-testid="maintainer-invite-code"]')
     await ana.getByRole('button', { name: 'Done' }).click()
+
+    // Remembered by the name she gave him (SLJ-108): picked by it next time,
+    // renamed, and removed, all from the invite.
+    const picker = ana.locator('[data-testid="publisher-picker"]')
+    const invitee = ana.locator('[data-testid="maintainer-invitee"]')
+    const pick = async (name) => {
+      await picker.click()
+      await ana.getByRole('option', { name }).click()
+      await expect.poll(() => invitee.inputValue()).toBe(markoPublisherId)
+    }
+    await ana.click('[data-testid="invite-maintainer"]')
+    await pick(/Mrako/)
+    await ana.click('[data-testid="publisher-edit"]')
+    expect(await ana.inputValue('[data-testid="publisher-id"]')).toBe(markoPublisherId)
+    await ana.fill('[data-testid="publisher-label"]', 'Marko')
+    await ana.click('[data-testid="publisher-save"]')
+    await expect.poll(() => picker.textContent()).toContain(`Marko (${markoPublisherId.slice(0, 8)}…)`)
+    await ana.click('[data-testid="publisher-edit"]')
+    await ana.click('[data-testid="publisher-remove"]')
+    await expect.poll(() => invitee.inputValue()).toBe('')
+    expect(await ana.evaluate(() => window.publishers.list('en'))).toEqual([])
+    await ana.keyboard.press('Escape')
+    await invitee.waitFor({ state: 'hidden' })
+    // Back in the list, for what follows.
+    await ana.evaluate((publisherId) => window.publishers.save({ label: 'Marko', publisherId }), markoPublisherId)
 
     // Marko joins from My courses.
     await marko.evaluate(() => {
@@ -168,7 +194,7 @@ describe('a course maintained by two teachers', () => {
       .toBe(sharedKey)
     const markoCourse = (await marko.evaluate(() => window.courses.list('en'))).find((course) => course.id === ids.courseId)
     expect(markoCourse).toMatchObject({ distribution: 'local', title: 'E2E Co-maintained Course' })
-    // SLJ-108: each knows the other in Publishers, from the course they maintain together.
+    // SLJ-108: each knows the other, from the course they maintain together.
     const markoId = await marko.evaluate(() => window.sharing.getCreatorKey())
     const anaPublishers = await ana.evaluate(() => window.publishers.list('en'))
     expect(anaPublishers.find((entry) => entry.publisherId === markoId)?.sources).toContainEqual(

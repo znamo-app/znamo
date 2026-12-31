@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import type { CourseSummary } from "@znamo/course/course-package";
 import { useCoursesQuery } from "@/lib/course-queries";
 import type { Locale } from "@/lib/i18n";
-import { getLocaleFlag } from "@/lib/locale-flags";
+import { localeCodesText } from "@znamo/course/locale";
 import { localizeProgram, type ProgramCourse, type ProgramCourseSnapshot } from "@znamo/course/program-package";
 
 // The program's courses, in order (SLJ-32): add one of your own courses, or
@@ -91,7 +91,7 @@ export function ProgramCoursesEditor({
                       {t("programSharing.courseNotPublished")}
                     </ListRowMeta>
                   )}
-                  <ListRowMeta>{entry.snapshot.supportedLocales.map(getLocaleFlag).join(" ")}</ListRowMeta>
+                  <ListRowMeta>{localeCodesText(entry.snapshot.supportedLocales)}</ListRowMeta>
                   <ListRowActions>
                     <Button
                       aria-label={t("programs.moveUp")}

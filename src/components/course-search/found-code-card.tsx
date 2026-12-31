@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/c
 import { PropertyList, PropertyRow } from "@/components/ui/property-list";
 import { getContentRatingLabelKey } from "@znamo/course/course-utils";
 import { isLocale, type Locale } from "@/lib/i18n";
-import { getLocaleFlag } from "@/lib/locale-flags";
+import { localeCodesText } from "@znamo/course/locale";
 import type { ContentRating } from "@znamo/course/course-package";
 import type { FoundCode } from "@znamo/course/sharing";
 import { transferErrorText } from "@/lib/transfer-errors";
@@ -69,7 +69,7 @@ export function FoundCodeCard({
             {found.version && <PropertyRow label={t("importCourse.find.version")}>{found.version}</PropertyRow>}
             {languages.length > 0 && (
               <PropertyRow label={t("importCourse.find.languages")}>
-                {[...new Set(languages.map(getLocaleFlag))].join(" ")}
+                {localeCodesText(languages)}
               </PropertyRow>
             )}
             {found.contentRating && CONTENT_RATINGS.includes(found.contentRating) && (
