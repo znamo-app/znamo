@@ -7,7 +7,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { ImportButton } from "@/components/import-button";
-import { ProfileAvatar } from "@/components/profile-avatar";
+import { ProfileMenu } from "@/components/profile-menu";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmptyState, EmptyStateActions, EmptyStateDescription, EmptyStateTitle } from "@/components/ui/empty-state";
@@ -52,7 +52,7 @@ export default function LearnScreen() {
               </Button>
             )}
             <ImportButton />
-            {profile && <ProfileAvatar profile={profile} />}
+            <ProfileMenu />
           </ScreenHeaderActions>
         </ScreenHeader>
       }

@@ -2505,7 +2505,19 @@
     "programs": {
       "emptyTitle": "No programs yet",
       "emptyDescription": "A program is a set of courses to take in order, from one teacher.",
-      "importButton": "Import a program"
+      "importButton": "Import a program",
+      "loadFailed": "Your programs couldn't be read: {{message}}",
+      "notFound": "This program isn't on this phone.",
+      "courses": "Courses",
+      "courseCount": "Courses: {{count}}",
+      "noCourses": "This program has no courses yet.",
+      "here": "On this phone: {{here}} of {{total}}",
+      "notPublished": "Not published yet",
+      "get": "Get",
+      "getCourse": "Get: {{course}}",
+      "getting": "Downloading, or waiting for someone who has it…",
+      "cancelGet": "Stop downloading: {{course}}",
+      "getFailed": "Couldn't get it: {{message}}"
     },
     "channels": {
       "emptyTitle": "No channels yet",
@@ -2525,7 +2537,7 @@
       "codePlaceholder": "Paste the code or link",
       "codeInvalid": "This isn't a Znamo code or link. Check that you copied all of it.",
       "find": "Find",
-      "finding": "Finding the course among those sharing it…",
+      "finding": "Finding it among those sharing it…",
       "kindCourse": "Course",
       "untitled": "Untitled",
       "publishedBy": "Published by {{publisher}}",
@@ -2537,17 +2549,23 @@
       "outline": "What's in it",
       "moreLessons": "More lessons: {{count}}",
       "sharing": "Sharing it now: {{count}}",
-      "tooBig": "This course is too big to download.",
+      "tooBig": "This is too big to download.",
       "large": "This is a large download ({{size}}). Make sure that's what you expected.",
       "nobodyOnline": "Nobody sharing this code is online right now. Try again when your teacher's Znamo is open.",
       "notZnamo": "This code isn't a Znamo course, program or channel.",
-      "programNotYet": "This is a program. Programs can't be imported on the phone yet, only courses.",
       "lookupFailed": "Couldn't look it up: {{message}}",
       "tryAgain": "Try again",
       "scanAgain": "Scan again",
       "importButton": "Import course",
-      "importing": "Downloading the course…",
-      "failed": "Import failed: {{message}}"
+      "importing": "Downloading…",
+      "failed": "Import failed: {{message}}",
+      "kindProgram": "Program",
+      "channelNotYet": "This is a channel. Channels can't be opened on the phone yet, only courses and programs.",
+      "importProgram": "Import program",
+      "alreadyHere": "This is already on your phone.",
+      "open": "Open",
+      "cancel": "Cancel",
+      "unreadable": "it arrived, but this version of Znamo can't read it"
     },
     "course": {
       "back": "Back",
@@ -2619,6 +2637,21 @@
       "wordTypesHelpOne": "Tap a word to mark it, and again to unmark it.",
       "wordTypesHelpMany": "Tap a word to mark it. Each tap after that changes its type, then unmarks it.",
       "wordUnmarked": "not marked"
+    },
+    "profile": {
+      "menu": "Your profile",
+      "closeMenu": "Close the menu",
+      "edit": "Edit profile",
+      "switch": "Switch profile",
+      "logOut": "Log out",
+      "logOutHint": "Your courses stay on this device.",
+      "chooseTitle": "Who’s learning?",
+      "chooseDescription": "Each profile has its own courses and settings.",
+      "new": "New profile",
+      "newHint": "Starts the welcome steps",
+      "openFailed": "This profile couldn't be opened: {{message}}",
+      "save": "Save",
+      "avatar": "Avatar"
     }
   },
   "seeders": {

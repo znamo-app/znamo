@@ -6,8 +6,10 @@ import { createProfileId, parseProfileFile, PROFILE_FOLDER_PATTERN, type Profile
 
 import { documentPath } from "./paths";
 
-// The person using the phone (SLJ-272). Everything the app keeps for them is
+// The people using this device (SLJ-272). Everything the app keeps for one is
 // in one folder, laid out like the desktop's (SLJ-57):
+//
+//   profiles/last.json   whose profile opens at the next start
 //
 //   profiles/<slug>-<16 characters>/
 //     profile.json       name, avatar (@znamo/profile, the desktop's format)
@@ -15,8 +17,8 @@ import { documentPath } from "./paths";
 //     preferences.json   student or teacher
 //     courses/ programs/ p2p/ p2p-gated/ p2p-boards/
 //
-// One profile per phone: a phone has one owner, unlike a school's computer.
-// The folder is there so more could come later without moving anything.
+// One is open at a time. Going from one to another also stops the P2P worker
+// and the downloads: src/lib/switch-profile.ts, which screens use.
 
 export type Profile = {
   avatarColor: string | null;
@@ -29,6 +31,7 @@ export type Profile = {
 };
 
 const PICTURE_FILE = "avatar.webp";
+const LAST_FILE = "last.json";
 
 // What versions before profiles kept directly in the documents folder.
 const DATA_BEFORE_PROFILES = ["courses", "programs", "p2p", "p2p-gated", "p2p-boards"];
@@ -36,17 +39,28 @@ const DATA_BEFORE_PROFILES = ["courses", "programs", "p2p", "p2p-gated", "p2p-bo
 const profilesFolder = () => new Directory(Paths.document, "profiles");
 
 let current: Profile | null = null;
+// Everyone's, oldest first; read again whenever one opens, closes or changes.
+let everyone: Profile[] = [];
 const listeners = new Set<() => void>();
 
-// The open profile, or null before the first start's setup.
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function changed(): void {
+  everyone = readProfiles();
+  for (const listener of listeners) listener();
+}
+
+// The open profile, or null while nobody's is (the first start, or "Who's
+// learning?").
 export function useProfile(): Profile | null {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => current,
-  );
+  return useSyncExternalStore(subscribe, () => current);
+}
+
+export function useProfiles(): Profile[] {
+  return useSyncExternalStore(subscribe, () => everyone);
 }
 
 // A folder of the open profile, as a plain path. Only once there's a profile:
@@ -56,16 +70,33 @@ export function profilePath(name: string): string {
   return `${documentPath()}/profiles/${current.id}/${name}`;
 }
 
-// Opens the phone's profile, if it has been set up. Called once, before the
+// Opens the profile used last, if it wasn't logged out. Called once, before the
 // first screen, so it reads synchronously.
-export function openProfile(): void {
-  if (current || !profilesFolder().exists) return;
-  const found = profilesFolder()
-    .list()
-    .flatMap((entry) => (entry instanceof Directory ? (readProfile(entry) ?? []) : []))
-    // Never more than one today; if there were, the oldest is the owner's.
-    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))[0];
-  if (found) open(found.profile);
+export function openLastProfile(): void {
+  if (current) return;
+  everyone = readProfiles();
+  const last = readLast();
+  // Nothing noted (a version from before there could be several): the only one.
+  const id = last === undefined && everyone.length === 1 ? everyone[0].id : last;
+  if (everyone.some((profile) => profile.id === id)) openProfile(id as string);
+}
+
+export function openProfile(id: string): void {
+  const profile = readProfiles().find((one) => one.id === id);
+  if (!profile) throw new Error("This profile is gone");
+  adoptDataBeforeProfiles(new Directory(profilesFolder(), id));
+  writeLast(id);
+  current = profile;
+  changed();
+}
+
+// `ask`: at the next start too, ask who's learning (Log out). Without it that
+// start opens this profile again, unless another was opened meanwhile.
+export function closeProfile({ ask }: { ask: boolean }): void {
+  if (!current) return;
+  if (ask) writeLast(null);
+  current = null;
+  changed();
 }
 
 export function createProfile({ avatarColor, id, name, persona, picture, role }: Profile): void {
@@ -73,24 +104,37 @@ export function createProfile({ avatarColor, id, name, persona, picture, role }:
   folder.create({ idempotent: true, intermediates: true });
   const file: ProfileFile = { avatarColor, createdAt: new Date().toISOString(), name, persona };
   writeText(folder, "preferences.json", JSON.stringify({ role }, null, 2));
-  const ownPicture = new File(folder, PICTURE_FILE);
-  if (picture) new File(picture).copySync(ownPicture, { overwrite: true });
+  if (picture) copyPicture(picture, folder);
   // Last: a folder without it isn't a profile, so stopping halfway leaves
   // the setup to start again rather than half a person.
   writeText(folder, "profile.json", JSON.stringify(file, null, 2));
-  open({ avatarColor, id, name, persona, picture: picture && ownPicture.uri, role });
+  openProfile(id);
+}
+
+// The open profile's own name and looks. Its id, and so its folder, stays.
+export function updateProfile({ avatarColor, name, persona, picture }: Pick<Profile, "avatarColor" | "name" | "persona" | "picture">): void {
+  if (!current) throw new Error("No profile is open");
+  const folder = new Directory(profilesFolder(), current.id);
+  const saved = parseProfileFile(readText(folder, "profile.json") ?? "");
+  if (!saved) throw new Error("This profile is gone");
+  if (picture && picture !== current.picture) copyPicture(picture, folder);
+  const file: ProfileFile = { avatarColor, createdAt: saved.createdAt, name, persona };
+  writeText(folder, "profile.json", JSON.stringify(file, null, 2));
+  current = readProfile(folder)?.profile ?? current;
+  changed();
+}
+
+// Copied beside the old one first, then renamed into place.
+function copyPicture(address: string, folder: Directory): void {
+  const temporary = new File(folder, `${PICTURE_FILE}.tmp`);
+  new File(address).copySync(temporary, { overwrite: true });
+  temporary.moveSync(new File(folder, PICTURE_FILE), { overwrite: true });
 }
 
 // The folder's random part only has to differ between profiles; it guards
 // nothing, so Math.random will do (Hermes has no crypto.getRandomValues).
 export function newProfileId(name: string): string {
   return createProfileId(name, (length) => Uint8Array.from({ length }, () => Math.floor(Math.random() * 256)));
-}
-
-function open(profile: Profile): void {
-  adoptDataBeforeProfiles(new Directory(profilesFolder(), profile.id));
-  current = profile;
-  for (const listener of listeners) listener();
 }
 
 // Courses imported before the phone had profiles become this person's. Each
@@ -105,6 +149,30 @@ function adoptDataBeforeProfiles(folder: Directory): void {
   }
 }
 
+function readProfiles(): Profile[] {
+  if (!profilesFolder().exists) return [];
+  return profilesFolder()
+    .list()
+    .flatMap((entry) => (entry instanceof Directory ? (readProfile(entry) ?? []) : []))
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+    .map(({ profile }) => profile);
+}
+
+// The profile to open at the next start: null to ask, undefined if nothing
+// (readable) says.
+function readLast(): string | null | undefined {
+  try {
+    const { id } = JSON.parse(readText(profilesFolder(), LAST_FILE) ?? "") as { id?: unknown };
+    return typeof id === "string" || id === null ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeLast(id: string | null): void {
+  writeText(profilesFolder(), LAST_FILE, JSON.stringify({ id }));
+}
+
 function readProfile(folder: Directory): { createdAt: string; profile: Profile } | null {
   if (!PROFILE_FOLDER_PATTERN.test(folder.name)) return null;
   const file = parseProfileFile(readText(folder, "profile.json") ?? "");
@@ -112,8 +180,14 @@ function readProfile(folder: Directory): { createdAt: string; profile: Profile }
   const picture = new File(folder, PICTURE_FILE);
   return {
     createdAt: file.createdAt,
-    profile: { avatarColor: file.avatarColor, id: folder.name, name: file.name, persona: file.persona, picture: picture.exists ? picture.uri : null, role: readRole(folder) },
+    profile: { avatarColor: file.avatarColor, id: folder.name, name: file.name, persona: file.persona, picture: pictureAddress(picture), role: readRole(folder) },
   };
+}
+
+// With when it was saved: the system keeps pictures by their address, and would
+// go on showing the old one after it's replaced.
+function pictureAddress(picture: File): string | null {
+  return picture.exists ? `${picture.uri}?v=${picture.modificationTime ?? 0}` : null;
 }
 
 function readRole(folder: Directory): UserRole {

@@ -11,6 +11,7 @@ import { View } from "react-native";
 import { ActionCard, ActionCardContent, ActionCardDescription, ActionCardIcon, ActionCardTitle } from "@/components/ui/action-card";
 import { Alert, AlertContent, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Avatar, AvatarFigure, AvatarInitials } from "@/components/ui/avatar";
+import { AvatarTile, AvatarTileDescription, AvatarTileGrid, AvatarTileTitle } from "@/components/ui/avatar-tile";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,7 @@ import { Icon } from "@/components/ui/icon";
 import { Input } from "@/components/ui/input";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Logo, Wordmark } from "@/components/ui/logo";
+import { Menu, MenuContent, MenuHeader, MenuItem, MenuItemContent, MenuItemDescription, MenuItemTitle, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import { Progress } from "@/components/ui/progress";
 import { RadioRow, RadioSwatch } from "@/components/ui/radio-swatch";
 import { SplitScreenContent, SplitScreenHeader, SplitScreenMedia } from "@/components/ui/split-screen";
@@ -154,21 +156,49 @@ export function UiPreview() {
       </View>
 
       <View style={{ gap: space[3] }}>
-        <Text variant="eyebrow">Avatar · RadioSwatch · ActionCard</Text>
+        <Text variant="eyebrow">Avatar · AvatarTile · Menu · RadioSwatch · ActionCard</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space[3] }}>
-          <Avatar color={color} size="xl">
+          <Avatar color={color} size="2xl">
             <AvatarFigure source={PERSONAS[1].image} />
           </Avatar>
           <Avatar color={color} size="lg">
             <AvatarInitials color="#2f4438">AP</AvatarInitials>
           </Avatar>
-          <Avatar color={color}>
-            <AvatarInitials color="#2f4438">AP</AvatarInitials>
-          </Avatar>
+          <Menu>
+            <MenuTrigger accessibilityLabel="Menu">
+              <Avatar color={color}>
+                <AvatarInitials color="#2f4438">AP</AvatarInitials>
+              </Avatar>
+            </MenuTrigger>
+            <MenuContent closeLabel="Close">
+              <MenuHeader>
+                <MenuItemContent>
+                  <MenuItemTitle>Ana</MenuItemTitle>
+                  <MenuItemDescription>Teacher</MenuItemDescription>
+                </MenuItemContent>
+              </MenuHeader>
+              <MenuSeparator />
+              <MenuItem onPress={() => {}}>
+                <Icon as={BookOpen} />
+                <MenuItemContent>
+                  <MenuItemTitle>Item</MenuItemTitle>
+                </MenuItemContent>
+              </MenuItem>
+            </MenuContent>
+          </Menu>
           <Avatar size="lg" variant="empty">
             <Icon as={ImageUp} tone="muted" />
           </Avatar>
         </View>
+        <AvatarTileGrid>
+          <AvatarTile onPress={() => {}}>
+            <Avatar color={color} size="xl">
+              <AvatarFigure source={PERSONAS[1].image} />
+            </Avatar>
+            <AvatarTileTitle>Ana</AvatarTileTitle>
+            <AvatarTileDescription>Teacher</AvatarTileDescription>
+          </AvatarTile>
+        </AvatarTileGrid>
         <RadioRow accessibilityLabel="Colour">
           {AVATAR_COLORS.map(({ hex }) => (
             <RadioSwatch accessibilityLabel={hex} checked={hex === color} color={hex} key={hex} onPress={() => setColor(hex)} />

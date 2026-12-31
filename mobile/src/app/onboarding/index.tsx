@@ -1,18 +1,16 @@
-import { useLinkingURL } from "expo-linking";
 import { router } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 
-import { shareCodeFromText } from "@znamo/course/app-links";
-import { checkProfileName, MAX_PROFILE_NAME_LENGTH } from "@znamo/profile/profile";
+import { checkProfileName } from "@znamo/profile/profile";
 
 import { OnboardingStep } from "@/components/onboarding-step";
+import { ProfileNameField } from "@/components/profile-name-field";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Logo, Wordmark } from "@/components/ui/logo";
-import { Text } from "@/components/ui/text";
 import { useOnboardingDraft } from "@/lib/onboarding";
+import { usePendingLink } from "@/lib/pending-link";
 import { newProfileId } from "@/lib/profile";
 import { space } from "@/theme/theme";
 
@@ -22,7 +20,7 @@ export default function WelcomeScreen() {
   const [input, setInput] = useState(draft?.name ?? "");
   const check = checkProfileName(input);
   // Came by tapping a course's link: it opens after the last step.
-  const fromLink = shareCodeFromText(useLinkingURL() ?? "") !== null;
+  const fromLink = usePendingLink().code !== null;
 
   function next() {
     if (!check.ok) return;
@@ -50,25 +48,7 @@ export default function WelcomeScreen() {
       step={1}
       title={t("mobile.onboarding.welcomeTitle")}
     >
-      <View style={{ gap: space[2] }}>
-        <Text weight="semibold">{t("mobile.onboarding.nameLabel")}</Text>
-        <Input
-          accessibilityLabel={t("mobile.onboarding.nameLabel")}
-          autoComplete="off"
-          autoCorrect={false}
-          onChangeText={setInput}
-          onSubmitEditing={next}
-          placeholder={t("mobile.onboarding.namePlaceholder")}
-          returnKeyType="next"
-          value={input}
-        />
-        {!check.ok && check.problem === "tooLong" && (
-          <Text tone="destructive" variant="caption">
-            {t("mobile.onboarding.nameTooLong", { max: MAX_PROFILE_NAME_LENGTH })}
-          </Text>
-        )}
-        <Text variant="caption">{t("mobile.onboarding.nameHint")}</Text>
-      </View>
+      <ProfileNameField onChangeText={setInput} onSubmitEditing={next} returnKeyType="next" value={input} />
     </OnboardingStep>
   );
 }

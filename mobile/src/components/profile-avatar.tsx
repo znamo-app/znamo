@@ -1,6 +1,6 @@
 import { defaultAvatarColor, initialsColor, nameInitials, type Persona } from "@znamo/profile/avatar";
 
-import { Avatar, AvatarFigure, AvatarInitials, AvatarPicture } from "@/components/ui/avatar";
+import { Avatar, AvatarFigure, AvatarInitials, AvatarPicture, type AvatarProps } from "@/components/ui/avatar";
 import { getCharacter } from "@/lib/personas";
 
 // `picture`: the address of the person's own picture, also kept while a
@@ -9,7 +9,7 @@ export type ProfileLook = { avatarColor: string | null; id: string; name: string
 
 // How a profile looks: its character, the person's own picture, or the initials
 // of its name.
-export function ProfileAvatar({ profile, size }: { profile: ProfileLook; size?: "default" | "lg" | "xl" }) {
+export function ProfileAvatar({ profile, size }: { profile: ProfileLook; size?: AvatarProps["size"] }) {
   const character = getCharacter(profile.persona);
   const color = profile.avatarColor ?? defaultAvatarColor({ persona: profile.persona, profileId: profile.id });
   if (profile.persona === "picture" && profile.picture) {

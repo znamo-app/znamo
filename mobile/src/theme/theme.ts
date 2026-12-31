@@ -1,4 +1,4 @@
-import { useColorScheme } from "react-native";
+import { useColorScheme, useWindowDimensions } from "react-native";
 
 import { baseRadius, darkColors, lightColors } from "./tokens.generated";
 
@@ -46,6 +46,13 @@ export const fontWeight = {
   bold: "700",
   extrabold: "800",
 } as const;
+
+// At least this wide is a tablet (Android's own line for one).
+const TABLET_WIDTH = 600;
+
+export function useIsTablet(): boolean {
+  return useWindowDimensions().width >= TABLET_WIDTH;
+}
 
 export type Theme = {
   scheme: "light" | "dark";
