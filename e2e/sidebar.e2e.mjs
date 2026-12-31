@@ -100,6 +100,10 @@ describe('sidebar', () => {
 
   it('opens the menu under your name: edit the name, About, no Log out', async () => {
     const { page } = harness
+    // At the window's bottom edge, not above the status bar.
+    const gap = () =>
+      page.evaluate(() => innerHeight - document.querySelector('[data-testid="app-menu"]').getBoundingClientRect().bottom)
+    expect(await gap()).toBeLessThan(16)
     await page.locator('[data-testid="app-menu"]').click()
     const items = page.locator('[data-slot="dropdown-menu-item"]')
     await expect.poll(() => items.allTextContents()).toEqual(['Edit profile', 'Settings', 'Switch profile', 'About Znamo'])

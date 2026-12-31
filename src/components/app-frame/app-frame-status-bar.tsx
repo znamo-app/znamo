@@ -6,7 +6,8 @@ import { useAppState } from "@/lib/use-app-state";
 
 // The bottom row of the app frame. Shown on every page except onboarding, even
 // when empty, so the frame keeps its shape. The start group is for global
-// items (help, sharing status — none yet); the end group is filled by the
+// items (help, sharing status — none yet), but the app sidebar covers it on the
+// pages that have one; the end group is filled by the
 // current route layout through `AppStatusBarEnd`.
 function AppFrameStatusBar() {
   const { isLoaded } = useAppState();

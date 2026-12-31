@@ -1022,7 +1022,9 @@ and **only the page's `PageBody` scrolls** — the window never does. Rules that
   (macOS, centred in the bar) in `main.ts` must match `--app-titlebar-height` in
   [src/index.css](../src/index.css:1). The desktop sidebar container is `fixed` between
   `--app-titlebar-height` and `--app-statusbar-height`, so both variables must stay the
-  real heights of those rows.
+  real heights of those rows. The app's own sidebar (`AppSidebar`) goes down to the
+  window's edge instead, so your name and the language sit at the bottom: it covers the
+  status bar's start, so put nothing there on its pages.
 - **Pages render inside `PagePanel` and scroll only through `PageBody`.** Use `<Page>`
   ([src/components/page/page.tsx](../src/components/page/page.tsx:1)), which adds the
   toolbar and the `PageBody`. Nothing should size itself to `100vh`/`min-h-screen` or use

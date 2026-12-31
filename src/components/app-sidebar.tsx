@@ -60,7 +60,8 @@ function AppSidebar() {
   }, [location.pathname, setOpenMobile]);
 
   return (
-    <Sidebar closeLabel={t("drawer.close")}>
+    // Down to the window's edge, over the status bar's start, which is empty.
+    <Sidebar className="bottom-0" closeLabel={t("drawer.close")}>
       <SidebarContent className="px-2 py-2">
         <SidebarGroup>
           <SidebarGroupContent>
