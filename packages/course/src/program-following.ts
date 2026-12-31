@@ -94,12 +94,15 @@ export function createProgramFollowing({ applyUpdate, now = () => new Date(), st
   }
 
   return {
-    // At startup, also the codes a program had before it moved.
+    // At startup, also the codes a program had before it moved. Then each
+    // one's latest is taken, in the background: a change that arrived just
+    // before the app closed isn't told about again.
     async start(): Promise<void> {
       await Promise.all(
-        Object.entries(store.read()).flatMap(([programId, { driveKey, previousDriveKeys = [] }]) =>
-          [driveKey, ...previousDriveKeys].map((key) => follow(programId, key)),
-        ),
+        Object.entries(store.read()).map(async ([programId, { driveKey, previousDriveKeys = [] }]) => {
+          await Promise.all([driveKey, ...previousDriveKeys].map((key) => follow(programId, key)));
+          takeLatest(programId);
+        }),
       );
     },
 
