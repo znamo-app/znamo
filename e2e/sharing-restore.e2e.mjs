@@ -70,7 +70,7 @@ describe('restoring the publisher identity on a new computer', () => {
     await finishOnboarding(student, 'student')
     expect(await importCourse(student, code)).toEqual({ courseId: ids.courseId })
     expect((await student.evaluate(() => window.courses.list('en'))).find((course) => course.id === ids.courseId)?.version).toBe(version)
-    // SLJ-108: Home says who published it; without a name in Publishers, the
+    // SLJ-108: Home says who published it; without a name given to them, the
     // short id. Reloaded: imported through the API, nothing refreshes Home's
     // lists (the Import dialog does, and so does focusing the window).
     await student.evaluate(() => {

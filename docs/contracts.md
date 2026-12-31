@@ -471,7 +471,7 @@ refuses a course without one, or one whose `driveKey` isn't the code actually us
 is proven only by the version's signature (next paragraph).
 `publisher.name` (optional) is the teacher's Publisher name from Settings, written by the
 worker at every publish when they have one; also a claim, so the app always shows it with
-the Publisher ID ("Ana (4y9dgb89…)"), and a name the student gave them in Publishers
+the Publisher ID ("Ana (4y9dgb89…)"), and a name the student gave them
 takes its place. Programs carry it the same way. A course maintained together carries every
 maintainer's: `maintainers.members[].name`, and the owner's as `publisher.name`. Each
 maintainer's app writes its own into its mailbox (`/profile.json`, `{ name }`), every
@@ -541,8 +541,8 @@ the original owner as `publisher.id`. How it fits together:
   The worker ops are `activity` and `activityTotals` under `CMD.BOARD`, the event
   `EVENT.ACTIVITY_CHANGED` (103). A course's "Collect activity" is a field of the
   moderation list (version 2).
-- **Publishers (SLJ-108):** the profile's address book, `electron/publishers.ts`, through
-  `window.publishers` (`publishers:*` IPC). It derives entries from the followed courses
+- **The address book (SLJ-108):** the publishers a profile knows, `electron/publishers.ts`,
+  through `window.publishers` (`publishers:*` IPC). It has no page (SLJ-283). It derives entries from the followed courses
   and programs and the maintainers state; renaming fields there changes what it lists.
 - **Mailboxes:** each maintainer has a mailbox drive per course (`/members.json` from the
   owner, `/proposal.json`, `/approvals/<hash>.json`, `/changes-requested/<hash>.json`) that

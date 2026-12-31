@@ -8,7 +8,6 @@ import { AppSidebarApprovals } from "@/components/app-sidebar-approvals";
 import { AppSidebarChannels } from "@/components/app-sidebar-channels";
 import { AppSidebarFavorites } from "@/components/app-sidebar-favorites";
 import { AppSidebarItem } from "@/components/app-sidebar-item";
-import { AppSidebarPublishers } from "@/components/app-sidebar-publishers";
 import { LanguageMenu } from "@/components/language-menu";
 import { ProfileMenu } from "@/components/profile/profile-menu";
 import {
@@ -99,8 +98,6 @@ function AppSidebar() {
         )}
         <AppSidebarFavorites />
         <AppSidebarChannels />
-        {/* Its own section (SLJ-108). */}
-        <AppSidebarPublishers />
       </SidebarContent>
       <SidebarFooter className="flex-row items-center px-4">
         <ProfileMenu />

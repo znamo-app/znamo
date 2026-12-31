@@ -39,7 +39,7 @@ type CourseCardProps = {
 
 export function CourseCard({ compact = false, course, href, leading, progress, update }: CourseCardProps) {
   const { t } = useTranslation();
-  // An imported course's publisher (SLJ-108): their name in Publishers, else the short id.
+  // An imported course's publisher (SLJ-108): the name you gave them, else the short id.
   const progressLabel = useCourseProgressLabel(progress?.summary, progress?.isStarted ?? false);
   const { locale } = useAppState();
   const newTabLink = useNewTabLink(href);

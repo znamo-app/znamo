@@ -55,7 +55,7 @@ export function CourseInfoCard({
     : course.distribution === "local"
       ? (history?.versions.length ?? null)
       : null;
-  // Who published it (SLJ-108): their name in Publishers, else the short id.
+  // Who published it (SLJ-108): the name you gave them, else the short id.
   const { data: channel } = useCourseChannelQuery(isImported ? course.id : undefined);
 
   return (

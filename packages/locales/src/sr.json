@@ -617,7 +617,6 @@
     "favorites": "Omiljeni",
     "myPrograms": "Moji programi",
     "approvals": "Odobrenja",
-    "publishers": "Izdavači",
     "myChannel": "Moj kanal",
     "activity": "Aktivnost",
     "channels": "Kanali",
@@ -1516,14 +1515,6 @@
     "takeLatestDescription_course": "Tvoje izmene i verzije koje nikad nisu bile na mreži biće izgubljene."
   },
   "publishers": {
-    "title": "Izdavači",
-    "description": "Osobe i grupe koje znaš po ID-ju izdavača: izdavači kurseva i programa koje imaš uvezene i osobe sa kojima održavaš kurseve. Izaberi ih kad pozivaš nekog da održava kurs. Ime je samo ono kako ih ti zoveš; ne dokazuje ko su.",
-    "add": "Dodaj izdavača",
-    "empty": "Još nema izdavača. Pojavljuju se kako uvoziš kurseve i održavaš kurseve sa drugima, a možeš i ručno dodati nekog po ID-ju izdavača.",
-    "noName": "Bez imena",
-    "addedByYou": "Dodato ručno",
-    "addTitle": "Dodaj izdavača",
-    "addDescription": "Unesi ID izdavača (nalazi se u Podešavanja → Deljenje) i ime po kojem ćeš ih znati.",
     "editTitle": "Izdavač",
     "editDescription": "ID izdavača, za kopiranje, i ime po kojem ih znaš.",
     "publisherId": "ID izdavača",
@@ -1533,22 +1524,21 @@
     "remove": "Ukloni",
     "cancel": "Otkaži",
     "save": "Sačuvaj",
-    "pickLabel": "Iz izdavača",
+    "pickLabel": "Ljudi koje znaš",
     "pickPlaceholder": "Izaberi nekog…",
-    "saveAs": "Sačuvaj među izdavače kao (nije obavezno)",
+    "saveAs": "Zapamti kao (nije obavezno)",
     "by": "izdavač: {{name}}",
     "shortId": "{{id}}…",
     "nameWithId": "{{name}} ({{id}}…)",
     "claimedNameHint": "Njihovi kursevi kažu da je izdavač „{{name}}”. Ime koje ovde upišeš prikazuje se umesto toga.",
-    "copyId": "Kopiraj ID izdavača",
     "twoSources": "{{first}}, {{second}}",
-    "more": "i još {{count}}",
     "confirmation": {
       "confirmed": "Potvrđen",
       "confirmedHint": "Ovaj kurs je objavio onaj ko ima ovaj ID izdavača.",
       "unconfirmed": "Nije potvrđen",
       "unconfirmedHint": "Kurs navodi da je od ovog izdavača, ali za to nema dokaza. Stariji kursevi i kursevi sa više održavalaca ga nemaju."
-    }
+    },
+    "edit": "Preimenuj ili ukloni"
   },
   "channels": {
     "channel": "Kanal",

@@ -3,7 +3,7 @@
 
 // Why a publisher is in the address book.
 export type PublisherSource =
-  // Added by hand in Publishers or when inviting.
+  // Named by the teacher, e.g. when inviting them.
   | { addedAt: string; kind: "manual" }
   // Published a course or program this profile imported (as the course claims).
   | { id: string; kind: "course" | "program"; title: string }

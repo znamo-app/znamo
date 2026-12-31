@@ -22,8 +22,8 @@ import { useInviteMaintainerMutation } from "@/lib/maintainers-queries";
 import { usePublishersQuery, useSavePublisherMutation } from "@/lib/publishers-queries";
 
 // Invites one person to maintain a course (SLJ-11, SLJ-67): their publisher
-// id first (picked from Publishers, SLJ-108, or entered by hand: they copy it
-// from Settings → Sharing; a new one can be saved to Publishers with a name),
+// id first (picked from the people you know, SLJ-108, or entered by hand: they
+// copy it from Settings → Sharing; a new one can be remembered by a name),
 // then a code for them alone. Only that publisher can use it (they prove it
 // when joining), once, within a week.
 export function InviteMaintainerDialog({
@@ -61,7 +61,7 @@ export function InviteMaintainerDialog({
   }
 
   async function invite() {
-    // Saved to Publishers first, when named: next time it's in the list.
+    // Remembered first, when named: next time it's in the list.
     if (!isKnown && saveAs.trim()) await saveMutation.mutateAsync({ label: saveAs.trim(), publisherId: trimmedId });
     inviteMutation.mutate({ ...target, publisherId: trimmedId });
   }
