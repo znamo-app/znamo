@@ -9,7 +9,7 @@ function PaperBackdrop({ className, ...props }: React.ComponentProps<"main">) {
   return (
     <main
       data-slot="paper-backdrop"
-      className={cn("paper-grid min-h-0 flex-1 overflow-y-auto", className)}
+      className={cn("surface-page paper-grid min-h-0 flex-1 overflow-y-auto", className)}
       {...props}
     />
   )

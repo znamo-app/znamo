@@ -21,8 +21,8 @@ const useStyles = createStyles(({ colors }) => ({
   row: { paddingHorizontal: space[4], gap: space[1] },
   wide: { gap: space[5] },
   button: { width: 84, alignItems: "center", gap: space[1.5], paddingVertical: space[1], borderRadius: radius.lg },
-  pressed: { backgroundColor: colors.sidebarAccent },
-  dot: { position: "absolute", top: -1, right: -1, width: DOT, height: DOT, borderRadius: radius.full, borderWidth: 3, borderColor: colors.sidebar, backgroundColor: colors.notice },
+  pressed: { backgroundColor: colors.secondary },
+  dot: { position: "absolute", top: -1, right: -1, width: DOT, height: DOT, borderRadius: radius.full, borderWidth: 3, borderColor: colors.page, backgroundColor: colors.notice },
 }));
 
 export function AvatarButtonRow({ children }: { children: ReactNode }) {

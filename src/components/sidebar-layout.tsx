@@ -14,7 +14,7 @@ export const SidebarLayout = () => {
       <SidebarProvider style={{ "--sidebar-width": "14rem" } as React.CSSProperties}>
         <RegisterTitleBarSidebarToggle />
         <AppSidebar />
-        <PagePanel>
+        <PagePanel surface="paper">
           <Outlet />
         </PagePanel>
       </SidebarProvider>

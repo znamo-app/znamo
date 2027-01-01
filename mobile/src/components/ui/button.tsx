@@ -47,7 +47,7 @@ const usePressed = createVariants(({ colors }) => ({
     variant: {
       default: { backgroundColor: withAlpha(colors.primary, 0.85) },
       secondary: { backgroundColor: colors.input },
-      ghost: { backgroundColor: colors.sidebarAccent },
+      ghost: { backgroundColor: colors.secondary },
       destructive: { backgroundColor: tint(colors.destructive, colors.card, 0.2) },
     },
   },

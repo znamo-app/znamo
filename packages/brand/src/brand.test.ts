@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { themeCss } from "./css";
 import { nativeTheme } from "./native-color";
 import { darkColors, lightColors } from "./phone";
-import { type ColorName, lightTheme, type Theme } from "./theme";
+import { type ColorName, darkTheme, lightTheme, type Theme } from "./theme";
 
 // WCAG's contrast ratio between two `#rrggbb` colours.
 function contrast(foreground: string, background: string): number {
@@ -21,6 +21,19 @@ describe("the desktop's CSS", () => {
   // `npm run brand` is this test with `-u`: it writes the file.
   it("is written from theme.ts (if this fails, run `npm run brand`)", async () => {
     await expect(themeCss()).toMatchFileSnapshot("./theme.css");
+  });
+});
+
+describe("text on the desktop's surfaces", () => {
+  it.each([
+    ["foreground", "page"],
+    ["mutedForeground", "page"],
+    ["mutedForeground", "pageMuted"],
+    ["sidebarForeground", "sidebar"],
+    ["sidebarForeground", "sidebarAccent"],
+    ["mutedForeground", "sidebar"],
+  ] as const)("%s can be read on %s (WCAG AA)", (text, surface) => {
+    for (const colors of [lightTheme, { ...lightTheme, ...darkTheme }]) expect(contrast(colors[text], colors[surface])).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -45,10 +58,10 @@ describe("the phone's colours", () => {
 
   const textOn: [ColorName, ColorName][] = [
     ["foreground", "background"],
-    ["foreground", "sidebar"],
+    ["foreground", "page"],
     ["cardForeground", "card"],
     ["mutedForeground", "card"],
-    ["mutedForeground", "sidebar"],
+    ["mutedForeground", "page"],
     ["primaryForeground", "primary"],
     ["secondaryForeground", "secondary"],
   ];

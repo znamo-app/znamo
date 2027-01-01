@@ -26,7 +26,7 @@ describe("program themes", () => {
     for (const [name, color] of Object.entries(resolved.variables)) {
       expect(color, name).toMatch(/^#[0-9a-f]{6}$/)
     }
-    expect(Object.keys(resolved.variables)).toHaveLength(27)
+    expect(Object.keys(resolved.variables)).toHaveLength(29)
   })
 
   it("keeps the teacher's colors where they read", () => {

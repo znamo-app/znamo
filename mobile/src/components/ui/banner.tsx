@@ -23,11 +23,11 @@ const WIDE_OVERLAP = 44;
 const useStyles = createStyles(({ colors }) => ({
   root: { height: 132, overflow: "hidden", backgroundColor: colors.muted },
   tall: { height: 210 },
-  leave: { position: "absolute", top: space[4], left: space[4], borderRadius: radius.full, backgroundColor: colors.sidebar },
+  leave: { position: "absolute", top: space[4], left: space[4], borderRadius: radius.full, backgroundColor: colors.page },
   row: { flexDirection: "row", alignItems: "flex-end", gap: space[3], marginTop: -OVERLAP - space[4] },
   wide: { gap: space[5], marginTop: -WIDE_OVERLAP - space[6] },
   // The paper around it, as if cut out of the banner.
-  avatar: { padding: space[1], borderRadius: radius.full, backgroundColor: colors.sidebar },
+  avatar: { padding: space[1], borderRadius: radius.full, backgroundColor: colors.page },
 }));
 
 export function Banner({ children }: { children?: ReactNode }) {
