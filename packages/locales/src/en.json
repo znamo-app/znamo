@@ -1242,7 +1242,8 @@
     "withoutPublishingHint": "You can still learn, make and print courses. Only publishing waits.",
     "passwordForgotten": "A forgotten password can't be recovered.",
     "showPassword": "Show the password",
-    "hidePassword": "Hide the password"
+    "hidePassword": "Hide the password",
+    "passwordProtects": "The password protects publishing, not the files on this computer."
   },
   "draftDocument": {
     "title": "Document title",

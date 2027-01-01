@@ -1242,7 +1242,8 @@
     "withoutPublishingHint": "I dalje možeš da učiš, praviš i štampaš kurseve. Čeka samo objavljivanje.",
     "passwordForgotten": "Zaboravljena lozinka ne može da se povrati.",
     "showPassword": "Prikaži lozinku",
-    "hidePassword": "Sakrij lozinku"
+    "hidePassword": "Sakrij lozinku",
+    "passwordProtects": "Lozinka štiti objavljivanje, a ne datoteke na ovom računaru."
   },
   "draftDocument": {
     "title": "Naslov dokumenta",

@@ -185,6 +185,7 @@ describe('profiles', () => {
     // The logo and the picture stay where they were.
     expect({ avatar: await top(page.locator('[data-slot="avatar"]')), logo: await top(logo) }).toEqual(before)
     await expect.poll(() => password.evaluate((input) => input === document.activeElement)).toBe(true)
+    await page.getByText('The password protects publishing, not the files on this computer.').waitFor()
     expect(await bodyText(page)).not.toContain("can't be recovered")
 
     await page.keyboard.type('wrong password')

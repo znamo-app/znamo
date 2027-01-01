@@ -99,6 +99,7 @@ export function PasswordStep({
               {t("publisherIdentity.openWithoutPublishing")}
             </Button>
             <CardDescription>{t("profiles.withoutPublishingHint")}</CardDescription>
+            <CardDescription>{t("profiles.passwordProtects")}</CardDescription>
             {isWrong && <CardDescription>{t("profiles.passwordForgotten")}</CardDescription>}
           </div>
         </div>
