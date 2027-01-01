@@ -243,7 +243,12 @@ interface Window {
   profiles: {
     getState: () => Promise<import('../src/lib/profiles').ProfilesState>
     create: (input: { locale?: string; name: string }) => Promise<void>
-    open: (profileId: string) => Promise<void>
+    // Checks the password, if the profile has one, before anything of it is
+    // opened; then the window reloads at its Home.
+    open: (
+      profileId: string,
+      how?: import('../src/lib/profiles').OpenProfileWith,
+    ) => Promise<import('../src/lib/profiles').OpenProfileResult>
     // The person's own picture, a WebP `data:` address, for the avatar.
     setPicture: (picture: string) => Promise<void>
     switchProfile: () => Promise<void>

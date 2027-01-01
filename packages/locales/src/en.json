@@ -1172,9 +1172,6 @@
     "unlockDescription": "Your publishing identity is locked. Enter its password to publish in your name.",
     "unlock": "Unlock",
     "wrongPassword": "Wrong password.",
-    "gateTitle": "Enter your password",
-    "gateDescription": "This profile publishes courses in your name, so it asks for your password when it opens. Without it you can still learn, make and print courses, and your courses stay online. Only publishing waits.",
-    "gateForgotten": "Forgot it? It can't be recovered. Open without publishing to keep learning, making and printing courses.",
     "openWithoutPublishing": "Open without publishing",
     "publisherName": "Channel name",
     "publisherNamePlaceholder": "For example: Ana Petrović",
@@ -1236,7 +1233,16 @@
     "newProfileTitle": "New profile",
     "newProfileDescription": "A profile keeps its own courses, settings and publishing identity, separate from the others on this computer.",
     "nameTooLong": "At most {{max}} characters.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "greeting": "Hi {{name}}",
+    "passwordDescription": "Enter your password, so you can publish in your name.",
+    "open": "Open",
+    "wrongPassword": "Wrong password. Try again.",
+    "openFailed": "This profile couldn't be opened. Try again.",
+    "withoutPublishingHint": "You can still learn, make and print courses. Only publishing waits.",
+    "passwordForgotten": "A forgotten password can't be recovered.",
+    "showPassword": "Show the password",
+    "hidePassword": "Hide the password"
   },
   "draftDocument": {
     "title": "Document title",

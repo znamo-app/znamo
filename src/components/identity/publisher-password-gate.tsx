@@ -1,23 +1,18 @@
-import { Users } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
+import type { ReactNode } from "react";
 
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardTitle } from "@/components/ui/card";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { PasswordStep } from "@/components/profile/password-step";
+import { StartScreen } from "@/components/profile/start-screen";
 import {
   useIdentityStatusQuery,
   useOpenWithoutPublishingMutation,
   useUnlockIdentityMutation,
 } from "@/lib/publisher-identity-queries";
+import { useMyAvatar } from "@/lib/use-my-avatar";
 
-// A profile with a publishing identity asks for its password when it opens
-// (SLJ-55): the password before Home, or "Open without publishing". Without it
-// the profile works for learning, making and printing, and its courses stay
-// online; only publishing waits (the first Publish asks again).
+// The only profile on this computer opens at start without "Who's learning?",
+// so its courses are online right away. If it has a publishing identity, its
+// password is asked for here, before Home (SLJ-55), in the same step as after
+// picking a profile (SLJ-284).
 export function PublisherPasswordGate({ children }: { children: ReactNode }) {
   const { data: status } = useIdentityStatusQuery();
 
@@ -25,74 +20,27 @@ export function PublisherPasswordGate({ children }: { children: ReactNode }) {
     return null;
   }
 
-  return status.askBeforeHome ? <PublisherPasswordScreen /> : <>{children}</>;
+  return status.askBeforeHome ? <OpenProfilePassword /> : <>{children}</>;
 }
 
-function PublisherPasswordScreen() {
-  const { t } = useTranslation();
-  const [password, setPassword] = useState("");
-  const unlockMutation = useUnlockIdentityMutation();
-  const skipMutation = useOpenWithoutPublishingMutation();
-  const isWrong = unlockMutation.data !== undefined && "error" in unlockMutation.data;
-  const isBusy = unlockMutation.isPending || skipMutation.isPending;
+function OpenProfilePassword() {
+  const { avatar } = useMyAvatar();
+  const { mutateAsync: unlock } = useUnlockIdentityMutation();
+  const { mutateAsync: openWithoutPublishing } = useOpenWithoutPublishingMutation();
 
   return (
-    <main className="flex min-h-0 flex-1 items-center justify-center overflow-y-auto p-4">
-      <section className="flex w-full max-w-md flex-col items-center gap-3">
-        <Card className="w-full" data-testid="publisher-password-gate">
-          <CardContent>
-            <form
-              className="flex flex-col gap-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                if (password && !isBusy) unlockMutation.mutate({ password });
-              }}
-            >
-              <div className="flex flex-col gap-1">
-                <CardTitle>{t("publisherIdentity.gateTitle")}</CardTitle>
-                <CardDescription>{t("publisherIdentity.gateDescription")}</CardDescription>
-              </div>
-              <Field>
-                <FieldLabel htmlFor="publisher-password-gate">{t("publisherIdentity.password")}</FieldLabel>
-                <Input
-                  aria-invalid={isWrong}
-                  autoComplete="current-password"
-                  autoFocus
-                  id="publisher-password-gate"
-                  onChange={(event) => setPassword(event.target.value)}
-                  type="password"
-                  value={password}
-                />
-                <FieldDescription>{t("publisherIdentity.gateForgotten")}</FieldDescription>
-              </Field>
-              {isWrong && (
-                <Alert variant="destructive">
-                  <AlertDescription>{t("publisherIdentity.wrongPassword")}</AlertDescription>
-                </Alert>
-              )}
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Button data-testid="unlock-identity" disabled={!password || isBusy} type="submit">
-                  {unlockMutation.isPending && <Spinner aria-hidden="true" />}
-                  {t("publisherIdentity.unlock")}
-                </Button>
-                <Button
-                  data-testid="open-without-publishing"
-                  disabled={isBusy}
-                  onClick={() => skipMutation.mutate()}
-                  type="button"
-                  variant="ghost"
-                >
-                  {t("publisherIdentity.openWithoutPublishing")}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-        <Button onClick={() => void window.profiles.switchProfile()} size="sm" variant="ghost">
-          <Users aria-hidden="true" />
-          {t("menu.switchProfile")}
-        </Button>
-      </section>
-    </main>
+    <StartScreen>
+      <PasswordStep
+        avatar={avatar}
+        onBack={() => void window.profiles.switchProfile()}
+        onOpen={async (how) => {
+          if ("withoutPublishing" in how) {
+            await openWithoutPublishing();
+            return "opened";
+          }
+          return "error" in (await unlock(how)) ? "wrongPassword" : "opened";
+        }}
+      />
+    </StartScreen>
   );
 }

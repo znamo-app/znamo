@@ -45,7 +45,8 @@ const {
   writeMovedNotice,
   versionHistory,
 } = require('./shared-course.cjs')
-const { createIdentityBackup, IdentityBackupError, openIdentityBackup, readIdentityBackup } = require('./identity-backup.cjs')
+const { createIdentityBackup, readIdentityBackup } = require('./identity-backup.cjs')
+const { openIdentityFile } = require('./identity-file.cjs')
 const { checkVersionRecord, findAlteredFile, provesPublisher, signVersion, verifyDownloadedVersion } = require('./version-record.cjs')
 const { courseKeyPair, creatorKeyPair, programKeyPair, publicCourseId, publicProgramId } = require('./identity-keys.cjs')
 
@@ -1488,16 +1489,6 @@ async function start() {
   // the backup file's format) and hands it over in memory. The worker does the
   // cryptography: deriving keys, and sealing or opening a password-locked file.
 
-  // Opens a backup file, or main's password-locked copy, with its password.
-  // The key inside must be the identity the file's public part names.
-  function openIdentity(text, password) {
-    const opened = openIdentityBackup(text, password)
-    if (IdEncoding.normalize(creatorKeyPair(opened.primaryKey).publicKey) !== opened.publisherId) {
-      throw new IdentityBackupError('INVALID_FILE', 'This identity backup is damaged')
-    }
-    return opened
-  }
-
   function publisherIdOf(key) {
     return IdEncoding.normalize(creatorKeyPair(key).publicKey)
   }
@@ -2042,7 +2033,7 @@ async function start() {
     if (req.command === CMD.OPEN_IDENTITY) {
       try {
         const { password, text } = JSON.parse(req.data.toString())
-        const opened = openIdentity(text, password)
+        const opened = openIdentityFile(text, password)
         req.reply(
           JSON.stringify({
             courses: opened.courses,

@@ -1172,9 +1172,6 @@
     "unlockDescription": "Tvoj identitet izdavača je zaključan. Unesi njegovu lozinku za objavljivanje u tvoje ime.",
     "unlock": "Otključaj",
     "wrongPassword": "Pogrešna lozinka.",
-    "gateTitle": "Unesi svoju lozinku",
-    "gateDescription": "Ovaj profil objavljuje kurseve u tvoje ime, pa traži tvoju lozinku kad se otvori. I bez nje možeš da učiš, praviš i štampaš kurseve, a tvoji kursevi ostaju na mreži. Čeka samo objavljivanje.",
-    "gateForgotten": "Zaboravljena lozinka? Ne može da se povrati. Otvori bez objavljivanja i nastavi da učiš, praviš i štampaš kurseve.",
     "openWithoutPublishing": "Otvori bez objavljivanja",
     "publisherName": "Ime kanala",
     "publisherNamePlaceholder": "Na primer: Ana Petrović",
@@ -1236,7 +1233,16 @@
     "newProfileTitle": "Novi profil",
     "newProfileDescription": "Profil čuva svoje kurseve, podešavanja i identitet izdavača, odvojeno od ostalih na ovom računaru.",
     "nameTooLong": "Najviše {{max}} karaktera.",
-    "cancel": "Otkaži"
+    "cancel": "Otkaži",
+    "greeting": "Zdravo, {{name}}",
+    "passwordDescription": "Unesi lozinku, da možeš da objavljuješ u svoje ime.",
+    "open": "Otvori",
+    "wrongPassword": "Pogrešna lozinka. Pokušaj ponovo.",
+    "openFailed": "Ovaj profil ne može da se otvori. Pokušaj ponovo.",
+    "withoutPublishingHint": "I dalje možeš da učiš, praviš i štampaš kurseve. Čeka samo objavljivanje.",
+    "passwordForgotten": "Zaboravljena lozinka ne može da se povrati.",
+    "showPassword": "Prikaži lozinku",
+    "hidePassword": "Sakrij lozinku"
   },
   "draftDocument": {
     "title": "Naslov dokumenta",

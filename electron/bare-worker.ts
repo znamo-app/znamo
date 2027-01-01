@@ -310,11 +310,32 @@ export type OpenedIdentity = { courses: { id: string; title: string }[]; key: Bu
 // Opens a backup file, or main's password-locked copy, with `password`. Fails
 // with `code` WRONG_PASSWORD on a wrong password, INVALID_FILE on a damaged file.
 export async function openIdentity(text: string, password: string): Promise<OpenedIdentity> {
-  const result = await sendCommand<{ courses: OpenedIdentity['courses']; key: string; publisherId: string }>(
-    CMD.OPEN_IDENTITY,
-    { password, text },
-  )
-  return { courses: result.courses, key: Buffer.from(result.key, 'base64'), publisherId: result.publisherId }
+  return toOpenedIdentity(await sendCommand<OpenIdentityReply>(CMD.OPEN_IDENTITY, { password, text }))
+}
+
+type OpenIdentityReply = Omit<OpenedIdentity, 'key'> & { key: string }
+
+function toOpenedIdentity({ courses, key, publisherId }: OpenIdentityReply): OpenedIdentity {
+  return { courses, key: Buffer.from(key, 'base64'), publisherId }
+}
+
+// The same for a profile that isn't open yet (SLJ-284: "Who's learning?" checks
+// the password first), in a small worker of its own, without the profile's
+// stores and without a network (packages/p2p/src/identity-opener.cjs).
+export async function openIdentityFile(text: string, password: string): Promise<OpenedIdentity> {
+  const opener = startWorker({
+    onError: (error) => console.error('[identity-opener] failed to start:', error),
+    onStderr: (output) => console.error('[identity-opener] stderr:', output),
+    workerPath: path.join(process.env.APP_ROOT, 'packages/p2p/src/identity-opener.cjs'),
+  })
+  const kill = () => opener.kill()
+  app.once('will-quit', kill)
+  try {
+    return toOpenedIdentity(await opener.request<OpenIdentityReply>(CMD.OPEN_IDENTITY, { password, text }))
+  } finally {
+    app.off('will-quit', kill)
+    await opener.stop()
+  }
 }
 
 // Shares a published course by its code without the identity (locked):

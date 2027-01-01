@@ -143,7 +143,8 @@ display was already off when the run started.
   The first Publish sets up the **publishing identity** (one password, one file; SLJ-55):
   a wizard creates it, locked with the teacher's password in
   `publisher-identity.znamo-identity` in the profile, which is also the backup (Settings →
-  Publishing → "Open identity file"). The profile asks for the password when it opens;
+  Publishing → "Open identity file"). The password is asked for in "Who's learning?",
+  before the profile opens (SLJ-284; with a single profile, before its Home);
   unlocked, the identity goes to the worker in memory only, and the worker's store holds
   no secret. Each course's code comes from a public id derived from the identity and its
   publish number, so on a new computer "Restore from a file…" (Settings → Sharing) finds

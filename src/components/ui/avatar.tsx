@@ -91,4 +91,19 @@ function AvatarInitials({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-export { Avatar, AvatarFigure, AvatarInitials, AvatarPicture }
+// A ring turning around an avatar while something of that person's opens.
+function AvatarBusyRing({ busy, className, children, ...props }: React.ComponentProps<"span"> & { busy: boolean }) {
+  return (
+    <span data-slot="avatar-busy-ring" className={cn("relative inline-flex shrink-0", className)} {...props}>
+      {children}
+      {busy && (
+        <span
+          aria-hidden="true"
+          className="absolute -inset-2 animate-spin rounded-full border-4 border-primary/15 border-t-primary motion-reduce:animate-pulse"
+        />
+      )}
+    </span>
+  )
+}
+
+export { Avatar, AvatarBusyRing, AvatarFigure, AvatarInitials, AvatarPicture }

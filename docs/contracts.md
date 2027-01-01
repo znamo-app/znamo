@@ -1201,6 +1201,14 @@ fails loudly when something misses that, so these rules span files:
   `spawnBareWorker`), on the new profile's `p2p/` store. The publishing identity is the
   profile's `publisher-identity.znamo-identity`, locked again on every switch; it reaches
   the worker in memory only once its password is given (SLJ-55).
+- **A password is checked before its profile opens** (SLJ-284). `profiles:open` takes it,
+  or `{ withoutPublishing: true }`, and answers `wrongPassword` while "Who's learning?" is
+  still on screen: `openIdentityFile` opens the identity's file in a small worker of its own
+  (`packages/p2p/src/identity-opener.cjs`), without stores or a network. Only then does
+  `switchProfile` run, with the identity already open, so the window reloads once, at Home.
+  The only profile opens at start as before, and its password step comes after
+  (`PublisherPasswordGate`), so its courses are online in the meantime. Never log the
+  password, or keep it anywhere.
 - **The renderer** is reloaded at Home after a switch, so React Query caches and
   component state never carry over. Nothing personal may live in Chromium storage
   (`localStorage`, IndexedDB): every profile shares it.

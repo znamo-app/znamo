@@ -42,9 +42,13 @@ describe("the identity's password", () => {
     const page = await launch('lockedTeacher', { fresh: false })
     await page.locator('[data-testid="publisher-password-gate"]').waitFor()
 
-    await page.getByLabel('Password').fill('wrong password')
+    await page.getByLabel('Password', { exact: true }).fill('wrong password')
     await page.click('[data-testid="unlock-identity"]')
-    await waitForText(page, 'Wrong password.')
+    await waitForText(page, 'Wrong password. Try again.')
+    // The only profile on this computer: open already, online, behind the
+    // password step, without tabs over it.
+    expect(await page.evaluate(() => window.profiles.getState().then(({ active }) => active !== null))).toBe(true)
+    expect(await page.locator('[data-testid="app-tab"]').count()).toBe(0)
 
     await page.click('[data-testid="open-without-publishing"]')
     await page.locator('[data-testid="app-menu"]').waitFor()

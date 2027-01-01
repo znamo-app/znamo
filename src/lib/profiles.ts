@@ -9,8 +9,18 @@ export type ProfilesState = {
   // creating a profile).
   active: ProfileSummary | null;
   // Every profile on this computer, the last used one first.
-  profiles: ProfileSummary[];
+  profiles: ListedProfile[];
 };
+
+// `hasPassword`: it has a publishing identity, whose password is asked for
+// when it opens (SLJ-284). The password is for publishing: it doesn't lock the
+// profile.
+export type ListedProfile = ProfileSummary & { hasPassword: boolean };
+
+// How to open a profile that has a password.
+export type OpenProfileWith = { password: string } | { withoutPublishing: true };
+
+export type OpenProfileResult = { opened: true } | { error: "passwordRequired" | "wrongPassword" };
 
 // ─── Removing a profile (SLJ-61) ────────────────────────────────────────────
 
