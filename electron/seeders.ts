@@ -16,9 +16,10 @@
 //   of the teacher's and how it's doing, and what its admin removed. That's
 //   what My seeders and a course's "Kept online by" show.
 // - **Removing one** sends "unpair": the seeder drops what only this teacher
-//   asked for and forgets them. If it's offline, or the identity is locked,
-//   the request waits (in `leaving`, unsigned until it's unlocked) and the
-//   seeder is gone from the list at once.
+//   asked for and forgets them. If it's offline, the request waits (in
+//   `leaving`) and the seeder is gone from the list at once. main.ts asks for
+//   the password first (SLJ-285); one removed while the identity was locked,
+//   by an older version, still waits there unsigned until it's unlocked.
 // - **One request at a time** is on its way to a seeder: the next goes when
 //   it's answered. One with no answer for a status round (STATUS_EVERY_MS) is
 //   sent again: the seeder may have dropped it (still starting, or a file it

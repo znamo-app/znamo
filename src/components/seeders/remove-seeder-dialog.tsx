@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { useRemoveWithPassword } from "@/components/identity/use-remove-with-password";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -17,28 +18,37 @@ import { useRemoveSeederMutation } from "@/lib/seeders-queries";
 export function RemoveSeederDialog({ onClose, seeder }: { onClose: () => void; seeder: SeederInfo | null }) {
   const { t } = useTranslation();
   const remove = useRemoveSeederMutation();
+  const { isConfirming, passwordDialog, requestRemove } = useRemoveWithPassword({
+    kind: "seeder",
+    onCancel: onClose,
+    onRemoved: onClose,
+    remove: remove.mutateAsync,
+  });
 
   return (
-    <Dialog onOpenChange={(nextOpen) => !nextOpen && onClose()} open={seeder !== null}>
-      <DialogContent className="w-[min(28rem,calc(100vw-2rem))]">
-        <DialogHeader>
-          <DialogTitle>{t("seeders.removeTitle", { name: seeder?.name ?? "" })}</DialogTitle>
-          <DialogDescription>{t("seeders.removeDescription")}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button onClick={onClose} variant="secondary">
-            {t("seeders.cancel")}
-          </Button>
-          <Button
-            data-testid="remove-seeder-confirm"
-            disabled={remove.isPending}
-            onClick={() => seeder && remove.mutate(seeder.key, { onSuccess: onClose })}
-            variant="destructive"
-          >
-            {t("seeders.remove")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog onOpenChange={(nextOpen) => !nextOpen && onClose()} open={seeder !== null && isConfirming}>
+        <DialogContent className="w-[min(28rem,calc(100vw-2rem))]">
+          <DialogHeader>
+            <DialogTitle>{t("seeders.removeTitle", { name: seeder?.name ?? "" })}</DialogTitle>
+            <DialogDescription>{t("seeders.removeDescription")}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={onClose} variant="secondary">
+              {t("seeders.cancel")}
+            </Button>
+            <Button
+              data-testid="remove-seeder-confirm"
+              disabled={remove.isPending}
+              onClick={() => seeder && void requestRemove(seeder.key)}
+              variant="destructive"
+            >
+              {t("seeders.remove")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {passwordDialog}
+    </>
   );
 }

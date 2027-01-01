@@ -215,6 +215,24 @@ describe('my seeders (SLJ-188)', () => {
     // Allowed again, and kept again with the next Publish.
     expect(cli('allow', code)).toMatch(/can be added again/)
     const teacher = await launch('teacher', { extraEnv: APP_ENV, fresh: false })
+
+    // Opened without the password, the seeder can't be removed (SLJ-285).
+    await teacher.click('[data-testid="open-without-publishing"]')
+    await expect(
+      teacher.evaluate(() => window.seeders.list().then(([seeder]) => window.seeders.remove(seeder.key))),
+    ).rejects.toThrow(/LOCKED:/)
+    await teacher.evaluate(() => {
+      location.hash = '#/settings'
+    })
+    await teacher.click('[data-testid="remove-seeder"]')
+    await teacher.click('[data-testid="remove-seeder-confirm"]')
+    const passwordDialog = teacher.locator('[data-testid="unlock-identity-dialog"]')
+    await passwordDialog.getByText("without it the seeder can't be removed", { exact: false }).waitFor()
+    await passwordDialog.getByRole('button', { name: 'Cancel' }).click()
+    expect(await teacher.evaluate(() => window.seeders.list())).toHaveLength(1)
+
+    // Nothing was left waiting either: with the password, it's still paired
+    // and keeps what's published.
     await unlockIdentity(teacher)
     await publishVersion(teacher, 'Fourth version, kept again.')
     await expect.poll(keptCodes, { timeout: 30_000 }).toContain(code)

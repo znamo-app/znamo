@@ -98,6 +98,21 @@ describe('publisher identity', () => {
     expect(next.getStatus()).toMatchObject({ askBeforeHome: false, locked: true })
   })
 
+  it('lets what needs the password through only once it was given (SLJ-285), or with no identity', async () => {
+    const { restart, service } = setup()
+    expect(() => service.assertUnlocked()).not.toThrow()
+    await service.setUp('correct horse')
+    expect(() => service.assertUnlocked()).not.toThrow()
+
+    const next = restart()
+    next.openWithoutPublishing()
+    expect(() => next.assertUnlocked()).toThrow(/^LOCKED:/)
+    await next.unlock('wrong')
+    expect(() => next.assertUnlocked()).toThrow(/^LOCKED:/)
+    await next.unlock('correct horse')
+    expect(() => next.assertUnlocked()).not.toThrow()
+  })
+
   it('takes an identity opened before its profile was, without the password again', async () => {
     const { deps, handedOver, restart, service } = setup()
     await service.setUp('correct horse')

@@ -183,6 +183,8 @@ describe('a program maintained by two teachers', () => {
   it('is still shared after a restart, and proposes nothing on its own', async () => {
     await close('maintainer')
     const marko = await launch('maintainer', { fresh: false })
+    // Opened without the password, this copy can't be removed either (SLJ-285).
+    await expect(marko.evaluate((id) => window.programs.remove(id), programId)).rejects.toThrow(/LOCKED:/)
     await poll(() => codeOn(marko)).toBe(sharedKey)
     expect(await infoOn(marko)).toMatchObject({ isBehind: false, proposal: null, role: 'maintainer' })
     expect(fs.existsSync(path.join(data.maintainer, 'programs', programId, 'source.json'))).toBe(false)

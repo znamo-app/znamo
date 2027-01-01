@@ -1178,7 +1178,13 @@
     "publisherNameHint": "Na tvom kanalu učenici vide ko si i sve što objavljuješ. Tvoje kurseve izdaje {{example}}. Možeš da koristiš svoj nadimak.",
     "publisherNameHintNone": "Bez imena, učenici vide samo tvoj ID izdavača: {{example}}. Možeš da koristiš svoj nadimak i kasnije ga promeniš na kanalu.",
     "yourPublisherId": "Tvoj ID izdavača",
-    "yourPublisherIdHint": "Kao imejl adresa: slobodno ga deli. Drugi nastavnici ga koriste da te pozovu da održavaš kurs. Tvoj identitet izdavača (datoteka i njena lozinka) je tajni deo; njega nikad ne deli."
+    "yourPublisherIdHint": "Kao imejl adresa: slobodno ga deli. Drugi nastavnici ga koriste da te pozovu da održavaš kurs. Tvoj identitet izdavača (datoteka i njena lozinka) je tajni deo; njega nikad ne deli.",
+    "unlockToRemove": {
+      "course": "Ovaj kurs je objavljen u tvoje ime, pa je za uklanjanje potrebna tvoja lozinka. Zaboravljena lozinka ne može da se povrati, a bez nje kurs ne može da se ukloni.",
+      "program": "Ovaj program je objavljen u tvoje ime, pa je za uklanjanje potrebna tvoja lozinka. Zaboravljena lozinka ne može da se povrati, a bez nje program ne može da se ukloni.",
+      "seeder": "Za uklanjanje uređaja za čuvanje potrebna je tvoja lozinka. Zaboravljena lozinka ne može da se povrati, a bez nje uređaj ne može da se ukloni.",
+      "confirm": "Ukloni"
+    }
   },
   "identityRestore": {
     "title": "Vrati svoj identitet izdavača",

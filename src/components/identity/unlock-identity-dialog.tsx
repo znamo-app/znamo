@@ -16,16 +16,22 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useUnlockIdentityMutation } from "@/lib/publisher-identity-queries";
 
+// What the password is needed for, if not for publishing.
+export type RemovingKind = "course" | "program" | "seeder";
+
 // Asks for the identity's password (SLJ-55) when a Publish needs the identity
-// and it's still locked this session ("Open without publishing").
+// and it's still locked this session ("Open without publishing"), or when
+// removing something does (`removing`, SLJ-285).
 export function UnlockIdentityDialog({
   onClose,
   onUnlocked,
   open,
+  removing,
 }: {
   onClose: () => void;
   onUnlocked: () => void;
   open: boolean;
+  removing?: RemovingKind;
 }) {
   const { t } = useTranslation();
   const [password, setPassword] = useState("");
@@ -65,7 +71,9 @@ export function UnlockIdentityDialog({
         >
           <DialogHeader>
             <DialogTitle>{t("publisherIdentity.unlockTitle")}</DialogTitle>
-            <DialogDescription>{t("publisherIdentity.unlockDescription")}</DialogDescription>
+            <DialogDescription>
+              {removing ? t(`publisherIdentity.unlockToRemove.${removing}`) : t("publisherIdentity.unlockDescription")}
+            </DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="unlock-identity-password">{t("publisherIdentity.password")}</FieldLabel>
@@ -93,9 +101,14 @@ export function UnlockIdentityDialog({
             <Button disabled={unlockMutation.isPending} onClick={close} type="button" variant="secondary">
               {t("publisherIdentity.cancel")}
             </Button>
-            <Button data-testid="unlock-identity" disabled={!password || unlockMutation.isPending} type="submit">
+            <Button
+              data-testid="unlock-identity"
+              disabled={!password || unlockMutation.isPending}
+              type="submit"
+              variant={removing ? "destructive" : "default"}
+            >
               {unlockMutation.isPending && <Spinner aria-hidden="true" />}
-              {t("publisherIdentity.unlock")}
+              {removing ? t("publisherIdentity.unlockToRemove.confirm") : t("publisherIdentity.unlock")}
             </Button>
           </DialogFooter>
         </form>

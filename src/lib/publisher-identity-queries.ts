@@ -32,6 +32,13 @@ export function fetchIdentityStatus() {
   });
 }
 
+// Main refused because the identity is locked (removing what was published, or
+// a seeder, SLJ-285). Electron's IPC passes on only an error's message, which
+// starts with the code.
+export function isIdentityLockedError(error: unknown): boolean {
+  return error instanceof Error && /\bLOCKED:/.test(error.message);
+}
+
 async function invalidateIdentity() {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: identityStatusKey }),

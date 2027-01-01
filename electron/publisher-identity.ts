@@ -69,6 +69,13 @@ export function createPublisherIdentity(deps: PublisherIdentityDeps) {
       return key === null && deps.file.read() !== null
     },
 
+    // Removing what was published, or a seeder, needs the password once since
+    // the profile was opened (SLJ-285). Throws while it's locked; the message
+    // starts with LOCKED, which the window reads (isIdentityLockedError).
+    assertUnlocked(): void {
+      if (this.isLocked()) throw new Error('LOCKED: The publishing identity is locked: unlock it first')
+    },
+
     // The setup wizard: a new identity, locked with `password`, and unlocked
     // for this session.
     async setUp(password: string): Promise<SetUpIdentityResult> {

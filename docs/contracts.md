@@ -1209,6 +1209,12 @@ fails loudly when something misses that, so these rules span files:
   The only profile opens at start as before, and its password step comes after
   (`PublisherPasswordGate`), so its courses are online in the meantime. Never log the
   password, or keep it anywhere.
+- **Opened without the password, what was published can't be removed** (SLJ-285). Anyone at
+  the computer can open a profile that way, so `courses:remove` and `programs:remove` (for
+  one published from here, also with other maintainers) and `seeders:remove` call
+  `publisherIdentity.assertUnlocked()`. Its `LOCKED:` error makes the window ask for the
+  password and try again (`useRemoveWithPassword`). Anything new that removes, or lets go
+  online later, something published needs the same check in main.
 - **The renderer** is reloaded at Home after a switch, so React Query caches and
   component state never carry over. Nothing personal may live in Chromium storage
   (`localStorage`, IndexedDB): every profile shares it.

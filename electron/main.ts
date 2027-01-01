@@ -1410,7 +1410,27 @@ ipcMain.handle(
   },
 )
 
+// A profile can be opened without its password ("Open without publishing"),
+// also by someone else at this computer. What lasts beyond that needs the
+// password (SLJ-285): removing a course or program published from here, also
+// one maintained with others, or a seeder. Drafts never published, and what's
+// imported, don't.
+async function assertCanRemoveCourse(courseId: string): Promise<void> {
+  const isPublished =
+    Boolean(profile.courseSharingStore.get('published')[courseId]?.code) ||
+    profile.maintainers.isShared(courseId) ||
+    (await listPublishedLocalCourseIds()).includes(courseId)
+  if (isPublished) profile.publisherIdentity.assertUnlocked()
+}
+
+function assertCanRemoveProgram(programId: string): void {
+  const isPublished =
+    Boolean(profile.programSharingStore.get('published')[programId]?.code) || profile.maintainers.isShared(programId, 'program')
+  if (isPublished) profile.publisherIdentity.assertUnlocked()
+}
+
 ipcMain.handle('courses:remove', async (_event, courseId: string) => {
+  await assertCanRemoveCourse(courseId)
   await removeLocalCourse(courseId)
   await profile.courseSharing.forgetCourse(courseId)
   await profile.courseBoards.forget(courseId).catch((error) => console.error('[course-boards] forgetting failed:', error))
@@ -1511,6 +1531,7 @@ ipcMain.handle('programs:upload-image', (_event, programId: unknown) => {
 
 ipcMain.handle('programs:remove', async (_event, programId: unknown) => {
   if (typeof programId !== 'string') throw new Error('Invalid program id')
+  assertCanRemoveProgram(programId)
   await profile.programSharing.forget(programId)
   profile.courseProgress.forgetProgram(programId)
   return removeProgram(programId)
@@ -1526,6 +1547,7 @@ ipcMain.handle('seeders:add', async (_event, pairingCode: unknown, name: unknown
 })
 ipcMain.handle('seeders:remove', async (_event, key: unknown) => {
   if (typeof key !== 'string') throw new Error('Invalid seeder')
+  profile.publisherIdentity.assertUnlocked()
   await profile.seeders.remove(key)
 })
 ipcMain.handle('seeders:rename', (_event, key: unknown, name: unknown) => {

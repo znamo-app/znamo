@@ -1178,7 +1178,13 @@
     "publisherNameHint": "Your channel is where students see who you are and everything you publish. Your courses show as published by {{example}}. You can use your nickname.",
     "publisherNameHintNone": "Without a name, students see only your Publisher ID: {{example}}. You can use your nickname, and change it later on your channel.",
     "yourPublisherId": "Your Publisher ID",
-    "yourPublisherIdHint": "Like an email address: share it freely. Other teachers use it to invite you to maintain a course. Your publishing identity (the file and its password) is the secret part; never share that."
+    "yourPublisherIdHint": "Like an email address: share it freely. Other teachers use it to invite you to maintain a course. Your publishing identity (the file and its password) is the secret part; never share that.",
+    "unlockToRemove": {
+      "course": "This course is published in your name, so removing it needs your password. A forgotten password can't be recovered, and without it the course can't be removed.",
+      "program": "This program is published in your name, so removing it needs your password. A forgotten password can't be recovered, and without it the program can't be removed.",
+      "seeder": "Removing a seeder needs your password. A forgotten password can't be recovered, and without it the seeder can't be removed.",
+      "confirm": "Remove"
+    }
   },
   "identityRestore": {
     "title": "Restore your publishing identity",

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
+import { useRemoveWithPassword } from "@/components/identity/use-remove-with-password";
 import { AppStatusBarEnd } from "@/components/app-frame/app-status-bar-end";
 import { ChannelContentsEditor } from "@/components/channels/channel-contents-editor";
 import { LocalesTabs } from "@/components/locales-tabs";
@@ -80,6 +81,12 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
   const [isConfirmingRemove, setIsConfirmingRemove] = useState(false);
   const updateMutation = useUpdateProgramMutation();
   const removeMutation = useRemoveProgramMutation();
+  const removing = useRemoveWithPassword({
+    kind: "program",
+    onCancel: () => setIsConfirmingRemove(false),
+    onRemoved: () => navigate("/my-programs"),
+    remove: removeMutation.mutateAsync,
+  });
 
   const buildInput = useCallback((value: ProgramManifest) => value, []);
   const autosave = useEntityAutosave({ buildInput, initialValue: seed, mutation: updateMutation, value: program });
@@ -185,7 +192,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
                 </DropdownMenuItem>
               )}
               {!isChannel && (
-                <DropdownMenuItem onClick={() => setIsConfirmingRemove(true)} variant="destructive">
+                <DropdownMenuItem data-testid="remove-program" onClick={() => setIsConfirmingRemove(true)} variant="destructive">
                   <Trash2 aria-hidden="true" />
                   {t("programs.remove")}
                 </DropdownMenuItem>
@@ -341,7 +348,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
         title={t("programSharing.share")}
       />
 
-      <Dialog onOpenChange={(open) => !open && setIsConfirmingRemove(false)} open={isConfirmingRemove}>
+      <Dialog onOpenChange={(open) => !open && setIsConfirmingRemove(false)} open={isConfirmingRemove && removing.isConfirming}>
         <DialogContent className="w-[min(28rem,calc(100vw-2rem))]">
           <DialogHeader>
             <DialogTitle>{t("programs.removeTitle", { title })}</DialogTitle>
@@ -354,9 +361,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
             <Button
               data-testid="confirm-remove-program"
               disabled={removeMutation.isPending}
-              onClick={() =>
-                removeMutation.mutate(program.id, { onSuccess: () => navigate("/my-programs") })
-              }
+              onClick={() => void removing.requestRemove(program.id)}
               variant="destructive"
             >
               {t("programs.remove")}
@@ -364,6 +369,7 @@ export function ProgramEditor({ initial }: { initial: ProgramManifest }) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {removing.passwordDialog}
     </Page>
   );
 }
