@@ -1045,7 +1045,6 @@
     "dismiss": "Dismiss",
     "builtInBadge": "Built in",
     "continue": "Continue",
-    "startCourse": "Start a course",
     "start": "Start",
     "next": "Next: {{step}}",
     "lessonTest": "Test: {{lesson}}",
@@ -1078,7 +1077,9 @@
       "description": "Your teacher can send it to you, or you can copy it from a message or a page.",
       "placeholder": "Paste a code or link",
       "find": "Find course",
-      "linkHint": "Got a Znamo link? Click it, and the course opens here."
+      "linkHint": "Got a Znamo link? Click it, and the course opens here.",
+      "noCode": "No code yet?",
+      "builtIn": "Start with Znamo's own short course."
     }
   },
   "courseInfo": {

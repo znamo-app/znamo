@@ -118,10 +118,11 @@ describe('imports that wait', () => {
   it('refuses a course over the download limits, leaving nothing on disk', async () => {
     const student = await launch('limitedStudent', { extraEnv: { ZNAMO_DOWNLOAD_LIMITS: JSON.stringify({ maxFiles: 2 }) } })
     await finishOnboarding(student, 'student')
-    await student.locator('[data-testid="home-import"]').first().click()
-    // A pasted share link (its code is used) is found on its own: over the
-    // limit, it says so, and there's nothing to import.
-    await student.locator('[data-testid="import-course-code"]').fill(`znamo://import/${code}`)
+    // A pasted share link (its code is used) is found on its own from
+    // Home's field for a first code: over the limit, it says so, and there's
+    // nothing to import.
+    await student.locator('[data-testid="home-first-code"]').fill(`znamo://import/${code}`)
+    await student.locator('[data-testid="home-first-find"]').click()
     const overLimit = student.locator('[data-testid="found-code-over-limit"]')
     await overLimit.waitFor({ timeout: 60_000 })
     expect(await overLimit.innerText()).toContain('This course has too many files to download')

@@ -1045,7 +1045,6 @@
     "dismiss": "Odbaci",
     "builtInBadge": "Ugrađen",
     "continue": "Nastavi",
-    "startCourse": "Započni kurs",
     "start": "Započni",
     "next": "Dalje: {{step}}",
     "lessonTest": "Test: {{lesson}}",
@@ -1078,7 +1077,9 @@
       "description": "Nastavnik može da ti ga pošalje, a možeš i da ga kopiraš iz poruke ili sa neke stranice.",
       "placeholder": "Nalepi kod ili link",
       "find": "Pronađi kurs",
-      "linkHint": "Imaš Znamo link? Klikni na njega i kurs se otvara ovde."
+      "linkHint": "Imaš Znamo link? Klikni na njega i kurs se otvara ovde.",
+      "noCode": "Još nemaš kod?",
+      "builtIn": "Počni od kratkog kursa o aplikaciji Znamo."
     }
   },
   "courseInfo": {
