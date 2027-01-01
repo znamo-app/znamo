@@ -12,6 +12,7 @@ import zlib from 'node:zlib'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { launchApp, profileDataDir } from './launch.mjs'
 import { recordFailures } from './failures.mjs'
+import { writeImportedCourse } from './imported-course.mjs'
 
 const USER_DATA = '/tmp/znamo-e2e-memory'
 const WARM_UP_ROUNDS = 2
@@ -162,6 +163,9 @@ beforeAll(async () => {
   for (const n of [0, 1, 2]) {
     for (const i of [0, 1, 2, 3]) fs.writeFileSync(path.join(assets, `picture-${n}-${i}.png`), png(800, 500, [40 * n + 60, 30 * i + 80, 120]))
   }
+  // So Home shows its list, not only the field for a first code.
+  writeImportedCourse(profileDataDir(USER_DATA), { id: 'homecourseaaaaaa', title: 'E2E Imported' })
+  await page.reload()
   cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
 })

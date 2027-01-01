@@ -105,14 +105,14 @@ describe('programs online', () => {
     await expect.poll(statusOnMyPrograms, { timeout: 15_000 }).toBe('published')
   })
 
-  it("a student imports the program with Home's Import box, then a course from its page", async () => {
+  it("a student imports the program with Home's field for a first code, then a course from its page", async () => {
     const page = await launch('programStudent')
     await finishOnboarding(page, 'student')
     await page.evaluate(() => {
       location.hash = '#/'
     })
-    await page.locator('[data-testid="home-import"]').click()
-    await page.getByLabel('Code or link').fill(programCode)
+    await page.locator('[data-testid="home-first-code"]').fill(programCode)
+    await page.locator('[data-testid="home-first-find"]').click()
     // Found first (SLJ-153): a program, so "Import program".
     const importProgram = page.locator('[data-testid="import-confirm"]')
     await importProgram.waitFor({ timeout: 45_000 })

@@ -36,7 +36,7 @@ export function Home({
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<HomeFilter>("all");
-  const { isLoading, list, next, toItems } = useHomeList();
+  const { builtIn, isLoading, isNewStudent, list, next, toItems } = useHomeList();
   const pendingImports = usePendingImports();
   const isEmpty = list.entries.length === 0;
   const isLong = list.entries.length >= LONG_LIST;
@@ -55,14 +55,7 @@ export function Home({
     </section>
   );
 
-  if (isEmpty && pendingImports.length === 0) {
-    return (
-      <>
-        <FirstCourse onFind={onFindCode} />
-        <HomeChannels query="" />
-      </>
-    );
-  }
+  if (isNewStudent && pendingImports.length === 0) return <FirstCourse builtIn={builtIn} onFind={onFindCode} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -75,7 +68,7 @@ export function Home({
           {actions}
         </div>
       </div>
-      {!isSearching && next && <ContinueCard entry={next} />}
+      {!isSearching && next && <ContinueCard item={next} />}
       <HomeChannels query={favoritesOnly ? "" : text} />
       {downloading}
       {!isEmpty && (

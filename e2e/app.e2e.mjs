@@ -24,6 +24,7 @@ import {
   waitForUrl,
 } from './launch.mjs'
 import { recordFailures } from './failures.mjs'
+import { writeImportedCourse } from './imported-course.mjs'
 
 const USER_DATA = '/tmp/znamo-e2e-vitest'
 // Where the app keeps its data: the e2e profile's folder (SLJ-57).
@@ -337,6 +338,13 @@ describe('sidebar by role', () => {
     })
   })
 })
+
+// With only the built-in course, Home asks for a first code instead of listing
+// courses (SLJ-283).
+async function addImportedCourse() {
+  writeImportedCourse(DATA_DIR, { id: 'homecourseaaaaaa', title: 'E2E Imported' })
+  await harness.page.reload()
+}
 
 // The Publishers page is gone (SLJ-283); a saved tab may still be on it.
 describe('publishers', () => {
@@ -997,7 +1005,7 @@ describe('learner flow: attend a course and complete its test', () => {
     await page.evaluate(() => {
       location.hash = '#/'
     })
-    await page.locator('[data-testid="course-search"]').waitFor()
+    await page.locator('[data-testid="home-first-course"], [data-testid="course-search"]').waitFor()
     await openTest()
     await answer.fill('7')
     await checkAnswer()
@@ -1456,7 +1464,7 @@ describe('show the correct answer', () => {
       await page.evaluate(() => {
         location.hash = '#/'
       })
-      await page.locator('[data-testid="course-search"]').waitFor()
+      await page.locator('[data-testid="home-first-course"], [data-testid="course-search"]').waitFor()
       await page.evaluate(({ courseId, testId }) => {
         location.hash = `#/courses/${courseId}/lessons/${testId}/test`
       }, ids)
@@ -2030,14 +2038,14 @@ describe('reordering tabs', () => {
     await expect.poll(async () => (await ids()).indexOf(newTabId)).toBe(before - 1)
     await page.locator('[aria-live="polite"]').filter({ hasText: `Tab moved to position ${before} of ${before + 1}` }).waitFor()
 
-    // Not while typing: the search box keeps the keys.
+    // Not while typing: the field for a code keeps the keys.
     await page.evaluate(() => {
       location.hash = '#/'
     })
-    await page.locator('[data-testid="course-search"]').click()
+    await page.locator('[data-testid="home-first-code"]').click()
     await page.keyboard.press(`${modifier}+Shift+ArrowRight`)
     expect(await activeIndex()).toBe(before - 1)
-    await page.locator('[data-testid="course-search"]').blur()
+    await page.locator('[data-testid="home-first-code"]').blur()
 
     // Dragged back to the end, past the tab on its right.
     const box = await tabs.nth(before - 1).boundingBox()
@@ -2724,6 +2732,8 @@ describe('revert confirmation', () => {
 // SLJ-12: tabs in the title bar, each with its own back/forward history,
 // saved in the profile's preferences.
 describe('tabs', () => {
+  beforeAll(addImportedCourse)
+
   it('opens a tab, switches, goes back in each tab, and closes it', async () => {
     const { page } = harness
     const tabs = page.locator('[data-testid="app-tab"]')
@@ -3465,6 +3475,8 @@ describe('exercise media', () => {
 // done and keeps the test's first-try score and streak; the course page shows
 // both, and a starred course shows under Favorites on Home.
 describe('course progress', () => {
+  beforeAll(addImportedCourse)
+
   it('records a lesson done and a first-try test score, and shows them on the course page and Home', async () => {
     const { page } = harness
     const ids = await page.evaluate(async () => {
@@ -3845,6 +3857,8 @@ describe('document full screen', () => {
 // SLJ-64: course lists have three views (table, list, cards) on Home, My
 // courses and a program's page; each page remembers its own.
 describe('course list views', () => {
+  beforeAll(addImportedCourse)
+
   async function chooseView(page, view) {
     await page.click('[data-testid="view-options"]')
     await page.click(`[data-testid="view-option-${view}"]`)

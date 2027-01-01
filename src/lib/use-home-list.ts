@@ -79,10 +79,20 @@ export function useHomeList() {
       return course ? [{ course, entry, kind: "course", update: update?.visibility === "prominent" ? update : undefined }] : [];
     };
 
+    const next = courseToContinue(list, state);
+    const courseItem = (entry: LearnEntry | null | undefined) =>
+      entry ? itemOf(entry).find((item): item is HomeCourse => item.kind === "course") : undefined;
+    const builtInId = learning.find(({ isBuiltIn }) => isBuiltIn)?.id;
+
     return {
+      builtIn: courseItem(list.courses.find(({ id }) => id === builtInId)),
+      // Nothing of their own yet: the built-in course doesn't count, not even
+      // when it's finished.
+      isNewStudent:
+        learning.every(({ isBuiltIn }) => isBuiltIn) && !(programs ?? []).some(({ distribution }) => distribution === "imported"),
       isLoading: isLoading || !programs || !progress,
       list,
-      next: courseToContinue(list, state),
+      next: courseItem(next),
       // The cards or rows for some of the list's entries.
       toItems: (entries: LearnEntry[]) => entries.flatMap(itemOf),
     };

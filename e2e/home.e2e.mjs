@@ -6,13 +6,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { AT, LESSONS, writeFile as write, writeImportedCourse } from './imported-course.mjs'
 import { launchApp } from './launch.mjs'
 import { recordFailures } from './failures.mjs'
 
 const USER_DATA = '/tmp/znamo-e2e-home'
-const AT = '2026-12-01T10:00:00.000Z'
 const PUBLISHER = 'y'.repeat(52)
-const LESSONS = ['First', 'Second', 'Third']
 // Each course's lessons done, and when it was opened last.
 const COURSES = [
   ['Chemistry basics', 1, '2026-12-05'],
@@ -27,43 +26,9 @@ const COURSES = [
   ['Shapes', 0, null],
 ]
 const courseId = (index) => `homecourse${'abcdefghijkl'[index]}aaaaa`
-const write = (file, value) => {
-  fs.mkdirSync(path.dirname(file), { recursive: true })
-  fs.writeFileSync(file, typeof value === 'string' ? value : JSON.stringify(value))
-}
-
 let harness
 
 recordFailures(import.meta.filename, () => ({ app: harness }))
-
-// An imported course as it is on disk, without a network.
-function writeCourse(dataDir, index) {
-  const [title] = COURSES[index]
-  const id = courseId(index)
-  const root = path.join(dataDir, 'courses', id)
-  const locales = (text) => ({ en: { description: '', title: text } })
-  write(path.join(root, 'course.json'), {
-    builtin: false,
-    courseSchemaVersion: '1',
-    createdAt: AT,
-    defaultLocale: 'en',
-    entrySectionId: 'section-01-a',
-    id,
-    locales: locales(title),
-    minAppVersion: '0.1',
-    slug: id,
-    status: 'published',
-    supportedLocales: ['en'],
-    updatedAt: AT,
-    version: '1.0',
-  })
-  write(path.join(root, 'section-01-a', 'section.json'), { id: 'section-01-a', locales: locales('Section'), slug: 'a' })
-  LESSONS.forEach((lesson, at) => {
-    const lessonId = `lesson-0${at + 1}-a`
-    write(path.join(root, 'section-01-a', `${lessonId}.json`), { id: lessonId, locales: locales(lesson), slug: lessonId })
-    write(path.join(root, 'section-01-a', 'locales', 'en', `${lessonId}.md`), `# ${lesson}`)
-  })
-}
 
 // 1x1, blue.
 const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
@@ -130,10 +95,43 @@ describe('Home', () => {
     await page.keyboard.press('Escape')
   })
 
+  it('offers the built-in course to who has no code, also once it is started or finished', async () => {
+    const { page } = harness
+    expect(await byId('home-first-built-in').count()).toBe(0)
+    const show = async (showBundledCourses) => {
+      await page.evaluate((next) => window.preferences.set({ showBundledCourses: next }), showBundledCourses)
+      await page.reload()
+      await byId('home-first-code').waitFor({ timeout: 20_000 })
+    }
+    await show(true)
+    const builtIn = byId('home-first-built-in')
+    await builtIn.getByText('Not started').waitFor()
+    expect(await byId('home-courses').count()).toBe(0)
+    await byId('home-continue-button').getByText('Start', { exact: true }).click()
+    await expect.poll(() => page.url()).toContain('/lessons/')
+
+    const course = await page.evaluate(async () => (await window.courses.list('en')).find(({ isBuiltIn }) => isBuiltIn))
+    const progressFile = path.join(harness.dataDir, 'course-progress.json')
+    const finish = async (stepIds) => {
+      await harness.close()
+      const steps = Object.fromEntries(stepIds.map((id) => [id, { doneAt: AT }]))
+      write(progressFile, { courses: { [course.id]: { favorite: false, lastOpenedAt: AT, startedAt: AT, steps } } })
+      harness = await launchApp({ fresh: false, userData: USER_DATA })
+      await byId('home-first-built-in').waitFor({ timeout: 20_000 })
+    }
+    await finish(course.stepIds.slice(0, 1))
+    await byId('home-continue-button').getByText('Continue', { exact: true }).waitFor()
+    expect(await byId('home-first-built-in').innerText()).toMatch(/Next: .+\n1 of \d+ lessons/)
+    await finish(course.stepIds)
+    await byId('home-first-built-in').getByText('Finished').waitFor()
+    expect(await byId('home-continue-button').count()).toBe(0)
+    await harness.page.evaluate(() => window.preferences.set({ showBundledCourses: false }))
+  })
+
   it('lists courses and programs together, and goes on with the last one opened', async () => {
     const { dataDir } = harness
     await harness.close()
-    COURSES.forEach((_, index) => writeCourse(dataDir, index))
+    COURSES.forEach(([title], index) => writeImportedCourse(dataDir, { id: courseId(index), title }))
     const inSet = [7, 8].map((index) => ({ id: courseId(index), title: COURSES[index][0] }))
     writeProgram(dataDir, { banner: true, courses: [...inSet, { id: 'notonthisdevicea', title: 'Geometry' }], id: 'homeprogramaaaaa', title: 'Grade 6 maths' })
     writeProgram(dataDir, { courses: [], id: 'homeprogrambbbbb', theme: { background: '#ffffff', foreground: '#111111', primary: '#3b5998' }, title: 'Our town' })
@@ -182,7 +180,17 @@ describe('Home', () => {
     expect(await byId('home-program').nth(1).locator('[data-slot="cover-thumbnail"] img').getAttribute('src')).toContain('banner.png')
 
     expect(await byId('home-continue').innerText()).toContain('Chemistry basics')
-    expect(await byId('home-continue-button').innerText()).toBe('Next: Second')
+    expect(await byId('home-continue-button').innerText()).toBe('Continue')
+    expect(await byId('home-continue').innerText()).toContain('Next: Second')
+    expect(await byId('home-continue').innerText()).toContain('1 of 3 lessons')
+    // The progress, from the top of its letters to the bottom of its bar, is
+    // in line with the button.
+    const middle = async (locator) => {
+      const { height, y } = await locator.boundingBox()
+      return y + height / 2
+    }
+    const progress = byId('home-continue').locator('[data-slot="labeled-progress"]')
+    expect(Math.abs((await middle(progress)) - (await middle(byId('home-continue-button'))))).toBeLessThan(1)
   })
 
   it('shows the followed channels, those with something new first', async () => {
