@@ -196,7 +196,7 @@ function CourseAvailabilityLabel({ peers }: { peers: number | undefined }) {
 }
 
 // A course of the program being imported: its status, and Cancel (or Dismiss
-// once it has failed), like Home's Downloading group.
+// once it has failed), like Home's Downloading.
 function ProgramCourseImport({ pendingImport }: { pendingImport: PendingImport }) {
   const { t } = useTranslation();
   const { status } = usePendingImportView(pendingImport);

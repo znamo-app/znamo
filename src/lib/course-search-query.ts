@@ -1,5 +1,5 @@
-// What a student typed in Home's search: plain words match a course's title,
-// description or id; `:favorites` (or `:favourites`) keeps only starred
+// What a student typed in Home's search: plain words are looked for in
+// titles and descriptions; `:favorites` (or `:favourites`) keeps only starred
 // courses (SLJ-50), whichever group they're in. Filters combine with words:
 // `:favorites math`.
 export type CourseSearchQuery = {

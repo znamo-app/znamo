@@ -20,6 +20,8 @@ const avatarVariants = cva(
         // Beside a line of text.
         sm: "size-7",
         default: "size-10",
+        // Above its name, in a row of them.
+        md: "size-15",
         lg: "size-28",
         // The one picture of a page's side panel; smaller on narrow windows.
         xl: "size-32 md:size-64",

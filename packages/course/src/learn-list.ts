@@ -1,7 +1,7 @@
 import { type CourseProgress, type CourseProgressState, summarizeCourseProgress, summarizeProgramProgress } from "./course-progress";
 
-// The phone's Learn page (SLJ-279): one list of a student's courses and
-// programs, favorites first, with a course that's in a program shown only
+// The phone's Learn page (SLJ-279) and the desktop's Home (SLJ-283): one list
+// of a student's courses and programs, favorites first, with a course that's in a program shown only
 // inside it, until it's searched for; and the course to continue.
 
 export type LearnCourse = {
@@ -52,7 +52,8 @@ export type LearnProgramEntry = EntryBase & {
 
 export type LearnEntry = LearnCourseEntry | LearnProgramEntry;
 
-export type LearnFilter = "all" | "courses" | "favorites" | "programs";
+// Each app shows the ones it has room for.
+export type LearnFilter = "all" | "courses" | "favorites" | "finished" | "in-progress" | "programs";
 
 export type LearnList = {
   // Every course on the device, also those inside programs.
@@ -171,6 +172,8 @@ export function searchLearnList({ courses, entries, programs }: LearnList, query
     all: everything,
     courses,
     favorites: everything.filter(({ favorite }) => favorite),
+    finished: everything.filter(({ status }) => status === "finished"),
+    "in-progress": everything.filter(({ status }) => status === "started"),
     programs,
   }[filter];
   return kept.filter((entry) =>

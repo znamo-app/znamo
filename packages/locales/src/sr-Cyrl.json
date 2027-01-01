@@ -49,12 +49,10 @@
     "draftBadge": "Нацрт",
     "draftBadgeTooltip": "Овај курс има измене које још нису исечене у нову верзију.",
     "confirmRemove": "У реду",
-    "empty": "Ниједан курс још не одговара твојој претрази.",
     "error": "Курсеви тренутно не могу да се учитају.",
     "loading": "Учитавање курсева...",
     "locales": "Језици: {{locales}}",
     "localesLabel": "Подржани језици",
-    "placeholder": "математика за 1. разред",
     "removeDialogDescription": "Управо ћеш обрисати курс {{title}}.",
     "removeDialogTitle": "Уклонити курс?",
     "removeCourse": "Уклони курс",
@@ -64,9 +62,7 @@
     "confirmClearProgress": "Обриши напредак",
     "clearingProgress": "Бришем…",
     "removingCourse": "Уклањање курса...",
-    "subtitle": "Претражи инсталиране курсеве по називу, опису или идентификатору.",
     "testTile": "Тест {{index}}",
-    "title": "Претрага курсева",
     "version": "{{version}}",
     "versionTooltip": "Верзија курса",
     "hideCourse": "Сакриј курс",
@@ -292,7 +288,6 @@
     "description": "Налепите код или линк курса, програма или канала који сте добили од наставника или друга из разреда. Знамо ће га пронаћи и показати шта је пре него што га увезете.",
     "errorTitle": "Увоз није успео",
     "importing": "Увожење...",
-    "openButton": "Увези курс",
     "title": "Увези курс",
     "fromLink": "Овај код је стигао преко линка. Увези га само ако верујеш ономе ко га је послао.",
     "find": {
@@ -1045,18 +1040,46 @@
     }
   },
   "home": {
-    "groups": {
-      "downloading": "Преузимање",
-      "imported": "Увезени",
-      "started": "Започети",
-      "finished": "Завршени",
-      "programs": "Програми",
-      "channels": "Канали"
-    },
     "newCourse": "Нови курс",
     "importFailed": "Увоз није успео",
     "dismiss": "Одбаци",
-    "builtInBadge": "Уграђен"
+    "builtInBadge": "Уграђен",
+    "continue": "Настави",
+    "startCourse": "Започни курс",
+    "start": "Започни",
+    "next": "Даље: {{step}}",
+    "lessonTest": "Тест: {{lesson}}",
+    "progress": "Колико је пређено",
+    "myCourses": "Моји курсеви",
+    "search": "Претражи моје курсеве",
+    "nothingFound": "Ништа није пронађено.",
+    "import": "Увези",
+    "downloading": "Преузимање",
+    "filters": {
+      "label": "Прикажи",
+      "all": "Све",
+      "courses": "Курсеви",
+      "programs": "Програми",
+      "inProgress": "У току",
+      "finished": "Завршени"
+    },
+    "status": {
+      "finished": "Завршен",
+      "notStarted": "Није започет",
+      "lessons": "Лекције: {{done}} од {{total}}",
+      "tests": "Тестови: {{done}} од {{total}}",
+      "inProgram": "У програму {{program}}",
+      "programCourses": "завршено {{done}} од {{total}}",
+      "programFinished": "завршен",
+      "programNotStarted": "није започет"
+    },
+    "first": {
+      "title": "Здраво, {{name}}! Имаш ли код неког курса?",
+      "description": "Наставник може да ти га пошаље, а можеш и да га копираш из поруке или са неке странице.",
+      "placeholder": "Налепи код или линк",
+      "find": "Пронађи курс",
+      "linkHint": "Имаш Znamo линк? Кликни на њега и курс се отвара овде."
+    }
   },
   "courseInfo": {
     "title": "Детаљи",
@@ -1330,11 +1353,6 @@
       "sidebar-ring": "Оквир фокуса у бочној траци"
     },
     "edit": "Уреди програм",
-    "progress": {
-      "not-started": "Није започет",
-      "started": "Започет",
-      "finished": "Завршен"
-    },
     "curatedBy": "Приређује:"
   },
   "programSharing": {

@@ -131,7 +131,7 @@ async function round() {
   const { lessonId } = ids.lessons[0]
   await go(`#/drafts/${ids.courseId}?node=${encodeURIComponent(`document:${lessonId}`)}`, '[data-testid="timeline-bar-block"]')
   await page.waitForTimeout(500)
-  await go('#/', '[data-testid^="home-group-"]')
+  await go('#/', '[data-testid="home-courses"]')
   await page.waitForTimeout(300)
 }
 

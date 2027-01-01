@@ -93,6 +93,9 @@ describe('the built-in course, published', () => {
     // Who published it: the name it carries, with the Publisher ID.
     const publishers = await student.evaluate(() => window.publishers.list('en'))
     expect(publishers.map((entry) => entry.claimedName)).toEqual(['E2E Project'])
+    // Home's table says it too (its small cards don't).
+    await student.evaluate(() => window.preferences.set({ homeView: 'table' }))
+    await student.reload()
     await waitFor(student, () => /E2E Project \([a-z0-9]{8}…\)/.test(document.querySelector('[data-testid="course-publisher"]')?.textContent ?? ''), {
       timeout: 30_000,
     })

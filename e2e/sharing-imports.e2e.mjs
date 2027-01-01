@@ -58,7 +58,7 @@ describe('imports that wait', () => {
     await student.evaluate(() => {
       location.hash = '#/'
     })
-    await student.locator('[data-testid="home-group-downloading"] [data-testid="pending-import"]').waitFor({ timeout: 30_000 })
+    await student.locator('[data-testid="home-downloading"] [data-testid="pending-import"]').waitFor({ timeout: 30_000 })
 
     // The teacher is back: it lands, and is no longer waiting.
     await launch('waitingTeacher', { fresh: false })
@@ -69,7 +69,7 @@ describe('imports that wait', () => {
       })
       .toBe(true)
     await expect.poll(() => student.evaluate(() => window.sharing.listImports()), { timeout: 30_000 }).toEqual([])
-    await student.locator('[data-testid="home-group-downloading"]').waitFor({ state: 'detached', timeout: 30_000 })
+    await student.locator('[data-testid="home-downloading"]').waitFor({ state: 'detached', timeout: 30_000 })
   }, 300_000)
 
   // SLJ-151: a code from a link is looked up, on the student's click, before
@@ -118,7 +118,7 @@ describe('imports that wait', () => {
   it('refuses a course over the download limits, leaving nothing on disk', async () => {
     const student = await launch('limitedStudent', { extraEnv: { ZNAMO_DOWNLOAD_LIMITS: JSON.stringify({ maxFiles: 2 }) } })
     await finishOnboarding(student, 'student')
-    await student.locator('[data-testid="home-import-course"], button:has-text("Import course")').first().click()
+    await student.locator('[data-testid="home-import"]').first().click()
     // A pasted share link (its code is used) is found on its own: over the
     // limit, it says so, and there's nothing to import.
     await student.locator('[data-testid="import-course-code"]').fill(`znamo://import/${code}`)

@@ -108,7 +108,7 @@ describe('channels', () => {
     await student.evaluate(() => {
       location.hash = '#/'
     })
-    await waitFor(student, (name) => document.querySelector('[data-testid="home-group-channels"]')?.textContent?.includes(name), {
+    await waitFor(student, (name) => document.querySelector('[data-testid="home-channels"]')?.textContent?.includes(name), {
       arg: CHANNEL_NAME,
       timeout: 30_000,
     })

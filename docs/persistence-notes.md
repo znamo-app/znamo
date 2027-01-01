@@ -246,9 +246,9 @@ questions, and only one of them matches what "Learning vs. Teaching" means:
 - `distribution` answers "did I make this on this device, or did it arrive
   from somewhere else (bundled with the app; a future peer import)?" — see
   `CourseDistribution` in `packages/course/src/course-package.ts`. That is exactly the
-  Learning/Teaching distinction. `CourseList` (`src/components/course-search/`)
-  filters on it; Home passes `"bundled"`, the repurposed `my-courses-page.tsx`
-  passes `"local"` and routes to `/drafts/:courseId` (the editor) instead of
+  Learning/Teaching distinction. Home
+  (`src/lib/use-home-list.ts`) lists what isn't `"local"`; My courses lists what
+  is, and routes to `/drafts/:courseId` (the editor) instead of
   the read-only `/courses/:courseId`.
 
 The old `/drafts` *listing* page is gone (it showed exactly the same set

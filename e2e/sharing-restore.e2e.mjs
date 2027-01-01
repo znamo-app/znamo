@@ -70,12 +70,13 @@ describe('restoring the publisher identity on a new computer', () => {
     await finishOnboarding(student, 'student')
     expect(await importCourse(student, code)).toEqual({ courseId: ids.courseId })
     expect((await student.evaluate(() => window.courses.list('en'))).find((course) => course.id === ids.courseId)?.version).toBe(version)
-    // SLJ-108: Home says who published it; without a name given to them, the
+    // SLJ-108: Home's table says who published it (its small cards don't); without a name given to them, the
     // short id. Reloaded: imported through the API, nothing refreshes Home's
     // lists (the Import dialog does, and so does focusing the window).
     await student.evaluate(() => {
       location.hash = '#/'
     })
+    await student.evaluate(() => window.preferences.set({ homeView: 'table' }))
     await student.reload()
     await waitFor(student, (prefix) => document.querySelector('[data-testid="course-publisher"]')?.textContent?.includes(prefix), {
       arg: publisherId.slice(0, 8),

@@ -7,7 +7,7 @@ import { useProgramSharingQuery } from "@/lib/program-queries";
 // your courses on My courses: filled once it's published, dashed while it's
 // only on this computer. A program has no separate versions (students get
 // its changes on their own), so there's no "changed" state. Progress through
-// a program (ProgramProgressIcon) is the student's, shown on Home instead.
+// a program is the student's, shown on Home instead.
 export function ProgramStatusIcon({ programId }: { programId: string }) {
   const { t } = useTranslation();
   const { data: sharing } = useProgramSharingQuery(programId);

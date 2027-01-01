@@ -3,10 +3,10 @@ import { useTranslation } from "react-i18next";
 import { FavoriteToggle } from "@/components/ui/favorite-toggle";
 import { useCourseProgressQuery, useSetProgramFavoriteMutation } from "@/lib/course-progress-queries";
 
-// A program's star (SLJ-32), on its Home row and by its crumb on its page: a
+// A program's star (SLJ-32), on Home and by its crumb on its page: a
 // starred program shows in the sidebar's Favorites and under `:favorites`.
 // Kept with the student's progress, on this device.
-export function ProgramFavoriteToggle({ programId }: { programId: string }) {
+export function ProgramFavoriteToggle({ programId, quiet }: { programId: string; quiet?: boolean }) {
   const { t } = useTranslation();
   const { data: progress } = useCourseProgressQuery();
   const { mutate } = useSetProgramFavoriteMutation();
@@ -18,6 +18,7 @@ export function ProgramFavoriteToggle({ programId }: { programId: string }) {
       label={isFavorite ? t("courseProgress.unfavorite") : t("courseProgress.favorite")}
       onPressedChange={(favorite) => mutate({ favorite, programId })}
       pressed={isFavorite}
+      quiet={quiet}
     />
   );
 }

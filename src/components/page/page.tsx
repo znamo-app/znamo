@@ -55,6 +55,9 @@ type PageProps = {
   // The page's own heading block (title, description, badges) at the top of
   // the scrolling content.
   header?: ReactNode;
+  // On squared paper: pages made of cards (Home, SLJ-283), never ones to read
+  // or edit on.
+  squared?: boolean;
   // Above the content, across the whole body, outside its width cap: the
   // lesson's timeline bar (SLJ-256), which sticks to the body's top.
   top?: ReactNode;
@@ -85,6 +88,7 @@ export function Page({
   fullBleed,
   header,
   largeText = false,
+  squared = false,
   top,
   keepsActionBarInFullScreen = false,
 }: PageProps) {
@@ -161,7 +165,7 @@ export function Page({
             {panels.left.content}
           </PageSidePanel>
         )}
-        <PageBody className="min-w-0">
+        <PageBody className="min-w-0" squared={squared}>
           {top}
           <div
             className={cn(

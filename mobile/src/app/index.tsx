@@ -32,7 +32,9 @@ const FILTERS = {
   courses: "mobile.learn.filterCourses",
   programs: "mobile.learn.filterPrograms",
   favorites: "mobile.learn.filterFavorites",
-} as const satisfies Record<LearnFilter, string>;
+} as const satisfies Partial<Record<LearnFilter, string>>;
+
+type Filter = keyof typeof FILTERS;
 
 // Learn, the app's one main page (SLJ-279): the course to continue
 // (or start), then the
@@ -89,7 +91,7 @@ export default function LearnScreen() {
 function MyCourses({ learn: { allFinished, channels, list, logos, next } }: { learn: Learn }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<LearnFilter>("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const isLong = list.entries.length >= LONG_LIST;
   const entries = isLong ? searchLearnList(list, query, filter) : list.entries;
 
@@ -113,7 +115,7 @@ function MyCourses({ learn: { allFinished, channels, list, logos, next } }: { le
           <>
             <SearchInput accessibilityLabel={t("mobile.learn.search")} onChangeText={setQuery} placeholder={t("mobile.learn.search")} value={query} />
             <FilterChips>
-              {(Object.keys(FILTERS) as LearnFilter[]).map((one) => (
+              {(Object.keys(FILTERS) as Filter[]).map((one) => (
                 <FilterChip key={one} onPress={() => setFilter(one)} selected={one === filter}>
                   {t(FILTERS[one])}
                 </FilterChip>

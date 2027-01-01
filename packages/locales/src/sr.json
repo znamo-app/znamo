@@ -49,12 +49,10 @@
     "draftBadge": "Nacrt",
     "draftBadgeTooltip": "Ovaj kurs ima izmene koje još nisu isečene u novu verziju.",
     "confirmRemove": "U redu",
-    "empty": "Nijedan kurs još ne odgovara tvojoj pretrazi.",
     "error": "Kursevi trenutno ne mogu da se učitaju.",
     "loading": "Učitavanje kurseva...",
     "locales": "Jezici: {{locales}}",
     "localesLabel": "Podržani jezici",
-    "placeholder": "matematika za 1. razred",
     "removeDialogDescription": "Upravo ćeš obrisati kurs {{title}}.",
     "removeDialogTitle": "Ukloniti kurs?",
     "removeCourse": "Ukloni kurs",
@@ -64,9 +62,7 @@
     "confirmClearProgress": "Obriši napredak",
     "clearingProgress": "Brišem…",
     "removingCourse": "Uklanjanje kursa...",
-    "subtitle": "Pretraži instalirane kurseve po nazivu, opisu ili identifikatoru.",
     "testTile": "Test {{index}}",
-    "title": "Pretraga kurseva",
     "version": "{{version}}",
     "versionTooltip": "Verzija kursa",
     "hideCourse": "Sakrij kurs",
@@ -292,7 +288,6 @@
     "description": "Nalepite kod ili link kursa, programa ili kanala koji ste dobili od nastavnika ili druga iz razreda. Znamo će ga pronaći i pokazati šta je pre nego što ga uvezete.",
     "errorTitle": "Uvoz nije uspeo",
     "importing": "Uvoženje...",
-    "openButton": "Uvezi kurs",
     "title": "Uvezi kurs",
     "fromLink": "Ovaj kod je stigao preko linka. Uvezi ga samo ako veruješ onome ko ga je poslao.",
     "find": {
@@ -1045,18 +1040,46 @@
     }
   },
   "home": {
-    "groups": {
-      "downloading": "Preuzimanje",
-      "imported": "Uvezeni",
-      "started": "Započeti",
-      "finished": "Završeni",
-      "programs": "Programi",
-      "channels": "Kanali"
-    },
     "newCourse": "Novi kurs",
     "importFailed": "Uvoz nije uspeo",
     "dismiss": "Odbaci",
-    "builtInBadge": "Ugrađen"
+    "builtInBadge": "Ugrađen",
+    "continue": "Nastavi",
+    "startCourse": "Započni kurs",
+    "start": "Započni",
+    "next": "Dalje: {{step}}",
+    "lessonTest": "Test: {{lesson}}",
+    "progress": "Koliko je pređeno",
+    "myCourses": "Moji kursevi",
+    "search": "Pretraži moje kurseve",
+    "nothingFound": "Ništa nije pronađeno.",
+    "import": "Uvezi",
+    "downloading": "Preuzimanje",
+    "filters": {
+      "label": "Prikaži",
+      "all": "Sve",
+      "courses": "Kursevi",
+      "programs": "Programi",
+      "inProgress": "U toku",
+      "finished": "Završeni"
+    },
+    "status": {
+      "finished": "Završen",
+      "notStarted": "Nije započet",
+      "lessons": "Lekcije: {{done}} od {{total}}",
+      "tests": "Testovi: {{done}} od {{total}}",
+      "inProgram": "U programu {{program}}",
+      "programCourses": "završeno {{done}} od {{total}}",
+      "programFinished": "završen",
+      "programNotStarted": "nije započet"
+    },
+    "first": {
+      "title": "Zdravo, {{name}}! Imaš li kod nekog kursa?",
+      "description": "Nastavnik može da ti ga pošalje, a možeš i da ga kopiraš iz poruke ili sa neke stranice.",
+      "placeholder": "Nalepi kod ili link",
+      "find": "Pronađi kurs",
+      "linkHint": "Imaš Znamo link? Klikni na njega i kurs se otvara ovde."
+    }
   },
   "courseInfo": {
     "title": "Detalji",
@@ -1330,11 +1353,6 @@
       "sidebar-ring": "Okvir fokusa u bočnoj traci"
     },
     "edit": "Uredi program",
-    "progress": {
-      "not-started": "Nije započet",
-      "started": "Započet",
-      "finished": "Završen"
-    },
     "curatedBy": "Priređuje:"
   },
   "programSharing": {

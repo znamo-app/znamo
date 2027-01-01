@@ -820,7 +820,7 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
   its code. One that moved to a shared code is landed from there, with its maintainers.
 - **Channels (SLJ-31)** are programs marked `"kind": "channel"`, with `programs` (the
   programs shown on it: `{ code, programId, snapshot: { locales } }`) beside `courses`.
-  Never listed as programs (My programs, Home's Programs); shown at `/channels/<id>`, and
+  Never listed as programs (My programs, Home's My courses); shown at `/channels/<id>`, and
   the profile's own edited at My channel (`program-sharing` store `ownChannelId`, created
   by `channels:own` the first time it's needed). Its `courses` are main's to keep
   (`electron/channels.ts`, newest first): a published course is on it when its
@@ -838,7 +838,7 @@ programs/<program-id>/assets/<file>    # its logo and banner, content-addressed 
   so a new program is marked "New" too; unfollowing a channel removes its folder.
 - **Stars.** A starred program is kept in the student's progress store, beside the courses
   (`course-progress.json` `programs`, `progress:set-program-favorite`). It shows in the
-  sidebar's Favorites and under Home's `:favorites`.
+  sidebar's Favorites, first on Home, and under Home's `:favorites`.
 
 ## 6. Design-system tier direction
 

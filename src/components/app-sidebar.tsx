@@ -61,7 +61,8 @@ function AppSidebar() {
   return (
     // Down to the window's edge, over the status bar's start, which is empty.
     <Sidebar className="bottom-0" closeLabel={t("drawer.close")}>
-      <SidebarContent className="px-2 py-2">
+      {/* Home starts 24px below the title bar. */}
+      <SidebarContent className="px-2 pt-4 pb-2">
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu>

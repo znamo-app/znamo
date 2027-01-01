@@ -5,17 +5,20 @@ import { cn } from "@/lib/utils"
 
 // A star that marks something as a favorite: outlined and muted when off,
 // filled amber when on. A toggle button (`aria-pressed`); `label` names what
-// it does for screen readers and the tooltip.
+// it does for screen readers and the tooltip. `quiet`: in a card (`Card`),
+// while off it only shows when the card is pointed at or focused.
 function FavoriteToggle({
   className,
   label,
   onPressedChange,
   pressed,
+  quiet = false,
   ...props
 }: Omit<React.ComponentProps<"button">, "children" | "onClick"> & {
   label: string
   onPressedChange: (pressed: boolean) => void
   pressed: boolean
+  quiet?: boolean
 }) {
   return (
     <button
@@ -23,6 +26,7 @@ function FavoriteToggle({
       aria-pressed={pressed}
       className={cn(
         "inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-pressed:text-warning aria-pressed:hover:text-warning",
+        quiet && !pressed && "opacity-0 group-focus-within/card:opacity-100 group-hover/card:opacity-100",
         className,
       )}
       data-slot="favorite-toggle"
