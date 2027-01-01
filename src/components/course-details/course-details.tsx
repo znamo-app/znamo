@@ -236,7 +236,7 @@ export const CourseDetails = ({ courseId }: { courseId: string }) => {
       )}
       {resolvedCourse.sections.map((section) => (
         <Card
-          className="overflow-hidden border-border bg-muted/80 shadow-none"
+          className="overflow-hidden"
           id={section.id}
           key={section.id}
         >

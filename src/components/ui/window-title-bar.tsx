@@ -47,7 +47,7 @@ function WindowTitleBarButton({
   return (
     <Button
       className={cn(
-        "text-sidebar-foreground/65 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground disabled:opacity-40 dark:hover:bg-sidebar-accent/50",
+        "text-sidebar-foreground/85 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-sidebar-accent-foreground disabled:opacity-40 dark:hover:bg-sidebar-accent/50",
         className,
       )}
       size="icon-sm"
@@ -100,7 +100,7 @@ function WindowTitleBarTab({
         "group/tab relative flex h-7 min-w-16 max-w-48 flex-1 basis-40 items-center rounded-md text-xs transition-transform duration-150 [-webkit-app-region:no-drag] data-dragging:z-10 data-dragging:cursor-grabbing data-dragging:bg-background data-dragging:text-foreground data-dragging:shadow-md data-dragging:transition-none data-settling:transition-none",
         active
           ? "bg-background text-foreground shadow-xs"
-          : "text-sidebar-foreground/65 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
+          : "text-sidebar-foreground/85 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground",
       )}
       onAuxClick={(event) => {
         if (event.button === 1) {

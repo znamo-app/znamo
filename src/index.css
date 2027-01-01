@@ -428,6 +428,7 @@ button:disabled {
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-page: var(--page);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -469,6 +470,16 @@ button:disabled {
 }
 ::-webkit-scrollbar-thumb:active {
   background-color: color-mix(in oklch, var(--muted-foreground) 75%, transparent);
+}
+
+/* A page that isn't read or written on (Home, My courses, a course's page):
+   paper, with white cards standing on it. What takes the page's color
+   (`bg-background`, `bg-muted`) follows it there; menus and dialogs are drawn
+   outside it and stay white. */
+@utility surface-page {
+  --background: var(--page);
+  --muted: var(--page-muted);
+  background-color: var(--page);
 }
 
 /* Squared paper, 20px like the website's (`PaperBackdrop`). */

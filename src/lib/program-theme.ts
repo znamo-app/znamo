@@ -52,7 +52,8 @@ const ON_SOLID = new Set<ProgramThemeColor>(["primary-foreground", "sidebar-prim
 
 export type ResolvedProgramTheme = {
   // Every color variable, ready to set (`--background`, …), plus
-  // `--cover-color` for the program's banner and `--picked` for picked answers.
+  // `--cover-color` for the program's banner, `--picked` for picked answers and
+  // `--page` for pages that aren't lessons.
   variables: Record<string, string>;
   // Dark by its background, so the app's dark-mode styling and native
   // controls (scrollbars) match.
@@ -116,6 +117,9 @@ export function resolveProgramTheme(
       ...Object.fromEntries(Object.entries(colors).map(([name, color]) => [`--${name}`, color])),
       "--cover-color": colors.primary,
       "--picked": colors.primary,
+      // A program has one page color, for lessons and other pages alike.
+      "--page": colors.background,
+      "--page-muted": colors.muted,
     },
   };
 }

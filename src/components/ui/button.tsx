@@ -13,7 +13,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-border bg-card hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -24,7 +24,7 @@ const buttonVariants = cva(
         // As a toggle (`aria-pressed`), "on" gets a filled background and a
         // full-contrast icon, so it reads as active at rest.
         subtle:
-          "border-border bg-background text-muted-foreground shadow-xs hover:border-[color-mix(in_oklch,var(--border),var(--foreground)_12%)] hover:bg-[color-mix(in_oklch,var(--background),var(--foreground)_3%)] hover:text-foreground aria-expanded:border-[color-mix(in_oklch,var(--border),var(--foreground)_12%)] aria-expanded:bg-[color-mix(in_oklch,var(--background),var(--foreground)_3%)] aria-expanded:text-foreground aria-pressed:bg-secondary aria-pressed:text-foreground aria-pressed:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] dark:border-transparent dark:bg-secondary dark:shadow-none dark:hover:border-transparent dark:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] dark:aria-expanded:border-transparent dark:aria-expanded:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] dark:aria-pressed:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_12%)] dark:aria-pressed:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_16%)]",
+          "border-border bg-card text-muted-foreground shadow-xs hover:border-[color-mix(in_oklch,var(--border),var(--foreground)_12%)] hover:bg-[color-mix(in_oklch,var(--card),var(--foreground)_3%)] hover:text-foreground aria-expanded:border-[color-mix(in_oklch,var(--border),var(--foreground)_12%)] aria-expanded:bg-[color-mix(in_oklch,var(--card),var(--foreground)_3%)] aria-expanded:text-foreground aria-pressed:bg-secondary aria-pressed:text-foreground aria-pressed:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] dark:border-transparent dark:bg-secondary dark:shadow-none dark:hover:border-transparent dark:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] dark:aria-expanded:border-transparent dark:aria-expanded:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] dark:aria-pressed:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_12%)] dark:aria-pressed:hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_16%)]",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         success:

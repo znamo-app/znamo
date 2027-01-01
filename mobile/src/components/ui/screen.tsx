@@ -12,13 +12,13 @@ import { SquaredPaper } from "./squared-paper";
 // the status bar and of the phone's gesture bar or buttons, by the insets the
 // system reports. The footer stays above the keyboard.
 //
-// `surface`: "frame" is the brand's paper (the desktop's sidebar colour) with
+// `surface`: "frame" is the brand's paper (the `page` colour) with
 // cards on it; "squared" is that with faint squares that stay still while it
 // scrolls, for main pages and start pages; "page" is plain white, for reading
 // a lesson.
 const useStyles = createStyles(({ colors }) => ({
-  frame: { flex: 1, backgroundColor: colors.sidebar },
-  squared: { flex: 1, backgroundColor: colors.sidebar },
+  frame: { flex: 1, backgroundColor: colors.page },
+  squared: { flex: 1, backgroundColor: colors.page },
   page: { flex: 1, backgroundColor: colors.background },
   content: { padding: space[4], gap: space[4] },
   // A main page on a tablet has more room around it.

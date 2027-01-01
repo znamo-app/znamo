@@ -7,7 +7,7 @@ import { radius } from "@/theme/theme";
 // percentage (0–100), like the desktop's. The track is a step darker than
 // there, to show on both of the phone's surfaces.
 const useStyles = createStyles(({ colors }) => ({
-  track: { width: "100%", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.sidebarAccent },
+  track: { width: "100%", overflow: "hidden", borderRadius: radius.full, backgroundColor: colors.secondary },
   default: { height: 8 },
   sm: { height: 4 },
   indicator: { height: "100%", borderRadius: radius.full },

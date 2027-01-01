@@ -27,7 +27,7 @@ const useBadge = createVariants(({ colors }) => {
     variants: {
       variant: {
         default: { backgroundColor: colors.primary },
-        secondary: { backgroundColor: colors.sidebarAccent },
+        secondary: { backgroundColor: colors.secondary },
         outline: { borderColor: colors.border },
         destructive: tinted(colors.destructive),
         success: tinted(colors.success),

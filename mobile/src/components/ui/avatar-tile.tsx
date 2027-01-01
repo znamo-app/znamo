@@ -19,7 +19,7 @@ import { Text, type TextProps, TextStyleProvider } from "./text";
 const useStyles = createStyles(({ colors }) => ({
   grid: { flexDirection: "row", flexWrap: "wrap", alignSelf: "center", rowGap: space[6] },
   tile: { alignItems: "center", paddingVertical: space[2], borderRadius: radius.xl },
-  pressed: { backgroundColor: colors.sidebarAccent },
+  pressed: { backgroundColor: colors.secondary },
 }));
 
 // Wide enough for the longest line under an avatar.

@@ -9,11 +9,18 @@ import { palette } from "./palette";
 // recolours that one. In any other form the phone can't read it, and a test says so.
 
 // Dark green text and the blue of links: darker than the palette's, to be read.
+// Sand: a shade darker than paper, for what's around or on it.
+const SAND = "#e4ddce";
 const INK = "#25352c";
 const LINK = "#3d5a99";
 
 export const lightTheme = {
+  // What's read or written on: lessons, the editor.
   background: "#ffffff",
+  // The other pages, for white cards to stand on, and quiet fills there (a row
+  // pointed at, a group's band).
+  page: palette.paper,
+  pageMuted: "#e8e1d3",
   foreground: INK,
   card: "#ffffff",
   cardForeground: INK,
@@ -21,7 +28,7 @@ export const lightTheme = {
   popoverForeground: INK,
   primary: palette.forest,
   primaryForeground: palette.paper,
-  secondary: palette.paper,
+  secondary: SAND,
   secondaryForeground: palette.forest,
   muted: "#f7f4ed",
   mutedForeground: "#55645a",
@@ -61,15 +68,15 @@ export const lightTheme = {
   // in dark mode that is sage, too near the green of a right answer.
   picked: "var(--primary)",
   // The lines of the squared paper.
-  paperLine: "rgb(229 149 90 / 20%)",
+  paperLine: "rgb(47 68 56 / 5%)",
   // The app's frame, around the page.
-  sidebar: palette.paper,
+  sidebar: SAND,
   sidebarForeground: INK,
   sidebarPrimary: palette.forest,
   sidebarPrimaryForeground: palette.paper,
-  sidebarAccent: "#e4ddce",
+  sidebarAccent: "#d9d0bd",
   sidebarAccentForeground: palette.forest,
-  sidebarBorder: "#e0d9ca",
+  sidebarBorder: "#cfc6b4",
   sidebarRing: LINK,
 } as const;
 
@@ -80,6 +87,8 @@ export type Theme = Record<ColorName, string>;
 export const darkTheme = {
   // The page is slightly lighter than the frame around it (`sidebar`).
   background: "#1a241e",
+  page: "#1a241e",
+  pageMuted: "#26332b",
   foreground: palette.paper,
   card: "#202c25",
   cardForeground: palette.paper,
@@ -131,6 +140,8 @@ const PRINT_GREY = "#f5f5f4";
 export const printTheme = {
   picked: "var(--primary)",
   background: "#ffffff",
+  page: "#ffffff",
+  pageMuted: PRINT_GREY,
   foreground: PRINT_INK,
   card: "#ffffff",
   cardForeground: PRINT_INK,
