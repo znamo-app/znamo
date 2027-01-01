@@ -566,7 +566,7 @@ only publishers ever touch, not an onboarding step every user sees.
    - Verified by `e2e/sharing-restarts.e2e.mjs`:
      - a 2 MB import reports its full size;
      - a one-lesson update reports < 10% of it;
-     - with the teacher offline, Home's Downloading group shows "Looking for the
+     - with the teacher offline, Home's Downloading shows "Looking for the
        course…", and Cancel leaves no staging folder and no course.
    - **Imports run in the background (SLJ-49).** The Import dialog closes as soon as the
      worker knows the transfer, which means the code was accepted. A bad code is still
@@ -1338,7 +1338,7 @@ removed. "Publishers" below means the page as it was, or the address book.
   ID is who they are. Whether an imported course is really from that publisher shows on
   the course ("Confirmed" / "Not confirmed", SLJ-18: "Signed versions" in
   [contracts.md](contracts.md:1) §5).
-- **Imported courses say who published them:** "by *name*" on Home's rows and cards and
+- **Imported courses say who published them:** "by *name*" in Home's table and list views and
   a Publisher row in the course's info panel, from Publishers (`useImportedPublisher`):
   the name given there, else the Publisher ID shortened ("4y9dgb89…").
 - **IPC:** a new bridge, `window.publishers` (`list`, `save`, `remove`;

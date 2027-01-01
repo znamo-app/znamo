@@ -1,4 +1,4 @@
-import { Download, Home as HomeIcon } from "lucide-react";
+import { Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
@@ -10,65 +10,59 @@ import { Home } from "@/components/home/home";
 import { ViewOptionsMenu } from "@/components/my-courses/view-options-menu";
 import { Page } from "@/components/page/page";
 import { Button, ButtonLabel } from "@/components/ui/button";
-import { CardDescription, CardTitle } from "@/components/ui/card";
 import { isShareCode } from "@znamo/course/app-links";
 import { useHomeView } from "@/lib/course-list-view-queries";
 
+// Import open with nothing in it, with a code from a link, or with one put in
+// on Home before there's a course.
+type OpenImport = { code: string | null; isFromLink: boolean };
+
+// No toolbar: the sidebar and the window's tab already say Home, and its
+// search and Import are at the top of the page itself (SLJ-283).
 export const HomePage = () => {
   const { t } = useTranslation();
-  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [openImport, setOpenImport] = useState<OpenImport | null>(null);
   const [view, setView] = useHomeView();
   // `/?import=<code>`: a `znamo://import/…` link (SLJ-8) opens Import with
   // the code filled in. Taken out of the address, so Back doesn't reopen it.
   const [searchParams, setSearchParams] = useSearchParams();
-  const [linkedCode, setLinkedCode] = useState<string | null>(null);
   const importParam = searchParams.get("import");
   useEffect(() => {
     if (importParam === null) return;
-    if (isShareCode(importParam)) {
-      setLinkedCode(importParam);
-      setIsImportOpen(true);
-    }
+    if (isShareCode(importParam)) setOpenImport({ code: importParam, isFromLink: true });
     setSearchParams({}, { replace: true });
   }, [importParam, setSearchParams]);
 
-  const actions = (
-    <Button
-      onClick={() => setIsImportOpen(true)}
-      size="sm"
-      title={t("importCourse.openButton")}
-      variant="secondary"
-    >
-      <Download aria-hidden="true" />
-      <ButtonLabel>{t("importCourse.openButton")}</ButtonLabel>
-    </Button>
-  );
-
   return (
-    <Page
-      actionBarStart={<ViewOptionsMenu onViewChange={setView} view={view} />}
-      actions={actions}
-      breadcrumbs={[{ icon: HomeIcon, label: t("sidebar.home") }]}
-      header={
-        <div className="flex flex-col gap-1">
-          <CardTitle size="lg">{t("courseSearch.title")}</CardTitle>
-          <CardDescription className="max-w-3xl">
-            {t("courseSearch.subtitle")}
-          </CardDescription>
-        </div>
-      }
-    >
+    <Page squared>
       <ErrorBoundary
         fallback={<CourseErrorCard message={t("courseSearch.error")} />}
       >
-        <Home view={view} />
+        <Home
+          actions={
+            <>
+              <ViewOptionsMenu onViewChange={setView} view={view} />
+              <Button
+                data-testid="home-import"
+                onClick={() => setOpenImport({ code: null, isFromLink: false })}
+                title={t("home.import")}
+                variant="secondary"
+              >
+                <Download aria-hidden="true" />
+                <ButtonLabel>{t("home.import")}</ButtonLabel>
+              </Button>
+            </>
+          }
+          onFindCode={(code) => setOpenImport({ code, isFromLink: false })}
+          view={view}
+        />
         <ImportCourseDialog
-          initialCode={linkedCode}
+          initialCode={openImport?.code}
+          isInitialCodeFromLink={openImport?.isFromLink}
           onOpenChange={(open) => {
-            setIsImportOpen(open);
-            if (!open) setLinkedCode(null);
+            if (!open) setOpenImport(null);
           }}
-          open={isImportOpen}
+          open={openImport !== null}
         />
       </ErrorBoundary>
     </Page>

@@ -28,9 +28,12 @@ import { transferErrorText } from "@/lib/transfer-errors";
 import { useAppState } from "@/lib/use-app-state";
 
 type ImportCourseDialogProps = {
-  // A code from a `znamo://import/…` link (SLJ-8): filled in, never imported
-  // by itself, with a word about where it came from.
+  // A code to start with. From a `znamo://import/…` link (SLJ-8), it's filled
+  // in and never found by itself, with a word about where it came from.
+  // `isInitialCodeFromLink={false}`: the student put it in themselves (on
+  // Home, before there's a course), so it's found at once.
   initialCode?: string | null;
+  isInitialCodeFromLink?: boolean;
   onOpenChange: (open: boolean) => void;
   open: boolean;
 };
@@ -47,7 +50,7 @@ type ImportCourseDialogProps = {
 // Importing doesn't wait for the download (SLJ-49): once the worker has the
 // transfer, the dialog closes and Home lists it under Downloading until it
 // lands. An error before that is shown here.
-export function ImportCourseDialog({ initialCode = null, onOpenChange, open }: ImportCourseDialogProps) {
+export function ImportCourseDialog({ initialCode = null, isInitialCodeFromLink = true, onOpenChange, open }: ImportCourseDialogProps) {
   const { t } = useTranslation();
   const { locale } = useAppState();
   const [code, setCode] = useState("");
@@ -65,7 +68,7 @@ export function ImportCourseDialog({ initialCode = null, onOpenChange, open }: I
   const pastedCode = shareCodeFromText(code);
   const normalizedCode = pastedCode ?? "";
   const isValidCode = pastedCode !== null;
-  const isFromLink = Boolean(initialCode) && normalizedCode === initialCode?.toLowerCase();
+  const isFromLink = isInitialCodeFromLink && Boolean(initialCode) && normalizedCode === initialCode?.toLowerCase();
   const shouldFind = open && isValidCode && (!isFromLink || isFindRequested);
   const find = useFindCodeQuery(shouldFind ? normalizedCode : null);
   const found = shouldFind ? find.data : undefined;
@@ -80,7 +83,7 @@ export function ImportCourseDialog({ initialCode = null, onOpenChange, open }: I
     onOpenChange(false);
   }
 
-  // Opened from a link: its code, waiting for Find. Another link's code
+  // Opened with a code. A link's waits for Find. Another link's code
   // replaces the first.
   useEffect(() => {
     if (open && initialCode) {

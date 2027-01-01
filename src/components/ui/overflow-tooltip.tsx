@@ -8,6 +8,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 //   <OverflowTooltip content={title} render={<Link …>}>
 //     <span className="truncate">{title}</span>
 //   </OverflowTooltip>
+//
+// The trigger takes over the element's `data-slot`. Where a parent styles
+// itself by it (`CardLink`, `ListRowLink`), write it on the element again.
 function OverflowTooltip({
   children,
   content,

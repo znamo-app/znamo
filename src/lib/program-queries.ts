@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 
 import type { Locale } from "@/lib/i18n";
 import type { PeekCourseResult, ProgramManifest, ProgramSharingInfo, ProgramSummary, PublishProgramResult } from "@znamo/course/program-package";
@@ -15,8 +15,8 @@ export function useProgramsQuery(locale: Locale) {
   });
 }
 
-export function useProgramQuery(programId: string | undefined) {
-  return useQuery<ProgramManifest>({
+export function programQueryOptions(programId: string | undefined) {
+  return queryOptions<ProgramManifest>({
     enabled: Boolean(programId),
     queryKey: ["programs", "detail", programId],
     queryFn: () => window.programs.get(programId!),
@@ -24,6 +24,10 @@ export function useProgramQuery(programId: string | undefined) {
     refetchInterval: 30_000,
     staleTime: 0,
   });
+}
+
+export function useProgramQuery(programId: string | undefined) {
+  return useQuery(programQueryOptions(programId));
 }
 
 const refreshPrograms = () => queryClient.invalidateQueries({ queryKey: ["programs"] });

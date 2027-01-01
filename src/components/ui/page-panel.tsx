@@ -29,12 +29,14 @@ function PagePanel({
 }
 
 // The page's scroll container — the only thing in the window that scrolls.
-function PageBody({ className, ...props }: React.ComponentProps<"div">) {
+// `squared`: on squared paper, which scrolls along, for a page of cards (Home).
+function PageBody({ className, squared = false, ...props }: React.ComponentProps<"div"> & { squared?: boolean }) {
   return (
     <div
       data-slot="page-body"
       className={cn(
         "min-h-0 flex-1 overflow-y-auto print:overflow-visible",
+        squared && "paper-grid bg-local print:bg-none",
         className,
       )}
       {...props}

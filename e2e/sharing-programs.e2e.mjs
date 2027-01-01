@@ -111,7 +111,7 @@ describe('programs online', () => {
     await page.evaluate(() => {
       location.hash = '#/'
     })
-    await page.getByRole('button', { name: 'Import course' }).first().click()
+    await page.locator('[data-testid="home-import"]').click()
     await page.getByLabel('Code or link').fill(programCode)
     // Found first (SLJ-153): a program, so "Import program".
     const importProgram = page.locator('[data-testid="import-confirm"]')
@@ -119,7 +119,7 @@ describe('programs online', () => {
     expect(await importProgram.innerText()).toBe('Import program')
     await importProgram.click()
     await page.getByRole('dialog').waitFor({ state: 'detached' })
-    await waitFor(page, () => document.querySelector('[data-testid="home-group-programs"]')?.textContent?.includes('E2E Program'), {
+    await waitFor(page, () => document.querySelector('[data-testid="home-courses"]')?.textContent?.includes('E2E Program'), {
       timeout: 60_000,
     }).catch(async (error) => {
       console.log('[programs e2e] Home:', await bodyText(page))
@@ -127,7 +127,7 @@ describe('programs online', () => {
     })
     // Nothing is new in a program just imported, and nothing in it is started.
     expect(await page.locator('[data-testid="home-program-new"]').count()).toBe(0)
-    expect(await page.locator('[data-testid="home-program"] [data-testid="program-progress-icon"]').getAttribute('data-status')).toBe('not-started')
+    expect(await page.locator('[data-testid="home-program"] [data-testid="home-status"]').getAttribute('data-status')).toBe('not-started')
 
     await page.locator('[data-testid="home-program"] a').first().click()
     await page.locator('[data-testid="program-page"]').waitFor()

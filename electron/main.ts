@@ -2078,7 +2078,7 @@ ipcMain.handle('sharing:find-code', async (_event, code: unknown): Promise<Found
   }
 })
 
-// Imports running or waiting (SLJ-128), for Home's Downloading group: the
+// Imports running or waiting (SLJ-128), for Home's Downloading: the
 // ones a restart picked up again aren't in the window's own list.
 ipcMain.handle('sharing:list-imports', (): RunningImport[] => profile.courseSharingStore.get('imports') ?? [])
 

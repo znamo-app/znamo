@@ -14,8 +14,6 @@ import { cn } from "@/lib/utils"
 // `pending` is the same pie, never spinning (how many approved so far),
 // `attention` a red circle with "!" (changes asked for), `canceled` a grey
 // circle with a cross (replaced).
-// `channel`: the published target, in the same color, for a followed
-// channel (SLJ-31).
 const statusIconVariants = cva("size-3.5 shrink-0", {
   variants: {
     status: {
@@ -27,7 +25,6 @@ const statusIconVariants = cva("size-3.5 shrink-0", {
       pending: "text-info",
       attention: "text-destructive",
       canceled: "text-muted-foreground",
-      channel: "text-primary",
     },
   },
   defaultVariants: { status: "local" },
@@ -107,7 +104,7 @@ function StatusIcon({ className, progress, status, ...props }: StatusIconProps) 
           <circle cx="7" cy="7" fill="currentColor" r="6.5" />
           <path d="m4.9 4.9 4.2 4.2m0-4.2-4.2 4.2" fill="none" stroke="var(--background)" strokeLinecap="round" strokeWidth="1.5" />
         </>
-      ) : status === "published" || status === "channel" ? (
+      ) : status === "published" ? (
         <>
           <circle cx="7" cy="7" fill="none" r="6" stroke="currentColor" strokeWidth="1.5" />
           <circle cx="7" cy="7" fill="currentColor" r="3.5" />

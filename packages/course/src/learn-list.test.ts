@@ -67,6 +67,8 @@ describe("searchLearnList", () => {
     expect(titles(searchLearnList(list, "", "courses"))).toEqual(["Biology", "Садржај мора", "Drawing", "Algebra"]);
     expect(titles(searchLearnList(list, "", "programs"))).toEqual(["Grade 6"]);
     expect(searchLearnList(list, "", "favorites")).toEqual([]);
+    expect(titles(searchLearnList(list, "", "in-progress"))).toEqual(["Grade 6", "Biology"]);
+    expect(titles(searchLearnList(list, "", "finished"))).toEqual(["Drawing", "Algebra"]);
     expect(searchLearnList(list, " ", "all")).toBe(list.entries);
   });
 });

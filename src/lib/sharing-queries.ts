@@ -129,7 +129,7 @@ export function useImportCourseMutation() {
 }
 
 // Imports still running, or that failed and haven't been dismissed (SLJ-49),
-// for Home's Downloading group. They live in the query client's mutation
+// for Home's Downloading. They live in the query client's mutation
 // cache, so they keep running (and stay listed) after the Import dialog
 // closes or the student leaves Home. A finished import drops out once the
 // course list has refetched, so the course moves straight to Imported.

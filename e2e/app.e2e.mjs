@@ -2820,7 +2820,7 @@ describe('tabs', () => {
     await page.evaluate(() => {
       location.hash = '#/'
     })
-    const bundledLink = page.locator(`[data-testid^="home-group-"] a[href$="/courses/${BUNDLED_COURSE_ID}"]`).first()
+    const bundledLink = page.locator(`[data-testid="home-courses"] a[href$="/courses/${BUNDLED_COURSE_ID}"]`).first()
     await bundledLink.click({ button: 'right' })
     await page.getByRole('menuitem', { name: 'Hide course' }).waitFor()
     await page.getByRole('menuitem', { name: 'Open in new tab' }).click()
@@ -3563,7 +3563,7 @@ describe('course progress', () => {
     await page.locator('[data-testid="course-favorite"]').first().click()
     await expect.poll(() => courseProgress()?.favorite, { timeout: 15_000 }).toBe(false)
 
-    // Starring a course from its page saves it; it stays in its own group on
+    // Starring a course from its page saves it; it's first on
     // Home, and the :favorites search filter shows only starred courses.
     await page.evaluate(() => {
       location.hash = '#/'
@@ -3584,7 +3584,8 @@ describe('course progress', () => {
     await page.reload()
     const starred = page.locator('[data-testid="course-favorite"][aria-pressed="true"]')
     await starred.first().waitFor({ timeout: 15_000 })
-    expect(await page.locator('[data-testid="home-group-favorites"]').count()).toBe(0)
+    // A favorite is first.
+    expect(await page.locator('[data-testid="home-course"]').first().locator('[aria-pressed="true"]').count()).toBe(1)
     const search = page.locator('[data-testid="course-search"]')
     await search.fill(':favorites')
     await expect.poll(() => page.locator('[data-testid="course-favorite"]').count(), { timeout: 15_000 }).toBe(1)
@@ -3855,7 +3856,7 @@ describe('course list views', () => {
       location.hash = '#/'
     })
     await chooseView(page, 'cards')
-    await page.locator('[data-testid="course-card-compact"]').first().waitFor({ timeout: 15_000 })
+    await page.locator('[data-testid="home-courses"] [data-slot="card-link"]').first().waitFor({ timeout: 15_000 })
 
     await page.evaluate(() => {
       location.hash = '#/my-courses'
@@ -3881,7 +3882,7 @@ describe('course list views', () => {
     await page.evaluate(() => {
       location.hash = '#/'
     })
-    await page.locator('[data-testid="course-card-compact"]').first().waitFor({ timeout: 15_000 })
+    await page.locator('[data-testid="home-courses"] [data-slot="card-link"]').first().waitFor({ timeout: 15_000 })
     await page.evaluate(() => {
       location.hash = '#/my-courses'
     })
