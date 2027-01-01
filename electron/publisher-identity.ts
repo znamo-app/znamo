@@ -11,8 +11,9 @@
 // never changes after setup, so it is the backup: "Open identity file" shows it
 // for copying, and restoring takes a copy and its password (identity-restore.ts).
 //
-// It's locked at every start. The profile asks for the password before Home
-// (or "Open without publishing"); unlocked, the identity is handed to the worker
+// It's locked at every start. Its password is asked for in "Who's learning?",
+// before the profile opens (SLJ-284), or, for the only profile, before Home; or
+// it's opened without publishing. Unlocked, the identity is handed to the worker
 // in memory, and the worker's store never holds it. Locked, published courses
 // are still shared by their code; only publishing a new version waits.
 //
@@ -93,6 +94,11 @@ export function createPublisherIdentity(deps: PublisherIdentityDeps) {
         if ((error as { code?: string }).code === 'WRONG_PASSWORD') return { error: 'wrongPassword' }
         throw error
       }
+    },
+
+    // Its file was opened with the password before the profile was (SLJ-284).
+    async takeOpened(identity: Buffer): Promise<void> {
+      await handOver(identity)
     },
 
     // A restored identity file (SLJ-54), already opened with its password:

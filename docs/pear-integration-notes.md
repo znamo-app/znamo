@@ -652,8 +652,10 @@ and an optional second password, and the identity sat in the OS keychain.
 
 ### Unlocking it
 
-- **Locked at every start.** A profile with an identity asks for the password before
-  Home (`PublisherPasswordGate`), or "Open without publishing". Unlocked, main hands the
+- **Locked at every start.** A profile with an identity asks for the password, or
+  "Open without publishing": in "Who's learning?", before anything of the profile is
+  opened (SLJ-284, `openIdentityFile`), or, for the only profile on the computer, which
+  opens at start, before Home (`PublisherPasswordGate`). Unlocked, main hands the
   identity to the worker in memory (`CMD_SET_IDENTITY` = 18); it's never stored there.
 - **Locked, the courses stay online.** Published courses are shared by their code
   (`CMD_SEED_COURSE` = 20), and Publish is refused (`courses:publish-version`); the

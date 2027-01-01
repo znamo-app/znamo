@@ -43,6 +43,7 @@ import { RolePage } from "@/pages/role-page";
 import { SettingsPage } from "@/pages/settings-page";
 import { WelcomePage } from "@/pages/welcome-page";
 import { useAppState } from "@/lib/use-app-state";
+import { useIdentityStatusQuery } from "@/lib/publisher-identity-queries";
 import { useProfilesStateQuery } from "@/lib/profiles-queries";
 import { useRefreshOnAgentChanges } from "@/lib/mcp-queries";
 import { useRefreshOnBoardChanges } from "@/lib/board-queries";
@@ -142,17 +143,19 @@ const AppRoutes = () => {
 const AppFrame = () => {
   const { isLoaded, isOnboarded } = useAppState();
   const { data: profilesState } = useProfilesStateQuery();
+  const { data: identityStatus } = useIdentityStatusQuery();
 
   if (!isLoaded || !profilesState) {
     return null;
   }
 
   const hasTabs = Boolean(profilesState.active) && isOnboarded;
+  const isAskingPassword = identityStatus?.askBeforeHome ?? false;
 
   return (
     <AppTabsProvider key={hasTabs ? "tabs" : "no-tabs"} persist={hasTabs}>
       <AppShell>
-        <AppTitleBar showTabs={hasTabs} />
+        <AppTitleBar showTabs={hasTabs && !isAskingPassword} />
         <AppShellMain>
           <PublisherPasswordGate>
             <AppRoutes />

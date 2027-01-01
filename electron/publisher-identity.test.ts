@@ -98,6 +98,17 @@ describe('publisher identity', () => {
     expect(next.getStatus()).toMatchObject({ askBeforeHome: false, locked: true })
   })
 
+  it('takes an identity opened before its profile was, without the password again', async () => {
+    const { deps, handedOver, restart, service } = setup()
+    await service.setUp('correct horse')
+
+    const next = restart()
+    await next.takeOpened(Buffer.alloc(32, 1))
+    expect(deps.worker.openIdentity).not.toHaveBeenCalled()
+    expect(handedOver()?.equals(Buffer.alloc(32, 1))).toBe(true)
+    expect(next.getStatus()).toMatchObject({ askBeforeHome: false, locked: false })
+  })
+
   it('installs a restored identity file as it is, unlocked', async () => {
     const { file, handedOver, service } = setup()
     const restored = Buffer.alloc(32, 9)

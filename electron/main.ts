@@ -1,6 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, protocol, screen, session, shell } from 'electron'
 import { randomBytes, randomUUID } from 'node:crypto'
-import { readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { copyFile, link, mkdir, open as openFile, readdir, readFile, rename, rm, stat as statFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -27,6 +27,7 @@ import {
   onSeederFrame,
   onSeederOnline,
   openIdentity,
+  openIdentityFile,
   peekCourse,
   publishCourse,
   publishProgram,
@@ -84,6 +85,7 @@ import { createPublisherIdentity, IDENTITY_FILE_NAME } from './publisher-identit
 import {
   createProfile,
   listProfiles,
+  profileDir,
   removeProfile,
   setProfilePicture,
   updateProfile,
@@ -179,7 +181,7 @@ import type {
   SetUpIdentityResult,
   UnlockIdentityResult,
 } from '@znamo/course/publisher-identity'
-import type { ProfileRemovalSummary, ProfilesState, RemoveProfileResult } from '../src/lib/profiles'
+import type { OpenProfileResult, OpenProfileWith, ProfileRemovalSummary, ProfilesState, RemoveProfileResult } from '../src/lib/profiles'
 import { isAvatarColor, type Persona } from '@znamo/profile/avatar'
 import type { UserRole } from '@znamo/profile/profile'
 import { isLocale, type Locale } from '../src/lib/i18n'
@@ -300,6 +302,20 @@ type UserPreferences = {
   theme?: Theme
 }
 
+// A profile's publishing identity, locked with its password, or null.
+function readIdentityFile(dataDir: string): string | null {
+  try {
+    return readFileSync(path.join(dataDir, IDENTITY_FILE_NAME), 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  }
+}
+
+function hasIdentityFile(profileId: string): boolean {
+  return existsSync(path.join(profileDir(getBaseDataDir(), profileId), IDENTITY_FILE_NAME))
+}
+
 // Everything the app keeps per person (SLJ-57): the stores in the open
 // profile's folder and the services built on them. Opened for the profile at
 // start, closed and opened again for the next one on every switch.
@@ -318,14 +334,7 @@ function openProfileServices(dataDir: string) {
   const identityFilePath = path.join(dataDir, IDENTITY_FILE_NAME)
   const publisherIdentity = createPublisherIdentity({
     file: {
-      read: () => {
-        try {
-          return readFileSync(identityFilePath, 'utf8')
-        } catch (error) {
-          if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
-          throw error
-        }
-      },
+      read: () => readIdentityFile(dataDir),
       write: (text) => {
         const tempPath = `${identityFilePath}.tmp-${process.pid}`
         writeFileSync(tempPath, text, { mode: 0o600 })
@@ -1200,7 +1209,7 @@ ipcMain.handle('profiles:get-state', () => {
   const open = getActiveProfile()
   return {
     active: open ? (profiles.find((candidate) => candidate.id === open.id) ?? open) : null,
-    profiles,
+    profiles: profiles.map((candidate) => ({ ...candidate, hasPassword: hasIdentityFile(candidate.id) })),
   } satisfies ProfilesState
 })
 
@@ -1215,9 +1224,32 @@ ipcMain.handle('profiles:create', async (_event, input: { locale?: Locale; name:
   await switchProfile(created.id)
 })
 
-ipcMain.handle('profiles:open', async (_event, profileId: string) => {
-  if (listProfiles(getBaseDataDir()).some((candidate) => candidate.id === profileId)) {
+// A profile with a publishing identity opens with its password, or without
+// publishing (SLJ-284). The password is checked first, before anything of the
+// profile is opened, so a wrong one, or going back, leaves nothing to close.
+ipcMain.handle('profiles:open', async (_event, profileId: string, how?: OpenProfileWith): Promise<OpenProfileResult> => {
+  if (!listProfiles(getBaseDataDir()).some((candidate) => candidate.id === profileId)) {
+    throw new Error(`Profile "${profileId}" isn't here`)
+  }
+
+  const identityFile = readIdentityFile(profileDir(getBaseDataDir(), profileId))
+  if (identityFile === null) {
     await switchProfile(profileId)
+    return { opened: true }
+  }
+  if (how && 'withoutPublishing' in how) {
+    await switchProfile(profileId, { withoutPublishing: true })
+    return { opened: true }
+  }
+  if (!how?.password) return { error: 'passwordRequired' }
+
+  try {
+    const { key } = await openIdentityFile(identityFile, String(how.password))
+    await switchProfile(profileId, { identity: key })
+    return { opened: true }
+  } catch (error) {
+    if ((error as { code?: string }).code === 'WRONG_PASSWORD') return { error: 'wrongPassword' }
+    throw error
   }
 })
 
@@ -2488,13 +2520,26 @@ async function removeCurrentProfile(password: unknown): Promise<RemoveProfileRes
   return { removed: true }
 }
 
-function switchProfile(profileId: string | null): Promise<void> {
+// `identity`: the next profile's publishing identity, already opened with its
+// password; `withoutPublishing`: the person chose to leave it locked. Either
+// way its password isn't asked for again before Home.
+function switchProfile(
+  profileId: string | null,
+  { identity, withoutPublishing = false }: { identity?: Buffer; withoutPublishing?: boolean } = {},
+): Promise<void> {
   switching = switching.then(async () => {
     profile.close()
     await stopBareWorker()
     setActiveProfile(profileId)
     profile = openProfileServices(getProfileDataDir())
     startProfile()
+    if (withoutPublishing) profile.publisherIdentity.openWithoutPublishing()
+    if (identity) {
+      // If its worker doesn't take it, the password is asked for before Home.
+      await profile.publisherIdentity
+        .takeOpened(identity)
+        .catch((error) => console.error('[profiles] the identity was not unlocked:', error))
+    }
     if (win) loadApp(win)
   })
   return switching

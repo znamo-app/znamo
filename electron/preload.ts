@@ -8,7 +8,7 @@ import type { McpStatus } from '../src/lib/mcp'
 import type { KeptOnlineBy, SeederInfo } from '../src/lib/seeders'
 import type { PublisherEntry } from '@znamo/course/publishers'
 import type { PeekCourseResult, ProgramManifest, ProgramSharingInfo, ProgramSummary, PublishProgramResult } from '@znamo/course/program-package'
-import type { ProfileRemovalSummary, ProfilesState, RemoveProfileResult } from '../src/lib/profiles'
+import type { OpenProfileResult, OpenProfileWith, ProfileRemovalSummary, ProfilesState, RemoveProfileResult } from '../src/lib/profiles'
 import type {
   ChooseIdentityFileResult,
   IdentityRestoreStatus,
@@ -488,8 +488,8 @@ contextBridge.exposeInMainWorld('profiles', {
   create(input: { locale?: string; name: string }) {
     return ipcRenderer.invoke('profiles:create', input) as Promise<void>
   },
-  open(profileId: string) {
-    return ipcRenderer.invoke('profiles:open', profileId) as Promise<void>
+  open(profileId: string, how?: OpenProfileWith) {
+    return ipcRenderer.invoke('profiles:open', profileId, how) as Promise<OpenProfileResult>
   },
   setPicture(picture: string) {
     return ipcRenderer.invoke('profiles:set-picture', picture) as Promise<void>

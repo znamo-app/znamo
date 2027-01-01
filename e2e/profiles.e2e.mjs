@@ -22,6 +22,8 @@ const profileFile = (id) => JSON.parse(fs.readFileSync(path.join(USER_DATA, 'pro
 const lastUsedId = () => JSON.parse(fs.readFileSync(path.join(USER_DATA, 'profiles.json'), 'utf8')).lastUsedId
 const activeProfile = () => harness.page.evaluate(() => window.profiles.getState().then((state) => state.active))
 
+const identityStatus = () => harness.page.evaluate(() => window.sharing.getIdentityStatus())
+
 // After a switch the page reloads in the new profile: wait until it reports it.
 async function waitForActive(predicate) {
   await expect.poll(async () => predicate(await activeProfile().catch(() => undefined)), { timeout: 20_000 }).toBe(true)
@@ -148,11 +150,13 @@ describe('profiles', () => {
     const names = await harness.page.locator('[data-testid="open-profile"]').allInnerTexts()
     expect(names.map((name) => name.trim())).toEqual(['##$$%', 'Ana Petrović'])
 
+    // Ana has a publishing identity: her profile asks for its password first (SLJ-55).
     await harness.page.locator('[data-testid="open-profile"]', { hasText: 'Ana Petrović' }).click()
+    await harness.page.click('[data-testid="open-without-publishing"]')
     await waitForActive((active) => active?.id === ana)
     expect(lastUsedId()).toBe(ana)
-    // Ana has a publishing identity: her profile asks for its password first (SLJ-55).
-    await harness.page.click('[data-testid="open-without-publishing"]')
+    await harness.page.locator('[data-testid="app-menu"]').waitFor()
+    expect(await identityStatus()).toMatchObject({ askBeforeHome: false, exists: true, locked: true })
     await expect
       .poll(() => harness.page.evaluate(() => window.sharing.getCreatorKey().catch(() => null)), { timeout: 20_000 })
       .toBe(anaCreatorKey)
@@ -161,6 +165,80 @@ describe('profiles', () => {
       location.hash = '#/my-courses'
     })
     await waitForText(harness.page, "Ana's course")
+  })
+
+  // SLJ-284: "Who's learning?" and the password are one page that changes, and
+  // nothing of the profile is opened before the password is right.
+  it('asks for the password in the picker, and opens the profile only once it is right', async () => {
+    await switchToPicker()
+    const { page } = harness
+    const loads = []
+    page.on('load', () => loads.push(page.url()))
+    const card = (name) => page.locator('[data-testid="open-profile"]', { hasText: name })
+    const password = page.getByLabel('Password', { exact: true })
+    const top = async (locator) => Math.round((await locator.boundingBox()).y)
+    const logo = page.locator('main [data-slot="logo"], main svg').first()
+    const before = { avatar: await top(card('Ana Petrović').locator('[data-slot="avatar"]')), logo: await top(logo) }
+
+    await card('Ana Petrović').click()
+    await page.getByRole('heading', { name: 'Hi Ana Petrović' }).waitFor()
+    // The logo and the picture stay where they were.
+    expect({ avatar: await top(page.locator('[data-slot="avatar"]')), logo: await top(logo) }).toEqual(before)
+    await expect.poll(() => password.evaluate((input) => input === document.activeElement)).toBe(true)
+    await page.getByText('The password protects publishing, not the files on this computer.').waitFor()
+    expect(await bodyText(page)).not.toContain("can't be recovered")
+
+    await page.keyboard.type('wrong password')
+    await page.getByRole('button', { name: 'Show the password' }).click()
+    expect(await password.getAttribute('type')).toBe('text')
+    await page.getByRole('button', { name: 'Hide the password' }).click()
+    await password.press('Enter')
+    // Read out, and the field points to it.
+    await page.getByRole('alert').filter({ hasText: 'Wrong password. Try again.' }).waitFor({ timeout: 20_000 })
+    expect(await password.getAttribute('aria-invalid')).toBe('true')
+    await page.getByText("A forgotten password can't be recovered.").waitFor()
+    expect(await activeProfile()).toBeNull()
+
+    // Back, by keyboard: on the card that was picked. Nothing was opened.
+    await page.locator('[data-testid="back-to-profiles"]').press('Enter')
+    await page.getByRole('heading', { name: "Who's learning?" }).waitFor()
+    await expect.poll(() => card('Ana Petrović').evaluate((button) => button === document.activeElement)).toBe(true)
+    expect(await activeProfile()).toBeNull()
+
+    // Someone else, whose password is another: Ana's doesn't open it.
+    await card('##$$%').click()
+    await password.fill('correct horse battery')
+    await page.click('[data-testid="unlock-identity"]')
+    await page.getByRole('alert').waitFor({ timeout: 20_000 })
+    await page.click('[data-testid="back-to-profiles"]')
+    expect(loads).toEqual([])
+
+    await card('Ana Petrović').click()
+    await password.fill('correct horse battery')
+    await password.press('Enter')
+    await waitForActive((active) => active?.id === ana)
+    await page.locator('[data-testid="app-menu"]').waitFor()
+    // Unlocked for publishing, without asking again, after a single reload.
+    expect(await identityStatus()).toMatchObject({ askBeforeHome: false, locked: false })
+    expect(await page.evaluate(() => window.sharing.getCreatorKey())).toBe(anaCreatorKey)
+    expect(loads).toHaveLength(1)
+  })
+
+  it('a profile without a password opens straight away', async () => {
+    await switchToPicker()
+    const { page } = harness
+    await page.getByRole('button', { name: 'New profile' }).click()
+    await createProfile('Vera')
+    await finishOnboarding('course-cat')
+    await switchToPicker()
+    const listed = await page.evaluate(() => window.profiles.getState().then(({ profiles }) => profiles.map(({ hasPassword, name }) => [name, hasPassword])))
+    expect(Object.fromEntries(listed)).toEqual({ '##$$%': true, 'Ana Petrović': true, Vera: false })
+    await page.locator('[data-testid="open-profile"]', { hasText: 'Vera' }).click()
+    await waitForActive((active) => active?.name === 'Vera')
+    await page.locator('[data-testid="app-menu"]').waitFor()
+    // Removed again, for the tests below.
+    await page.evaluate(() => void window.profiles.removeCurrent())
+    await waitForActive((active) => active === null)
   })
 
   it('with several profiles, the app starts at the picker', async () => {
@@ -176,8 +254,9 @@ describe('profiles', () => {
     const { page } = harness
     const other = profileFolders().find((id) => id !== ana)
     await page.locator('[data-testid="open-profile"]', { hasText: '##$$%' }).click()
-    await waitForActive((active) => active?.id === other)
     await page.click('[data-testid="open-without-publishing"]')
+    await waitForActive((active) => active?.id === other)
+    await page.locator('[data-testid="app-menu"]').waitFor()
     await page.evaluate(() => {
       location.hash = '#/settings'
     })
